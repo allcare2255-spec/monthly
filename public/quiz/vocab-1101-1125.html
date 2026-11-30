@@ -101,54 +101,47 @@
 <script>
 /* ===== 단어 데이터 (1101~1125) ===== */
 const W = [
- {n:1101,w:'remind',pos:'동',m:'생각나게 하다',full:'~을 생각나게 하다, 상기시키다',ex:'Remind me to bring my P.E. clothes tomorrow.',ko:'내일 체육복 챙기라고 말해줘.',ans:'remind',tip:'remind A of B : A에게 B를 생각나게 하다\nThis song reminds me of middle school. (이 노래 들으면 중학교 때가 생각나.)'},
- {n:1102,w:'recognize',pos:'동',m:'알아보다',full:'1. 알아보다, 알다  2. 인정하다',ex:"I didn't recognize you with your new haircut.",ko:'머리 잘라서 못 알아봤어.',ans:'recognize',tip:'re(다시) + cognize(알다) → 다시 보고 "아, 그거네!" 하고 알아보다'},
+ {n:1101,w:'remind',pos:'동',m:'생각나게 하다',full:'~을 생각나게 하다, 상기시키다',ex:'Remind me to bring my P.E. clothes tomorrow.',ko:'내일 체육복 챙기라고 나한테 말해 줘.',ans:'remind',tip:'remind A of B : A에게 B를 생각나게 하다\nThis song reminds me of middle school. (이 노래 들으면 중학교 때가 생각나.)'},
+ {n:1102,w:'recognize',pos:'동',m:'알아보다',full:'1. 알아보다, 알다  2. 인정하다',ex:"I didn't recognize you with your new haircut.",ko:'너 머리 잘라서 못 알아봤어.',ans:'recognize',tip:'re(다시) + cognize(알다) → 다시 보고 "아, 그거네!" 하고 알아보다'},
  {n:1103,w:'regard',pos:'동',m:'~로 여기다',full:'[동] ~로 여기다, 간주하다  [명] 관심, 배려',ex:'My friends regard me as the funniest kid in class.',ko:'친구들은 나를 반에서 제일 웃긴 애로 여겨.',ans:'regard',tip:'regard A as B : A를 B로 여기다 (as 꼭 같이!)'},
  {n:1104,w:'confirm',pos:'동',m:'확인하다',full:'확인하다',ex:'Let me check the group chat to confirm the test date.',ko:'시험 날짜 확인하려고 단톡방 볼게.',ans:'confirm',tip:'예약 확인 문자 = confirmation 메시지'},
  {n:1105,w:'associate',pos:'동',m:'연상하다, 연관 짓다',full:'[동] 연상하다, 연관 짓다  [명] (사업·직장) 동료',ex:'I always associate pizza with Friday nights.',ko:'나는 피자 하면 금요일 밤이 떠올라.',ans:'associate',tip:'associate A with B : A 하면 B를 떠올리다'},
  {n:1106,w:'intend',pos:'동',m:'의도하다, ~하려고 하다',full:'의도하다, ~하려고 생각하다',ex:'I intended to study, but I played games all night.',ko:'공부하려고 했는데 밤새 게임했어.',ans:'intended',tip:'intend to ~ : ~하려고 하다\n명사: intention (의도)'},
- {n:1107,w:'compare',pos:'동',m:'비교하다',full:'비교하다, 대조하다',ex:"Mom, don't compare me with my older brother!",ko:'엄마, 나를 형이랑 비교하지 마!',ans:'compare',tip:'compare A with B : A를 B와 비교하다'},
- {n:1108,w:'contrast',pos:'명',m:'차이, 대조',full:'[명] 1. 차이  2. 대조, 대비  [동] 대조하다',ex:"There's a big contrast between my room and my sister's room.",ko:'내 방이랑 언니 방은 차이가 엄청 커.',ans:'contrast',tip:'compare는 비슷한 점·다른 점 둘 다 보는 것\ncontrast는 "다른 점"을 딱 드러내는 것'},
+ {n:1107,w:'compare',pos:'동',m:'비교하다',full:'비교하다, 대조하다',ex:"Mom, don't compare me with my friends!",ko:'엄마, 나를 친구들이랑 비교하지 마!',ans:'compare',tip:'compare A with B : A를 B와 비교하다'},
+ {n:1108,w:'contrast',pos:'명',m:'차이, 대조',full:'[명] 1. 차이  2. 대조, 대비  [동] 대조하다',ex:"There's a big contrast between my room and my little sister's room.",ko:'내 방이랑 여동생 방은 차이가 엄청 커.',ans:'contrast',tip:'compare는 비슷한 점·다른 점 둘 다 보는 것\ncontrast는 "다른 점"을 딱 드러내는 것'},
  {n:1109,w:'determine',pos:'동',m:'결정하다',full:'1. 결심하다, 결정하다  2. 알아내다',ex:'This test will determine my class level at the academy.',ko:'이 시험으로 학원 반이 결정돼.',ans:'determine',tip:'be determined to ~ : ~하기로 굳게 결심하다'},
  {n:1110,w:'define',pos:'동',m:'정의하다',full:'1. 정의하다  2. 규정하다',ex:'How do you define a "best friend"?',ko:'너는 \'절친\'을 뭐라고 정의해?',ans:'define',tip:'명사: definition (정의) → 사전에 나오는 "뜻 풀이"'},
- {n:1111,w:'conclude',pos:'동',m:'결론을 내리다',full:'1. 결론을 내리다  2. 끝나다, 마치다',ex:'After watching three reviews, I concluded the phone was too expensive.',ko:'리뷰 세 개 보고 그 폰은 너무 비싸다고 결론 내렸어.',ans:'concluded',tip:'명사: conclusion (결론)\nIn conclusion, ... = 결론적으로'},
- {n:1112,w:'confuse',pos:'동',m:'혼동하다, 헷갈리다',full:'1. 혼동하다  2. 혼란스럽게 하다',ex:'I always confuse the twins in my class.',ko:'우리 반 쌍둥이를 맨날 헷갈려.',ans:'confuse',tip:"I'm confused. = 나 헷갈려.\nIt's confusing. = 그거 헷갈리게 해."},
+ {n:1111,w:'conclude',pos:'동',m:'결론을 내리다',full:'1. 결론을 내리다  2. 끝나다, 마치다',ex:'After watching three reviews, I concluded the phone was too expensive.',ko:'리뷰를 세 개 보고, 그 폰은 너무 비싸다는 결론을 내렸어.',ans:'concluded',tip:'명사: conclusion (결론)\nIn conclusion, ... = 결론적으로'},
+ {n:1112,w:'confuse',pos:'동',m:'혼동하다, 헷갈리다',full:'1. 혼동하다  2. 혼란스럽게 하다',ex:'I always confuse the twins in my class.',ko:'나는 우리 반 쌍둥이를 맨날 헷갈려.',ans:'confuse',tip:"I'm confused. = 나 헷갈려.\nIt's confusing. = 그거 헷갈리게 해."},
  {n:1113,w:'willing',pos:'형',m:'기꺼이 ~하는',full:'기꺼이 ~하는',ex:"I'm willing to help you with English if you help me with math.",ko:'네가 수학 도와주면 영어는 기꺼이 도와줄게.',ans:'willing',tip:'be willing to ~ : 기꺼이 ~하다'},
- {n:1114,w:'real',pos:'형',m:'진짜의',full:'1. 진짜의, 진정한  2. 실제로 존재하는',ex:'Are those real AirPods or fake ones?',ko:'그거 진짜 에어팟이야, 짝퉁이야?',ans:'real',tip:'real ↔ fake (가짜)\nreally = 정말로'},
- {n:1115,w:'admire',pos:'동',m:'존경하다',full:'1. 존경하다  2. 감탄하다',ex:"I really admire Son Heung-min's hard work.",ko:'손흥민의 노력이 정말 존경스러워.',ans:'admire',tip:'멋진 사람·멋진 경치를 보고 "와..." 하는 마음'},
+ {n:1114,w:'real',pos:'형',m:'진짜의',full:'1. 진짜의, 진정한  2. 실제로 존재하는',ex:'Are those real AirPods or fake ones?',ko:'그거 진짜 에어팟이야, 가짜야?',ans:'real',tip:'real ↔ fake (가짜)\nreally = 정말로'},
+ {n:1115,w:'admire',pos:'동',m:'존경하다',full:'1. 존경하다  2. 감탄하다',ex:"I really admire Son Heung-min's hard work.",ko:'나는 손흥민의 노력을 정말 존경해.',ans:'admire',tip:'멋진 사람·멋진 경치를 보고 "와..." 하는 마음'},
  {n:1116,w:'appreciate',pos:'동',m:'고마워하다',full:'1. 고마워하다  2. 높이 평가하다',ex:'I really appreciate your help with my homework.',ko:'숙제 도와줘서 정말 고마워.',ans:'appreciate',tip:'thank 다음엔 "사람" (Thank you)\nappreciate 다음엔 "해준 일" (I appreciate your help)'},
- {n:1117,w:'pursue',pos:'동',m:'추구하다, 좇다',full:'추구하다 (= seek)',ex:'I want to pursue my dream of becoming a game designer.',ko:'게임 디자이너라는 꿈을 좇고 싶어.',ans:'pursue',tip:'pursue a dream / a goal : 꿈·목표를 좇다'},
+ {n:1117,w:'pursue',pos:'동',m:'추구하다, 좇다',full:'추구하다 (= seek)',ex:'I want to pursue my dream of becoming a game designer.',ko:'게임 디자이너가 되는 꿈을 좇고 싶어.',ans:'pursue',tip:'pursue a dream / a goal : 꿈·목표를 좇다'},
  {n:1118,w:'desire',pos:'명',m:'욕구, 강한 소망',full:'[명] 욕구, 강한 소망  [동] 몹시 바라다',ex:'I had a strong desire to eat tteokbokki after school.',ko:'학교 끝나고 떡볶이가 너무 먹고 싶었어.',ans:'desire',tip:'want보다 훨씬 강하게 "몹시" 바라는 느낌'},
- {n:1119,w:'hesitate',pos:'동',m:'망설이다',full:'망설이다, 주저하다',ex:'I hesitated to talk to the new student.',ko:'전학 온 친구한테 말 걸까 망설였어.',ans:'hesitated',tip:"Don't hesitate to ask. = 망설이지 말고 물어봐."},
+ {n:1119,w:'hesitate',pos:'동',m:'망설이다',full:'망설이다, 주저하다',ex:'I hesitated to talk to the new student.',ko:'전학 온 친구한테 말 거는 걸 망설였어.',ans:'hesitated',tip:"Don't hesitate to ask. = 망설이지 말고 물어봐."},
  {n:1120,w:'spirit',pos:'명',m:'정신, 마음',full:'1. 정신, 마음  2. 기분  3. 용기',ex:'Our class had amazing team spirit on sports day.',ko:'체육대회 때 우리 반 단합이 최고였어.',ans:'spirit',tip:'team spirit = 팀 정신, 단합'},
  {n:1121,w:'concentrate',pos:'동',m:'집중하다',full:'(정신을) 집중하다, 전념하다',ex:"I can't concentrate when my phone is next to me.",ko:'폰이 옆에 있으면 집중이 안 돼.',ans:'concentrate',tip:'concentrate on ~ : ~에 집중하다'},
  {n:1122,w:'bother',pos:'동',m:'귀찮게 하다',full:'1. 괴롭히다, 신경 쓰이게 하다  2. 귀찮게 하다',ex:'Sorry to bother you, but can I borrow a pen?',ko:'귀찮게 해서 미안한데 펜 좀 빌려줄래?',ans:'bother',tip:"Don't bother me! = 나 귀찮게 하지 마!"},
  {n:1123,w:'predict',pos:'동',m:'예측하다',full:'예측하다, 예견하다',ex:'Nobody can predict what will be on the test.',ko:'시험에 뭐 나올지 아무도 예측 못 해.',ans:'predict',tip:'pre(미리) + dict(말하다) → 미리 말하다 = 예측하다'},
- {n:1124,w:'suppose',pos:'동',m:'추측하다 (~인 것 같다)',full:'1. 추측하다  2. 가정하다',ex:"He's not answering. I suppose he's still asleep.",ko:'답이 없네. 아직 자나 봐.',ans:'suppose',tip:"be supposed to ~ : ~하기로 되어 있다\nI'm supposed to be at the academy by 6. (6시까지 학원 가야 돼.)"},
+ {n:1124,w:'suppose',pos:'동',m:'추측하다 (~인 것 같다)',full:'1. 추측하다  2. 가정하다',ex:"He's not answering. I suppose he's still asleep.",ko:'걔가 답이 없네. 아직 자나 봐.',ans:'suppose',tip:"be supposed to ~ : ~하기로 되어 있다\nI'm supposed to be at the academy by 6. (6시까지 학원 가야 돼.)"},
  {n:1125,w:'assume',pos:'동',m:'추정하다 (당연히 ~라고 여기다)',full:'추정하다',ex:'I assumed the test was next week, but it was today!',ko:'시험이 다음 주인 줄 알았는데 오늘이었어!',ans:'assumed',tip:'확인도 안 하고 "당연히 그렇겠지" 하고 생각하는 것\n그래서 틀렸을 때 자주 씀'}
 ];
 /* 헷갈리는 짝: 객관식 오답 보기로 우선 사용 */
 const CONF = {0:[1],1:[3,0],3:[1],6:[7],7:[6],8:[9,10],9:[8,10],10:[8,9],14:[15],15:[14],22:[23,24],23:[22],24:[22]};
 /* 같이 보기로 나오면 답이 애매한 짝 */
 const EXCL = {23:[24],24:[23]};
-const CHUNKS = [
- {s:'This song reminds me ___ middle school.',ko:'이 노래 들으면 중학교 때가 생각나.',a:'of',o:['of','as','with','on']},
- {s:'My friends regard me ___ the funniest kid in class.',ko:'친구들은 나를 반에서 제일 웃긴 애로 여겨.',a:'as',o:['as','of','with','on']},
- {s:'I always associate pizza ___ Friday nights.',ko:'나는 피자 하면 금요일 밤이 떠올라.',a:'with',o:['with','as','of','on']},
- {s:"Don't compare me ___ my older brother!",ko:'나를 형이랑 비교하지 마!',a:'with',o:['with','as','of','on']},
- {s:"I'm willing ___ help you.",ko:'기꺼이 도와줄게.',a:'to',o:['to','on','as','of']},
- {s:"Don't hesitate ___ ask questions.",ko:'망설이지 말고 질문해.',a:'to',o:['to','on','as','with']},
- {s:"I can't concentrate ___ my homework.",ko:'숙제에 집중이 안 돼.',a:'on',o:['on','as','of','to']},
- {s:"I'm supposed ___ be at the academy by 6.",ko:'6시까지 학원 가야 돼.',a:'to',o:['to','on','as','with']}
-];
-const GROUP_BASE = 5 + 1 + 10 + 5 + 5 + 5; /* 소개, 짝, 객관식, 말하기, 철자, 빈칸 */
-const TOTAL = GROUP_BASE * 5 + 25 + CHUNKS.length;
+const GROUP_BASE = 5 + 1 + 5; /* 소개 5, 짝 맞추기 1, 단어당 1문제 */
+const FINAL_MIN = 10; /* 마지막 점검: 틀렸던 단어 + 모자라면 무작위로 채워 최소 10개 */
+const totalOf = () => (S && S.total) || GROUP_BASE * 5 + FINAL_MIN;
 /* 학생별 링크(/quiz/코드)로 들어오면 ?code= 가 붙고, 끝나면 선생님 화면에 기록이 저장된다 */
 const CODE = (new URLSearchParams(location.search).get('code') || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
 const KEY = 'vocab-1101-1125-v1' + (CODE ? '-' + CODE : '');
 let NAME = '';
 function callName(n) {
-  const g = n.length >= 3 ? n.slice(1) : n; if (!g) return '';
+  n = (n || '').trim();
+  if (!/^[가-힣]{2,4}$/.test(n)) return '';
+  const g = n.length === 2 ? n : n.length === 4 ? n.slice(2) : n.slice(1);
   const c = g.charCodeAt(g.length - 1) - 0xAC00;
   return g + (c >= 0 && c < 11172 && c % 28 ? '아' : '야');
 }
@@ -175,7 +168,6 @@ if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pic
    파일이 없는 문장만 브라우저 음성 합성으로 읽는다. */
 const AUDIO = {};
 W.forEach((w, i) => { AUDIO[w.w] = 'w' + i; AUDIO[w.ex] = 's' + i; });
-CHUNKS.forEach((c, k) => { AUDIO[c.s.replace('___', c.a)] = 'c' + k; });
 const player = new Audio();
 player.preload = 'auto';
 function stopSay() {
@@ -197,7 +189,7 @@ function say(text, rate) {
   if (!text) return;
   const key = AUDIO[text];
   if (!key) return ttsSay(text, rate);
-  const slow = rate && rate < 0.8 && key[0] !== 'c';
+  const slow = rate && rate < 0.8;
   stopSay();
   player.muted = false;
   player.src = '/quiz/vocab-1101-1125/' + key + (slow ? 's' : '') + '.mp3';
@@ -213,9 +205,12 @@ function beep(ok) {
   } catch (e) {}
 }
 
-/* ===== 말하기 채점 (음성 인식) ===== */
+/* ===== 말하기: 채점(음성 인식) + 선생님 확인용 자동 녹음 =====
+   버튼은 하나. 누르면 휴대폰이 알아들은 대로 보여주고, 동시에 목소리를 녹음해 선생님 화면으로 보낸다.
+   음성 인식이 없는 곳(카톡 안 브라우저 등)은 녹음만 하고 학생이 정답과 비교한다. */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let recog = null;
+const CAN_REC = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+let recog = null, mrec = null, mstream = null, busy = false, noBoth = false, manualStop = null;
 function heard(alts, target) {
   const t = target.toLowerCase();
   for (const a of alts) {
@@ -225,65 +220,87 @@ function heard(alts, target) {
   }
   return false;
 }
-function listen(target, btn, out, onOk) {
-  if (!SR) return;
-  if (recog) { try { recog.abort(); } catch (e) {} recog = null; btn.classList.remove('on'); return; }
-  stopSay();
-  const r = new SR(); recog = r;
-  r.lang = 'en-US'; r.interimResults = false; r.maxAlternatives = 5;
+function stopStream() { if (mstream) { mstream.getTracks().forEach(t => t.stop()); mstream = null; } }
+async function startRec(i) {
+  if (!CAN_REC || !CODE) return false;
+  try {
+    mstream = await navigator.mediaDevices.getUserMedia({audio: true});
+    const chunks = [], r = new MediaRecorder(mstream);
+    r.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    r.onstop = () => {
+      stopStream();
+      const blob = new Blob(chunks, {type: r.mimeType || 'audio/webm'});
+      if (r.send && blob.size > 800) fetch('/api/review/submit-voice?code=' + CODE + '&i=' + i, {method: 'POST', headers: {'Content-Type': blob.type || 'audio/webm'}, body: blob}).catch(() => {});
+    };
+    r.start(); mrec = r;
+    return true;
+  } catch (e) { stopStream(); mrec = null; return e && e.name === 'NotAllowedError' ? 'denied' : false; }
+}
+function stopRec(send) { const r = mrec; mrec = null; if (r && r.state === 'recording') { r.send = send; r.stop(); } else stopStream(); }
+function stopTalk() {
+  if (recog) { try { recog.abort(); } catch (e) {} recog = null; }
+  if (manualStop) { clearTimeout(manualStop); manualStop = null; }
+  stopRec(false); busy = false;
+}
+const MIC_MSG = '마이크를 쓸 수 없어요. 이 단계는 소리 내어 말하는 것만 해도 괜찮아요';
+async function talk(i, btn, out, onResult) {
+  if (busy) { if (recog) { try { recog.stop(); } catch (e) {} } else if (manualStop) { clearTimeout(manualStop); manualStop = null; finishRecOnly(); } return; }
+  busy = true; stopSay();
+  const target = W[i].w;
+  const idle = () => { busy = false; btn.classList.remove('on'); btn.textContent = '🎤 말하기'; };
   btn.classList.add('on'); btn.textContent = '🎤 듣는 중... 말해 보세요';
   out.className = 'sayres'; out.textContent = '';
-  let got = false;
-  r.onresult = e => {
-    got = true;
-    const alts = []; for (let i = 0; i < e.results[0].length; i++) alts.push(e.results[0][i].transcript);
-    if (heard(alts, target)) { out.className = 'sayres ok'; out.textContent = '✓ 좋아요! "' + alts[0] + '"(으)로 들렸어요'; onOk && onOk(true); }
-    else { out.className = 'sayres bad'; out.textContent = '"' + (alts[0] || '?') + '"(으)로 들렸어요. 발음 듣고 다시 해 봐요'; onOk && onOk(false); }
-  };
-  r.onerror = e => {
-    got = true;
-    out.className = 'sayres bad';
-    out.textContent = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? '마이크 권한을 허용해 주세요 (주소창 옆 자물쇠 → 마이크 허용)' : e.error === 'no-speech' ? '소리가 안 들렸어요. 조금 더 크게 말해 봐요' : '인식이 안 됐어요. 다시 눌러 주세요';
-    onOk && onOk(false);
-  };
-  r.onend = () => { recog = null; btn.classList.remove('on'); btn.textContent = '🎤 말하기'; if (!got) { out.className = 'sayres bad'; out.textContent = '소리가 안 들렸어요. 다시 눌러 주세요'; } };
-  try { r.start(); } catch (e) { recog = null; btn.classList.remove('on'); }
-}
-
-/* ===== 녹음해서 내 목소리 듣기 ===== */
-let mrec = null, mstream = null, myUrl = null;
-async function toggleRecord(btn, playBtn, out) {
-  if (mrec && mrec.state === 'recording') { mrec.stop(); return; }
-  if (!navigator.mediaDevices || !window.MediaRecorder) { out.className = 'sayres bad'; out.textContent = '이 브라우저는 녹음을 지원하지 않아요 (크롬·사파리 최신 버전 권장)'; return; }
-  try {
-    stopSay();
-    mstream = await navigator.mediaDevices.getUserMedia({audio: true});
-    const chunks = [];
-    mrec = new MediaRecorder(mstream);
-    mrec.ondataavailable = e => e.data.size && chunks.push(e.data);
-    mrec.onstop = () => {
-      mstream.getTracks().forEach(t => t.stop());
-      btn.classList.remove('on'); btn.textContent = '⏺ 녹음';
-      if (myUrl) URL.revokeObjectURL(myUrl);
-      myUrl = URL.createObjectURL(new Blob(chunks, {type: mrec.mimeType || 'audio/webm'}));
-      playBtn.hidden = false;
-      new Audio(myUrl).play().catch(() => {});
+  function finishRecOnly() {
+    stopRec(true); idle();
+    out.className = 'sayres ok'; out.textContent = '✓ 잘했어요! 🔊 발음과 비교해 보세요';
+    onResult(null);
+  }
+  if (!SR) {
+    const ok = await startRec(i);
+    if (ok !== true) { idle(); out.className = 'sayres bad'; out.textContent = MIC_MSG; onResult(null); return; }
+    btn.textContent = '🎤 듣는 중... (다 말하면 누르기)';
+    manualStop = setTimeout(() => { manualStop = null; finishRecOnly(); }, 3500);
+    return;
+  }
+  const recOn = noBoth ? false : (await startRec(i)) === true;
+  const run = (withRec, retried) => {
+    const r = new SR(); recog = r;
+    r.lang = 'en-US'; r.interimResults = false; r.maxAlternatives = 5;
+    let got = false;
+    const guard = setTimeout(() => { try { r.stop(); } catch (e) {} }, 7000);
+    r.onresult = e => {
+      got = true;
+      const alts = []; for (let k = 0; k < e.results[0].length; k++) alts.push(e.results[0][k].transcript);
+      const ok = heard(alts, target);
+      out.className = 'sayres ' + (ok ? 'ok' : 'bad');
+      out.textContent = ok ? '✓ 좋아요! "' + alts[0] + '"(으)로 들렸어요' : '"' + (alts[0] || '?') + '"(으)로 들렸어요. 🔊 발음 듣고 다시 해 봐요';
+      setTimeout(() => stopRec(true), 250);
+      onResult(ok);
     };
-    mrec.start();
-    btn.classList.add('on'); btn.textContent = '■ 그만 (자동 4초)';
-    setTimeout(() => { if (mrec && mrec.state === 'recording') mrec.stop(); }, 4000);
-  } catch (e) { out.className = 'sayres bad'; out.textContent = '마이크 권한을 허용해 주세요 (주소창 옆 자물쇠 → 마이크 허용)'; }
+    r.onerror = e => {
+      got = true; clearTimeout(guard);
+      /* 녹음과 동시에 마이크를 못 쓰는 기기: 녹음 없이 채점만 다시 */
+      if (withRec && !retried && e.error !== 'no-speech' && e.error !== 'aborted') { stopRec(false); noBoth = true; recog = null; return run(false, true); }
+      stopRec(false);
+      out.className = 'sayres bad';
+      out.textContent = e.error === 'no-speech' ? '소리가 안 들렸어요. 다시 누르고 조금 더 크게 말해 봐요' : e.error === 'aborted' ? '' : MIC_MSG;
+      if (e.error !== 'aborted') onResult(false);
+    };
+    r.onend = () => {
+      clearTimeout(guard);
+      if (recog !== r) return;
+      recog = null; idle();
+      if (!got) { stopRec(false); out.className = 'sayres bad'; out.textContent = '소리가 안 들렸어요. 다시 눌러 주세요'; }
+    };
+    try { r.start(); } catch (e) { recog = null; stopRec(false); idle(); }
+  };
+  run(recOn, false);
 }
-function speakBox(target, onOk) {
+function speakBox(i, onResult) {
   const box = document.createElement('div');
-  box.innerHTML = '<div class="row" style="margin-top:14px">' +
-    (SR ? '<button class="ibtn mic" data-k="mic">🎤 말하기</button>' : '') +
-    '<button class="ibtn rec" data-k="rec">⏺ 녹음</button><button class="ibtn" data-k="play" hidden>▶ 내 목소리</button></div><div class="sayres"></div>';
-  const out = box.querySelector('.sayres');
-  const mic = box.querySelector('[data-k=mic]'), rec = box.querySelector('[data-k=rec]'), play = box.querySelector('[data-k=play]');
-  if (mic) mic.onclick = () => listen(target, mic, out, onOk);
-  rec.onclick = () => toggleRecord(rec, play, out);
-  play.onclick = () => myUrl && new Audio(myUrl).play();
+  box.innerHTML = '<div class="row" style="margin-top:14px"><button class="ibtn mic">🎤 말하기</button></div><div class="sayres"></div>';
+  const btn = box.querySelector('button'), out = box.querySelector('.sayres');
+  btn.onclick = () => talk(i, btn, out, onResult);
   return box;
 }
 
@@ -298,18 +315,17 @@ function buildGroup(g) {
   const q = [];
   ids.forEach(i => q.push({t: 'intro', i}));
   q.push({t: 'match', g});
-  shuffle(ids.flatMap(i => [{t: 'mc_en', i}, {t: 'mc_ko', i}])).forEach(x => q.push(x));
-  shuffle(ids).forEach(i => q.push({t: 'speak', i}));
-  shuffle(ids).forEach(i => q.push({t: 'spell', i}));
-  shuffle(ids).forEach(i => q.push({t: 'blank', i}));
+  /* 단어마다 문제 1개, 유형은 겹치지 않게 섞어서 (쉬운 고르기 문제가 앞에 오도록) */
+  /* 말하기는 새 단어 카드에서만, 문제에는 고르기·쓰기만 */
+  const types = shuffle(['mc_en', 'mc_ko', 'spell', 'blank', Math.random() < .5 ? 'mc_en' : 'mc_ko']);
+  const order = {mc_en: 0, mc_ko: 0, speak: 1, spell: 2, blank: 2};
+  shuffle(ids).map((i, k) => ({t: types[k], i})).sort((a, b) => order[a.t] - order[b.t]).forEach(x => q.push(x));
   return q;
 }
 function buildFinal() {
-  const q = shuffle(W.map((_, i) => ({t: Math.random() < .5 ? 'spell' : 'blank', i, fin: 1})));
-  const ch = shuffle(CHUNKS.map((_, k) => ({t: 'chunk', k})));
-  /* 덩어리 표현을 사이사이에 섞기 */
-  ch.forEach((c, k) => q.splice(Math.min(q.length, 3 + k * 4), 0, c));
-  return q;
+  const missed = W.map((_, i) => i).filter(i => S.wrong[i]);
+  const rest = shuffle(W.map((_, i) => i).filter(i => !S.wrong[i])).slice(0, Math.max(0, FINAL_MIN - missed.length));
+  return shuffle(missed.concat(rest)).map(i => ({t: Math.random() < .5 ? 'spell' : 'blank', i, fin: 1}));
 }
 function learned() { return S.phase === 'final' ? 25 : S.g * 5 + 5; }
 function distractors(i) {
@@ -323,7 +339,7 @@ function distractors(i) {
 const main = $('#main'), foot = $('#foot'), footin = $('#footin');
 function setFoot(html, cls) { foot.className = cls || ''; footin.innerHTML = html; }
 function updTop() {
-  $('#bar').style.width = Math.min(100, S.done / TOTAL * 100) + '%';
+  $('#bar').style.width = Math.min(100, S.done / totalOf() * 100) + '%';
   $('#xp').textContent = S.xp;
   const s = S.elapsed; $('#clock').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 }
@@ -365,12 +381,12 @@ function next() {
 function render() {
   onEnter = null;
   stopSay();
-  if (recog) { try { recog.abort(); } catch (e) {} recog = null; }
+  stopTalk();
   window.scrollTo(0, 0);
   updTop();
   if (S.qi >= S.queue.length) return S.phase === 'final' ? endScreen() : groupDone();
   const it = S.queue[S.qi];
-  ({intro, match, mc_en: mcEn, mc_ko: mcKo, speak, spell, blank, chunk})[it.t](it);
+  ({intro, match, mc_en: mcEn, mc_ko: mcKo, speak, spell, blank})[it.t](it);
 }
 
 /* --- 1. 소개 카드 --- */
@@ -380,15 +396,14 @@ function intro(it) {
     '<div class="card"><span class="tag">' + w.n + '</span>' +
     '<div class="row" style="justify-content:space-between"><div class="big">' + esc(w.w) + '</div>' +
     '<div class="row"><button class="ibtn" id="s1">🔊</button><button class="ibtn" id="s2">🐢</button></div></div>' +
-    '<div class="mean"><span class="pos">' + w.pos + '</span>' + esc(w.m) + '</div><div class="ko">' + esc(w.full) + '</div>' +
+    '<div class="mean"><span class="pos">' + w.pos + '</span>' + esc(w.m) + '</div>' +
     '<div class="ex">' + exHtml(w) + '</div><div class="ko">' + esc(w.ko) + '</div>' +
     '<div class="row" style="margin-top:8px"><button class="ibtn" id="s3">🔊 문장 듣기</button><button class="ibtn" id="s4">🐢 천천히</button></div>' +
-    '<div class="tip">💡 ' + esc(w.tip) + '</div>' +
-    '<div class="q" style="margin-top:16px">따라 말해 보세요: 단어 → 문장 순서로 녹음해서 원어민 발음과 비교해 봐요</div>' +
+    '<div class="q" style="margin-top:16px">🔊 발음을 듣고, 🎤 말하기를 눌러 따라 말해 보세요</div>' +
     '<div id="spk"></div></div>';
   $('#s1').onclick = () => say(w.w); $('#s2').onclick = () => say(w.w, .55);
   $('#s3').onclick = () => say(w.ex); $('#s4').onclick = () => say(w.ex, .6);
-  $('#spk').appendChild(speakBox(w.w, () => {}));
+  $('#spk').appendChild(speakBox(it.i, () => {}));
   say(w.w);
   primary('알겠어요, 다음', () => { S.done++; S.xp += 2; next(); });
 }
@@ -452,11 +467,12 @@ function mcKo(it) {
 function speak(it) {
   const w = W[it.i];
   let tries = 0, passed = false;
-  main.innerHTML = '<div class="q">🎤 영어로 말해 보세요</div><div class="prompt">' + esc(w.m) + '</div><div class="ko" style="margin-top:-10px">' + esc(w.full) + '</div><div id="spk"></div><div id="hint" style="margin-top:14px"></div>';
+  main.innerHTML = '<div class="q">🎤 영어로 말해 보세요</div><div class="prompt">' + esc(w.m) + '</div><div id="spk"></div><div id="hint" style="margin-top:14px"></div>';
   const finish = ok => { if (passed) return; passed = true; say(w.w); feedback(ok, answerLine(w), it); };
   if (SR) {
-    $('#spk').appendChild(speakBox(w.w, ok => {
-      if (ok) return setTimeout(() => finish(true), 500);
+    $('#spk').appendChild(speakBox(it.i, ok => {
+      if (ok === null) return selfCheck(w, it);
+      if (ok) return setTimeout(() => finish(true), 600);
       tries++;
       if (tries >= 2) $('#hint').innerHTML = '<div class="row"><button class="ibtn" id="hl">🔊 정답 들어보기</button><button class="ghost" id="skip">잘 안 되면 넘어가기</button></div>';
       if ($('#hl')) { $('#hl').onclick = () => { say(w.w); $('#hint').insertAdjacentHTML('beforeend', '<div class="big" style="font-size:26px;margin-top:8px">' + esc(w.w) + '</div>'); $('#hl').remove(); }; }
@@ -467,8 +483,9 @@ function speak(it) {
   } else selfCheck(w, it);
 }
 function selfCheck(w, it) {
-  $('#spk').innerHTML = '<p class="lead" style="margin-top:14px">소리 내어 말한 다음, 정답을 확인하세요.</p>';
-  $('#spk').appendChild(speakBox(w.w, () => {}));
+  stopTalk();
+  $('#spk').innerHTML = '<p class="lead" style="margin-top:14px">영어로 소리 내어 말한 다음, 정답을 확인하세요.</p>';
+  $('#spk').appendChild(speakBox(it.i, () => {}));
   primary('정답 확인', () => {
     say(w.w);
     $('#hint').innerHTML = '<div class="big" style="font-size:30px">' + esc(w.w) + '</div>';
@@ -509,25 +526,6 @@ function blank(it) {
   typing(it, w, w.ans, '<div class="q">' + (it.fin ? '마지막 점검 · ' : '') + '빈칸에 알맞은 단어를 쓰세요</div><p class="sent">' + blankHtml(w) + '</p><div class="ko" style="margin-bottom:14px">' + esc(w.ko) + '</div>');
 }
 
-/* --- 7. 덩어리 표현 (마지막 점검) --- */
-function chunk(it) {
-  const c = CHUNKS[it.k];
-  main.innerHTML = '<div class="q">마지막 점검 · 짝꿍 단어 고르기</div><p class="sent">' + esc(c.s).replace('___', '<u>____</u>') + '</p><div class="ko" style="margin-bottom:16px">' + esc(c.ko) + '</div><div class="opts" id="opts"></div>';
-  let pick = null;
-  shuffle(c.o).forEach(o => {
-    const b = document.createElement('button'); b.className = 'opt'; b.textContent = o;
-    b.onclick = () => { main.querySelectorAll('.opt').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); pick = o; btn.disabled = false; };
-    $('#opts').appendChild(b);
-  });
-  const btn = primary('확인', () => {
-    const ok = pick === c.a;
-    main.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (x.textContent === c.a) x.classList.add('right'); else if (x.textContent === pick) x.classList.add('wrong'); });
-    const full = c.s.replace('___', c.a);
-    say(full);
-    feedback(ok, esc(full), it);
-  }, true);
-}
-
 /* ===== 묶음 끝 / 전체 끝 ===== */
 function wrongList(ids) {
   return '<div class="wl">' + ids.map(i => '<span class="' + (S.wrong[i] ? 'w' : '') + '">' + esc(W[i].w) + (S.wrong[i] ? ' ×' + S.wrong[i] : ' ✓') + '</span>').join('') + '</div>';
@@ -535,9 +533,9 @@ function wrongList(ids) {
 function groupDone() {
   const ids = [0, 1, 2, 3, 4].map(k => S.g * 5 + k);
   const last = S.g === 4;
-  main.innerHTML = '<h1>🎉 ' + (S.g + 1) + '묶음 끝!</h1><p class="lead">' + (last ? '25개 전부 배웠어요. 이제 마지막 점검만 남았어요. 25개를 섞어서 다시 써 보고, 짝꿍 단어도 확인해요.' : '빨간 단어는 한 번 더 소리 내서 읽고 넘어가요. 다음은 ' + (S.g + 2) + '묶음 (' + W[(S.g + 1) * 5].n + '~' + W[(S.g + 1) * 5 + 4].n + ')') + '</p>' + wrongList(ids);
+  main.innerHTML = '<h1>🎉 ' + (S.g + 1) + '묶음 끝!</h1><p class="lead">' + (last ? '25개 전부 배웠어요. 이제 마지막 점검만 남았어요. 틀렸던 단어 위주로 한 번 더 써 봐요.' : '빨간 단어는 한 번 더 소리 내서 읽고 넘어가요. 다음은 ' + (S.g + 2) + '묶음 (' + W[(S.g + 1) * 5].n + '~' + W[(S.g + 1) * 5 + 4].n + ')') + '</p>' + wrongList(ids);
   primary(last ? '마지막 점검 시작' : '다음 묶음 시작', () => {
-    if (last) { S.phase = 'final'; S.queue = buildFinal(); }
+    if (last) { S.phase = 'final'; S.queue = buildFinal(); S.total = S.done + S.queue.length; }
     else { S.g++; S.queue = buildGroup(S.g); }
     S.qi = 0; save(); render();
   });
@@ -548,9 +546,9 @@ function endScreen() {
   const tot = Object.values(S.wrong).reduce((a, b) => a + b, 0);
   const worst = Object.keys(S.wrong).map(Number).sort((a, b) => S.wrong[b] - S.wrong[a]);
   const m = Math.floor(S.elapsed / 60);
-  main.innerHTML = '<h1>🏆 25개 완료!</h1><p class="lead">' + (NAME ? esc(callName(NAME)) + ', ' : '') + '오늘 1101~1125를 끝까지 해냈어요.' + (CODE ? '' : ' 이 화면을 캡처해서 선생님께 보내 주세요.') + '</p>' +
+  main.innerHTML = '<h1>🏆 25개 완료!</h1><p class="lead">' + (callName(NAME) ? esc(callName(NAME)) + ', ' : '') + '오늘 1101~1125를 끝까지 해냈어요.' + (CODE ? '' : ' 이 화면을 캡처해서 선생님께 보내 주세요.') + '</p>' +
     (CODE ? '<p class="lead" id="sendst" style="font-weight:700"></p>' : '') +
-    '<div class="stat"><div><b>' + m + '분</b><span>걸린 시간</span></div><div><b>' + S.xp + '</b><span>XP</span></div><div><b>' + tot + '</b><span>틀린 횟수</span></div></div>' +
+    '<div class="stat"><div><b>' + m + '분</b><span>걸린 시간</span></div><div><b>' + S.xp + '</b><span>포인트</span></div><div><b>' + tot + '</b><span>틀린 횟수</span></div></div>' +
     '<div class="card"><div class="q" style="margin-top:0">' + (worst.length ? '많이 틀린 단어 (자기 전에 한 번 더 보기)' : '한 번도 안 틀렸어요! 대단해요') + '</div>' +
     (worst.length ? '<div class="wl">' + worst.map(i => '<span class="w">' + esc(W[i].w) + ' ×' + S.wrong[i] + ' · ' + esc(W[i].m) + '</span>').join('') + '</div>' : '') + '</div>' +
     '<div class="card" style="margin-top:12px"><div class="q" style="margin-top:0">전체 단어 (누르면 발음)</div><div class="wl" id="all"></div></div>';
@@ -585,10 +583,10 @@ function home() {
   $('#top').hidden = true;
   const old = load();
   const resumable = old && !old.finished && old.queue && (old.qi > 0 || old.g > 0);
-  main.innerHTML = '<h1>영단어 1101~1125</h1><p class="lead">' + (NAME ? esc(callName(NAME)) + ', ' : '') + '처음 보는 단어 25개를 오늘 30분 안에 전부 외우는 연습이에요.</p>' +
+  main.innerHTML = '<h1>영단어 1101~1125</h1><p class="lead">' + (callName(NAME) ? esc(callName(NAME)) + ', ' : '') + '처음 보는 단어 25개를 오늘 20분 정도에 전부 외우는 연습이에요.</p>' +
     '<div class="card"><div class="q" style="margin-top:0">이렇게 진행돼요 (5개씩 5묶음)</div><ul class="steps">' +
-    '<li>📖 새 단어 보기 · 원어민 발음 듣고 따라 말하기</li><li>🧩 영어와 뜻 짝 맞추기</li><li>✅ 뜻 고르기 · 단어 고르기</li><li>🎤 뜻 보고 영어로 말하기</li><li>⌨️ 철자 쓰기 · 예문 빈칸 채우기</li><li>🏁 마지막에 25개 섞어서 점검</li></ul>' +
-    '<p class="notice">틀린 문제는 그 묶음 끝에 다시 나와요. 다 맞힐 때까지!<br>🔊 소리를 켜고, 가능하면 이어폰을 끼세요. 🎤 말하기는 마이크 허용이 필요해요.' + (SR ? '' : '<br>이 브라우저는 말하기 자동 채점이 안 돼서, 녹음해서 직접 비교하는 방식으로 진행돼요. (크롬 권장)') + '</p></div>' +
+    '<li>📖 새 단어 보기 · 발음 듣고 따라 말하기</li><li>🧩 영어와 뜻 짝 맞추기</li><li>✅ 단어마다 한 문제씩 (고르기 · 쓰기)</li><li>🏁 마지막에 틀렸던 단어 다시 점검</li></ul>' +
+    '<p class="notice">틀린 문제는 그 묶음 끝에 다시 나와요. 다 맞힐 때까지!<br>🔊 소리를 켜고, 가능하면 이어폰을 끼세요. 🎤 말하기는 마이크 허용이 필요해요.' + (CODE ? '<br>🎤 말하기로 말한 목소리는 선생님이 발음 확인용으로 들을 수 있어요.' : '') + '</p></div>' +
     (resumable ? '<p class="lead" style="margin-top:14px">지난번에 ' + (old.phase === 'final' ? '마지막 점검' : (old.g + 1) + '묶음') + '까지 했어요.</p>' : '');
   if (resumable) {
     setFoot('<button class="main-btn" id="cont">이어서 하기</button><button class="ghost" id="restart" style="display:block;margin:6px auto 0">처음부터 다시</button>');

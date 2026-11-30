@@ -17,7 +17,19 @@ const TYPE_LABEL: Record<QuestionType, string> = {
   cloze: "빈칸·선택·배열",
 };
 
-export function ReviewDetail({ set, attempts }: { set: ReviewSet; attempts: ReviewAttempt[] }) {
+type VoiceClip = { index: number; url: string; at: string };
+
+export function ReviewDetail({
+  set,
+  attempts,
+  vocab = false,
+  voices = [],
+}: {
+  set: ReviewSet;
+  attempts: ReviewAttempt[];
+  vocab?: boolean;
+  voices?: VoiceClip[];
+}) {
   const [copied, setCopied] = useState(false);
   const [openAttempt, setOpenAttempt] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -83,7 +95,46 @@ export function ReviewDetail({ set, attempts }: { set: ReviewSet; attempts: Revi
       </div>
 
       {/* 세트 멘토 메모 */}
-      {set.mentorNote && (
+      {/* 영단어 퀴즈: 학생 '말하기' 목소리 (단어별) */}
+      {vocab && (
+        <section className="space-y-3">
+          <h2 className="text-base font-bold text-ink">
+            학생 목소리 <span className="text-ink/40">({voices.length})</span>
+          </h2>
+          {voices.length === 0 ? (
+            <p className="text-sm text-ink/45 py-6 text-center rounded-2xl bg-white border border-ink/5">
+              아직 녹음된 목소리가 없습니다. 학생이 🎤 말하기를 누르면 단어별로 쌓입니다.
+            </p>
+          ) : (
+            <div className="rounded-2xl bg-white border border-ink/5 divide-y divide-ink/5">
+              {set.questions.map((q, i) => {
+                const clips = voices.filter((v) => v.index === i);
+                if (clips.length === 0) return null;
+                return (
+                  <div key={i} className="px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <div className="w-40 shrink-0">
+                      <div className="font-bold text-ink">{q.answer}</div>
+                      <div className="text-xs text-ink/50">{q.question}</div>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {clips.map((c, k) => (
+                        <div key={k} className="flex items-center gap-1.5">
+                          <audio controls preload="none" src={c.url} className="h-9 w-56" />
+                          <span className="text-[11px] text-ink/40">
+                            {c.at ? new Date(c.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }) : ""}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {set.mentorNote && !vocab && (
         <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-900">
           <div className="text-xs font-bold text-amber-700 mb-1">🔒 멘토 메모 (전체)</div>
           {set.mentorNote}
