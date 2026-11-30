@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>영단어 1101~1125</title>
+<style>
+  :root{
+    --bg:#f6f7fb; --card:#fff; --ink:#1d2433; --sub:#6b7385; --line:#e3e6ee;
+    --pri:#4f6bff; --pri-d:#3a52d6; --ok:#1f9d63; --ok-bg:#dff6ea; --ok-d:#16804f;
+    --bad:#e04848; --bad-bg:#fde5e5; --bad-d:#b83636; --hi:#fff3c4;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;display:flex;flex-direction:column;min-height:100dvh}
+  .top{position:sticky;top:0;background:var(--bg);padding:12px 16px 8px;z-index:5}
+  .topin{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:10px}
+  .bar{flex:1;height:14px;background:var(--line);border-radius:99px;overflow:hidden}
+  .bar>i{display:block;height:100%;width:0;background:var(--pri);border-radius:99px;transition:width .35s}
+  .pill{font-size:13px;font-weight:700;color:var(--sub);white-space:nowrap}
+  .pill b{color:var(--ink)}
+  main{flex:1;width:100%;max-width:560px;margin:0 auto;padding:8px 16px 180px}
+  h1{font-size:24px;margin:16px 0 6px}
+  h2{font-size:20px;margin:8px 0 14px}
+  .lead{color:var(--sub);font-size:15px;line-height:1.6;margin:0 0 14px}
+  .card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px}
+  .tag{display:inline-block;font-size:12px;font-weight:700;color:var(--pri);background:#eef1ff;border-radius:99px;padding:3px 10px;margin-bottom:10px}
+  .big{font-size:38px;font-weight:800;letter-spacing:.2px;margin:4px 0}
+  .mean{font-size:19px;font-weight:700;margin:6px 0 2px}
+  .pos{display:inline-block;font-size:12px;border:1.5px solid var(--sub);color:var(--sub);border-radius:6px;padding:0 5px;margin-right:6px;vertical-align:2px}
+  .ex{font-size:17px;line-height:1.55;margin:14px 0 2px}
+  .ex b{background:var(--hi);padding:0 2px;border-radius:4px}
+  .ko{color:var(--sub);font-size:15px;line-height:1.5}
+  .tip{margin-top:14px;background:#f3f5fa;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.6;white-space:pre-line}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .ibtn{border:2px solid var(--line);border-bottom-width:4px;background:#fff;border-radius:14px;padding:9px 13px;font-size:15px;font-weight:700;color:var(--ink);cursor:pointer}
+  .ibtn:active{transform:translateY(2px);border-bottom-width:2px}
+  .ibtn.rec{border-color:#f3b6b6;color:var(--bad-d)}
+  .ibtn.rec.on{background:var(--bad);color:#fff;border-color:var(--bad-d)}
+  .ibtn.mic{border-color:#c9d2ff;color:var(--pri-d)}
+  .ibtn.mic.on{background:var(--pri);color:#fff;border-color:var(--pri-d)}
+  .sayres{margin-top:8px;font-size:14px;min-height:20px;color:var(--sub)}
+  .sayres.ok{color:var(--ok-d);font-weight:700}
+  .sayres.bad{color:var(--bad-d)}
+  .q{font-size:15px;color:var(--sub);font-weight:700;margin:6px 0 8px}
+  .prompt{font-size:26px;font-weight:800;margin:4px 0 18px;line-height:1.35}
+  .opts{display:grid;gap:10px}
+  .opt{text-align:left;border:2px solid var(--line);border-bottom-width:4px;background:#fff;border-radius:16px;padding:14px 16px;font-size:17px;font-weight:600;color:var(--ink);cursor:pointer;width:100%}
+  .opt.sel{border-color:var(--pri);background:#eef1ff}
+  .opt.right{border-color:var(--ok);background:var(--ok-bg)}
+  .opt.wrong{border-color:var(--bad);background:var(--bad-bg)}
+  .opt:disabled{cursor:default}
+  .match{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .match .col{display:grid;gap:10px}
+  .tile{border:2px solid var(--line);border-bottom-width:4px;background:#fff;border-radius:14px;padding:13px 8px;font-size:15px;font-weight:700;text-align:center;cursor:pointer;min-height:54px;color:var(--ink)}
+  .tile.sel{border-color:var(--pri);background:#eef1ff}
+  .tile.done{opacity:.35;border-color:var(--ok);background:var(--ok-bg);cursor:default}
+  .tile.shake{animation:sh .35s;border-color:var(--bad);background:var(--bad-bg)}
+  @keyframes sh{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+  .inp{width:100%;font-size:22px;font-weight:700;padding:14px 16px;border:2px solid var(--line);border-radius:16px;background:#fff;color:var(--ink);outline:none;letter-spacing:.5px}
+  .inp:focus{border-color:var(--pri)}
+  .hintline{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:22px;letter-spacing:4px;color:var(--sub);margin:4px 0 12px}
+  .sent{font-size:20px;line-height:1.6;font-weight:600;margin:0 0 6px}
+  .sent u{text-decoration:none;border-bottom:3px solid var(--pri);padding:0 18px;color:transparent}
+  footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--line);padding:14px 16px calc(14px + env(safe-area-inset-bottom));z-index:10}
+  footer.ok{background:var(--ok-bg);border-color:var(--ok-bg)}
+  footer.bad{background:var(--bad-bg);border-color:var(--bad-bg)}
+  .fin{max-width:560px;margin:0 auto}
+  .fb{font-size:20px;font-weight:800;margin:0 0 4px}
+  footer.ok .fb{color:var(--ok-d)} footer.bad .fb{color:var(--bad-d)}
+  .fbd{font-size:15px;line-height:1.5;margin:0 0 12px}
+  .main-btn{width:100%;border:0;border-bottom:4px solid var(--pri-d);background:var(--pri);color:#fff;font-size:17px;font-weight:800;border-radius:16px;padding:15px;cursor:pointer;letter-spacing:.3px}
+  .main-btn:active{transform:translateY(2px);border-bottom-width:2px}
+  .main-btn:disabled{background:#cfd4e2;border-bottom-color:#b8bed0;cursor:default}
+  footer.ok .main-btn{background:var(--ok);border-bottom-color:var(--ok-d)}
+  footer.bad .main-btn{background:var(--bad);border-bottom-color:var(--bad-d)}
+  .ghost{background:none;border:0;color:var(--sub);font-weight:700;font-size:14px;padding:10px;cursor:pointer;text-decoration:underline}
+  .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+  .stat div{background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px 6px;text-align:center}
+  .stat b{display:block;font-size:22px}
+  .stat span{font-size:12px;color:var(--sub)}
+  ul.steps{padding-left:20px;line-height:1.8;margin:6px 0 0;font-size:15px}
+  .wl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .wl span{background:#fff;border:2px solid var(--line);border-radius:10px;padding:5px 9px;font-size:14px;font-weight:700}
+  .wl span.w{border-color:#f3b6b6;background:var(--bad-bg)}
+  .notice{font-size:13px;color:var(--sub);line-height:1.5;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="top" id="top" hidden>
+  <div class="topin">
+    <button class="ghost" id="quit" aria-label="처음으로" style="padding:0 4px;text-decoration:none;font-size:22px">✕</button>
+    <div class="bar"><i id="bar"></i></div>
+    <span class="pill">⏱ <b id="clock">0:00</b></span>
+    <span class="pill">⭐ <b id="xp">0</b></span>
+  </div>
+</div>
+<main id="main"></main>
+<footer id="foot"><div class="fin" id="footin"></div></footer>
+
+<script>
+/* ===== 단어 데이터 (1101~1125) ===== */
+const W = [
+ {n:1101,w:'remind',pos:'동',m:'생각나게 하다',full:'~을 생각나게 하다, 상기시키다',ex:'Remind me to bring my P.E. clothes tomorrow.',ko:'내일 체육복 챙기라고 말해줘.',ans:'remind',tip:'remind A of B : A에게 B를 생각나게 하다\nThis song reminds me of middle school. (이 노래 들으면 중학교 때가 생각나.)'},
+ {n:1102,w:'recognize',pos:'동',m:'알아보다',full:'1. 알아보다, 알다  2. 인정하다',ex:"I didn't recognize you with your new haircut.",ko:'머리 잘라서 못 알아봤어.',ans:'recognize',tip:'re(다시) + cognize(알다) → 다시 보고 "아, 그거네!" 하고 알아보다'},
+ {n:1103,w:'regard',pos:'동',m:'~로 여기다',full:'[동] ~로 여기다, 간주하다  [명] 관심, 배려',ex:'My friends regard me as the funniest kid in class.',ko:'친구들은 나를 반에서 제일 웃긴 애로 여겨.',ans:'regard',tip:'regard A as B : A를 B로 여기다 (as 꼭 같이!)'},
+ {n:1104,w:'confirm',pos:'동',m:'확인하다',full:'확인하다',ex:'Let me check the group chat to confirm the test date.',ko:'시험 날짜 확인하려고 단톡방 볼게.',ans:'confirm',tip:'예약 확인 문자 = confirmation 메시지'},
+ {n:1105,w:'associate',pos:'동',m:'연상하다, 연관 짓다',full:'[동] 연상하다, 연관 짓다  [명] (사업·직장) 동료',ex:'I always associate pizza with Friday nights.',ko:'나는 피자 하면 금요일 밤이 떠올라.',ans:'associate',tip:'associate A with B : A 하면 B를 떠올리다'},
+ {n:1106,w:'intend',pos:'동',m:'의도하다, ~하려고 하다',full:'의도하다, ~하려고 생각하다',ex:'I intended to study, but I played games all night.',ko:'공부하려고 했는데 밤새 게임했어.',ans:'intended',tip:'intend to ~ : ~하려고 하다\n명사: intention (의도)'},
+ {n:1107,w:'compare',pos:'동',m:'비교하다',full:'비교하다, 대조하다',ex:"Mom, don't compare me with my older brother!",ko:'엄마, 나를 형이랑 비교하지 마!',ans:'compare',tip:'compare A with B : A를 B와 비교하다'},
+ {n:1108,w:'contrast',pos:'명',m:'차이, 대조',full:'[명] 1. 차이  2. 대조, 대비  [동] 대조하다',ex:"There's a big contrast between my room and my sister's room.",ko:'내 방이랑 언니 방은 차이가 엄청 커.',ans:'contrast',tip:'compare는 비슷한 점·다른 점 둘 다 보는 것\ncontrast는 "다른 점"을 딱 드러내는 것'},
+ {n:1109,w:'determine',pos:'동',m:'결정하다',full:'1. 결심하다, 결정하다  2. 알아내다',ex:'This test will determine my class level at the academy.',ko:'이 시험으로 학원 반이 결정돼.',ans:'determine',tip:'be determined to ~ : ~하기로 굳게 결심하다'},
+ {n:1110,w:'define',pos:'동',m:'정의하다',full:'1. 정의하다  2. 규정하다',ex:'How do you define a "best friend"?',ko:'너는 \'절친\'을 뭐라고 정의해?',ans:'define',tip:'명사: definition (정의) → 사전에 나오는 "뜻 풀이"'},
+ {n:1111,w:'conclude',pos:'동',m:'결론을 내리다',full:'1. 결론을 내리다  2. 끝나다, 마치다',ex:'After watching three reviews, I concluded the phone was too expensive.',ko:'리뷰 세 개 보고 그 폰은 너무 비싸다고 결론 내렸어.',ans:'concluded',tip:'명사: conclusion (결론)\nIn conclusion, ... = 결론적으로'},
+ {n:1112,w:'confuse',pos:'동',m:'혼동하다, 헷갈리다',full:'1. 혼동하다  2. 혼란스럽게 하다',ex:'I always confuse the twins in my class.',ko:'우리 반 쌍둥이를 맨날 헷갈려.',ans:'confuse',tip:"I'm confused. = 나 헷갈려.\nIt's confusing. = 그거 헷갈리게 해."},
+ {n:1113,w:'willing',pos:'형',m:'기꺼이 ~하는',full:'기꺼이 ~하는',ex:"I'm willing to help you with English if you help me with math.",ko:'네가 수학 도와주면 영어는 기꺼이 도와줄게.',ans:'willing',tip:'be willing to ~ : 기꺼이 ~하다'},
+ {n:1114,w:'real',pos:'형',m:'진짜의',full:'1. 진짜의, 진정한  2. 실제로 존재하는',ex:'Are those real AirPods or fake ones?',ko:'그거 진짜 에어팟이야, 짝퉁이야?',ans:'real',tip:'real ↔ fake (가짜)\nreally = 정말로'},
+ {n:1115,w:'admire',pos:'동',m:'존경하다',full:'1. 존경하다  2. 감탄하다',ex:"I really admire Son Heung-min's hard work.",ko:'손흥민의 노력이 정말 존경스러워.',ans:'admire',tip:'멋진 사람·멋진 경치를 보고 "와..." 하는 마음'},
+ {n:1116,w:'appreciate',pos:'동',m:'고마워하다',full:'1. 고마워하다  2. 높이 평가하다',ex:'I really appreciate your help with my homework.',ko:'숙제 도와줘서 정말 고마워.',ans:'appreciate',tip:'thank 다음엔 "사람" (Thank you)\nappreciate 다음엔 "해준 일" (I appreciate your help)'},
+ {n:1117,w:'pursue',pos:'동',m:'추구하다, 좇다',full:'추구하다 (= seek)',ex:'I want to pursue my dream of becoming a game designer.',ko:'게임 디자이너라는 꿈을 좇고 싶어.',ans:'pursue',tip:'pursue a dream / a goal : 꿈·목표를 좇다'},
+ {n:1118,w:'desire',pos:'명',m:'욕구, 강한 소망',full:'[명] 욕구, 강한 소망  [동] 몹시 바라다',ex:'I had a strong desire to eat tteokbokki after school.',ko:'학교 끝나고 떡볶이가 너무 먹고 싶었어.',ans:'desire',tip:'want보다 훨씬 강하게 "몹시" 바라는 느낌'},
+ {n:1119,w:'hesitate',pos:'동',m:'망설이다',full:'망설이다, 주저하다',ex:'I hesitated to talk to the new student.',ko:'전학 온 친구한테 말 걸까 망설였어.',ans:'hesitated',tip:"Don't hesitate to ask. = 망설이지 말고 물어봐."},
+ {n:1120,w:'spirit',pos:'명',m:'정신, 마음',full:'1. 정신, 마음  2. 기분  3. 용기',ex:'Our class had amazing team spirit on sports day.',ko:'체육대회 때 우리 반 단합이 최고였어.',ans:'spirit',tip:'team spirit = 팀 정신, 단합'},
+ {n:1121,w:'concentrate',pos:'동',m:'집중하다',full:'(정신을) 집중하다, 전념하다',ex:"I can't concentrate when my phone is next to me.",ko:'폰이 옆에 있으면 집중이 안 돼.',ans:'concentrate',tip:'concentrate on ~ : ~에 집중하다'},
+ {n:1122,w:'bother',pos:'동',m:'귀찮게 하다',full:'1. 괴롭히다, 신경 쓰이게 하다  2. 귀찮게 하다',ex:'Sorry to bother you, but can I borrow a pen?',ko:'귀찮게 해서 미안한데 펜 좀 빌려줄래?',ans:'bother',tip:"Don't bother me! = 나 귀찮게 하지 마!"},
+ {n:1123,w:'predict',pos:'동',m:'예측하다',full:'예측하다, 예견하다',ex:'Nobody can predict what will be on the test.',ko:'시험에 뭐 나올지 아무도 예측 못 해.',ans:'predict',tip:'pre(미리) + dict(말하다) → 미리 말하다 = 예측하다'},
+ {n:1124,w:'suppose',pos:'동',m:'추측하다 (~인 것 같다)',full:'1. 추측하다  2. 가정하다',ex:"He's not answering. I suppose he's still asleep.",ko:'답이 없네. 아직 자나 봐.',ans:'suppose',tip:"be supposed to ~ : ~하기로 되어 있다\nI'm supposed to be at the academy by 6. (6시까지 학원 가야 돼.)"},
+ {n:1125,w:'assume',pos:'동',m:'추정하다 (당연히 ~라고 여기다)',full:'추정하다',ex:'I assumed the test was next week, but it was today!',ko:'시험이 다음 주인 줄 알았는데 오늘이었어!',ans:'assumed',tip:'확인도 안 하고 "당연히 그렇겠지" 하고 생각하는 것\n그래서 틀렸을 때 자주 씀'}
+];
+/* 헷갈리는 짝: 객관식 오답 보기로 우선 사용 */
+const CONF = {0:[1],1:[3,0],3:[1],6:[7],7:[6],8:[9,10],9:[8,10],10:[8,9],14:[15],15:[14],22:[23,24],23:[22],24:[22]};
+/* 같이 보기로 나오면 답이 애매한 짝 */
+const EXCL = {23:[24],24:[23]};
+const CHUNKS = [
+ {s:'This song reminds me ___ middle school.',ko:'이 노래 들으면 중학교 때가 생각나.',a:'of',o:['of','as','with','on']},
+ {s:'My friends regard me ___ the funniest kid in class.',ko:'친구들은 나를 반에서 제일 웃긴 애로 여겨.',a:'as',o:['as','of','with','on']},
+ {s:'I always associate pizza ___ Friday nights.',ko:'나는 피자 하면 금요일 밤이 떠올라.',a:'with',o:['with','as','of','on']},
+ {s:"Don't compare me ___ my older brother!",ko:'나를 형이랑 비교하지 마!',a:'with',o:['with','as','of','on']},
+ {s:"I'm willing ___ help you.",ko:'기꺼이 도와줄게.',a:'to',o:['to','on','as','of']},
+ {s:"Don't hesitate ___ ask questions.",ko:'망설이지 말고 질문해.',a:'to',o:['to','on','as','with']},
+ {s:"I can't concentrate ___ my homework.",ko:'숙제에 집중이 안 돼.',a:'on',o:['on','as','of','to']},
+ {s:"I'm supposed ___ be at the academy by 6.",ko:'6시까지 학원 가야 돼.',a:'to',o:['to','on','as','with']}
+];
+const GROUP_BASE = 5 + 1 + 10 + 5 + 5 + 5; /* 소개, 짝, 객관식, 말하기, 철자, 빈칸 */
+const TOTAL = GROUP_BASE * 5 + 25 + CHUNKS.length;
+const KEY = 'vocab-1101-1125-v1';
+
+/* ===== 유틸 ===== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function lev(a, b) { const m = a.length, n = b.length; const d = Array.from({length: m + 1}, (_, i) => [i]); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1)); return d[m][n]; }
+const norm = s => s.trim().toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ');
+const wordRe = w => new RegExp('\\b' + w.ans + '\\b', 'i');
+const exHtml = w => esc(w.ex).replace(wordRe(w), m => '<b>' + m + '</b>');
+const blankHtml = w => esc(w.ex).replace(wordRe(w), '<u>____</u>');
+
+/* ===== 소리: 원어민 발음 (브라우저 음성 합성) ===== */
+let VOICE = null;
+function pickVoice() {
+  const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+  const en = vs.filter(v => /^en[-_]US/i.test(v.lang));
+  VOICE = en.find(v => /google|samantha|aria|jenny|natural/i.test(v.name)) || en[0] || vs.find(v => /^en/i.test(v.lang)) || null;
+}
+if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(text, rate) {
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US'; u.rate = rate || 0.9; if (VOICE) u.voice = VOICE;
+  speechSynthesis.speak(u);
+}
+let AC = null;
+function beep(ok) {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = ok ? [660, 880] : [300, 220];
+    notes.forEach((f, i) => { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f; o.type = 'sine'; g.gain.setValueAtTime(0.0001, AC.currentTime + i * .11); g.gain.exponentialRampToValueAtTime(0.18, AC.currentTime + i * .11 + .02); g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + i * .11 + .16); o.connect(g).connect(AC.destination); o.start(AC.currentTime + i * .11); o.stop(AC.currentTime + i * .11 + .18); });
+  } catch (e) {}
+}
+
+/* ===== 말하기 채점 (음성 인식) ===== */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recog = null;
+function heard(alts, target) {
+  const t = target.toLowerCase();
+  for (const a of alts) {
+    const s = a.toLowerCase().replace(/[^a-z' ]/g, ' ');
+    if (s.includes(t)) return true;
+    for (const tok of s.split(/\s+/)) if (tok && lev(tok, t) <= (t.length >= 7 ? 2 : 1)) return true;
+  }
+  return false;
+}
+function listen(target, btn, out, onOk) {
+  if (!SR) return;
+  if (recog) { try { recog.abort(); } catch (e) {} recog = null; btn.classList.remove('on'); return; }
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  const r = new SR(); recog = r;
+  r.lang = 'en-US'; r.interimResults = false; r.maxAlternatives = 5;
+  btn.classList.add('on'); btn.textContent = '🎤 듣는 중... 말해 보세요';
+  out.className = 'sayres'; out.textContent = '';
+  let got = false;
+  r.onresult = e => {
+    got = true;
+    const alts = []; for (let i = 0; i < e.results[0].length; i++) alts.push(e.results[0][i].transcript);
+    if (heard(alts, target)) { out.className = 'sayres ok'; out.textContent = '✓ 좋아요! "' + alts[0] + '"(으)로 들렸어요'; onOk && onOk(true); }
+    else { out.className = 'sayres bad'; out.textContent = '"' + (alts[0] || '?') + '"(으)로 들렸어요. 발음 듣고 다시 해 봐요'; onOk && onOk(false); }
+  };
+  r.onerror = e => {
+    got = true;
+    out.className = 'sayres bad';
+    out.textContent = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? '마이크 권한을 허용해 주세요 (주소창 옆 자물쇠 → 마이크 허용)' : e.error === 'no-speech' ? '소리가 안 들렸어요. 조금 더 크게 말해 봐요' : '인식이 안 됐어요. 다시 눌러 주세요';
+    onOk && onOk(false);
+  };
+  r.onend = () => { recog = null; btn.classList.remove('on'); btn.textContent = '🎤 말하기'; if (!got) { out.className = 'sayres bad'; out.textContent = '소리가 안 들렸어요. 다시 눌러 주세요'; } };
+  try { r.start(); } catch (e) { recog = null; btn.classList.remove('on'); }
+}
+
+/* ===== 녹음해서 내 목소리 듣기 ===== */
+let mrec = null, mstream = null, myUrl = null;
+async function toggleRecord(btn, playBtn, out) {
+  if (mrec && mrec.state === 'recording') { mrec.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { out.className = 'sayres bad'; out.textContent = '이 브라우저는 녹음을 지원하지 않아요 (크롬·사파리 최신 버전 권장)'; return; }
+  try {
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    mstream = await navigator.mediaDevices.getUserMedia({audio: true});
+    const chunks = [];
+    mrec = new MediaRecorder(mstream);
+    mrec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    mrec.onstop = () => {
+      mstream.getTracks().forEach(t => t.stop());
+      btn.classList.remove('on'); btn.textContent = '⏺ 녹음';
+      if (myUrl) URL.revokeObjectURL(myUrl);
+      myUrl = URL.createObjectURL(new Blob(chunks, {type: mrec.mimeType || 'audio/webm'}));
+      playBtn.hidden = false;
+      new Audio(myUrl).play().catch(() => {});
+    };
+    mrec.start();
+    btn.classList.add('on'); btn.textContent = '■ 그만 (자동 4초)';
+    setTimeout(() => { if (mrec && mrec.state === 'recording') mrec.stop(); }, 4000);
+  } catch (e) { out.className = 'sayres bad'; out.textContent = '마이크 권한을 허용해 주세요 (주소창 옆 자물쇠 → 마이크 허용)'; }
+}
+function speakBox(target, onOk) {
+  const box = document.createElement('div');
+  box.innerHTML = '<div class="row" style="margin-top:14px">' +
+    (SR ? '<button class="ibtn mic" data-k="mic">🎤 말하기</button>' : '') +
+    '<button class="ibtn rec" data-k="rec">⏺ 녹음</button><button class="ibtn" data-k="play" hidden>▶ 내 목소리</button></div><div class="sayres"></div>';
+  const out = box.querySelector('.sayres');
+  const mic = box.querySelector('[data-k=mic]'), rec = box.querySelector('[data-k=rec]'), play = box.querySelector('[data-k=play]');
+  if (mic) mic.onclick = () => listen(target, mic, out, onOk);
+  rec.onclick = () => toggleRecord(rec, play, out);
+  play.onclick = () => myUrl && new Audio(myUrl).play();
+  return box;
+}
+
+/* ===== 진행 상태 ===== */
+let S = null;
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+function clearSave() { try { localStorage.removeItem(KEY); } catch (e) {} }
+
+function buildGroup(g) {
+  const ids = [0, 1, 2, 3, 4].map(k => g * 5 + k);
+  const q = [];
+  ids.forEach(i => q.push({t: 'intro', i}));
+  q.push({t: 'match', g});
+  shuffle(ids.flatMap(i => [{t: 'mc_en', i}, {t: 'mc_ko', i}])).forEach(x => q.push(x));
+  shuffle(ids).forEach(i => q.push({t: 'speak', i}));
+  shuffle(ids).forEach(i => q.push({t: 'spell', i}));
+  shuffle(ids).forEach(i => q.push({t: 'blank', i}));
+  return q;
+}
+function buildFinal() {
+  const q = shuffle(W.map((_, i) => ({t: Math.random() < .5 ? 'spell' : 'blank', i, fin: 1})));
+  const ch = shuffle(CHUNKS.map((_, k) => ({t: 'chunk', k})));
+  /* 덩어리 표현을 사이사이에 섞기 */
+  ch.forEach((c, k) => q.splice(Math.min(q.length, 3 + k * 4), 0, c));
+  return q;
+}
+function learned() { return S.phase === 'final' ? 25 : S.g * 5 + 5; }
+function distractors(i) {
+  const pool = [...Array(learned()).keys()].filter(j => j !== i && !(EXCL[i] || []).includes(j));
+  const conf = shuffle((CONF[i] || []).filter(j => pool.includes(j)));
+  const rest = shuffle(pool.filter(j => !conf.includes(j)));
+  return conf.concat(rest).slice(0, 3);
+}
+
+/* ===== 화면 ===== */
+const main = $('#main'), foot = $('#foot'), footin = $('#footin');
+function setFoot(html, cls) { foot.className = cls || ''; footin.innerHTML = html; }
+function updTop() {
+  $('#bar').style.width = Math.min(100, S.done / TOTAL * 100) + '%';
+  $('#xp').textContent = S.xp;
+  const s = S.elapsed; $('#clock').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+let onEnter = null;
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && onEnter) { e.preventDefault(); onEnter(); } });
+
+function primary(label, fn, disabled) {
+  setFoot('<button class="main-btn" id="pbtn"' + (disabled ? ' disabled' : '') + '>' + label + '</button>');
+  const b = $('#pbtn'); b.onclick = fn;
+  onEnter = () => { if (!b.disabled) fn(); };
+  return b;
+}
+
+function feedback(ok, detail, item) {
+  beep(ok);
+  if (!item.retry) S.done++;
+  if (ok) { S.combo++; S.xp += 10 + (S.combo >= 5 ? 5 : 0); }
+  else {
+    S.combo = 0;
+    if (item.i !== undefined) S.wrong[item.i] = (S.wrong[item.i] || 0) + 1;
+    S.queue.push(Object.assign({}, item, {retry: 1}));
+  }
+  updTop(); save();
+  const praise = ['정답!', '좋아요!', '완벽해요!', '잘했어요!'];
+  const head = ok ? (S.combo >= 5 ? '🔥 ' + S.combo + '연속 정답!' : praise[Math.floor(Math.random() * praise.length)]) : '아쉬워요! 이 문제는 뒤에서 한 번 더 나와요';
+  setFoot('<p class="fb">' + head + '</p>' + (detail ? '<p class="fbd">' + detail + '</p>' : '') + '<button class="main-btn" id="pbtn">계속</button>', ok ? 'ok' : 'bad');
+  const go = () => next();
+  $('#pbtn').onclick = go;
+  setTimeout(() => { onEnter = go; }, 150);
+}
+function answerLine(w) { return '<b>' + esc(w.w) + '</b> : ' + esc(w.m) + ' <button class="ibtn" style="padding:3px 9px;font-size:13px" onclick="say(\'' + w.w + '\')">🔊</button>'; }
+
+function next() {
+  S.qi++;
+  save();
+  render();
+}
+
+function render() {
+  onEnter = null;
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  if (recog) { try { recog.abort(); } catch (e) {} recog = null; }
+  window.scrollTo(0, 0);
+  updTop();
+  if (S.qi >= S.queue.length) return S.phase === 'final' ? endScreen() : groupDone();
+  const it = S.queue[S.qi];
+  ({intro, match, mc_en: mcEn, mc_ko: mcKo, speak, spell, blank, chunk})[it.t](it);
+}
+
+/* --- 1. 소개 카드 --- */
+function intro(it) {
+  const w = W[it.i], k = it.i % 5 + 1;
+  main.innerHTML = '<div class="q">' + (S.g + 1) + '묶음 · 새 단어 ' + k + '/5</div>' +
+    '<div class="card"><span class="tag">' + w.n + '</span>' +
+    '<div class="row" style="justify-content:space-between"><div class="big">' + esc(w.w) + '</div>' +
+    '<div class="row"><button class="ibtn" id="s1">🔊</button><button class="ibtn" id="s2">🐢</button></div></div>' +
+    '<div class="mean"><span class="pos">' + w.pos + '</span>' + esc(w.m) + '</div><div class="ko">' + esc(w.full) + '</div>' +
+    '<div class="ex">' + exHtml(w) + '</div><div class="ko">' + esc(w.ko) + '</div>' +
+    '<div class="row" style="margin-top:8px"><button class="ibtn" id="s3">🔊 문장 듣기</button><button class="ibtn" id="s4">🐢 천천히</button></div>' +
+    '<div class="tip">💡 ' + esc(w.tip) + '</div>' +
+    '<div class="q" style="margin-top:16px">따라 말해 보세요: 단어 → 문장 순서로 녹음해서 원어민 발음과 비교해 봐요</div>' +
+    '<div id="spk"></div></div>';
+  $('#s1').onclick = () => say(w.w); $('#s2').onclick = () => say(w.w, .55);
+  $('#s3').onclick = () => say(w.ex); $('#s4').onclick = () => say(w.ex, .6);
+  $('#spk').appendChild(speakBox(w.w, () => {}));
+  setTimeout(() => say(w.w), 250);
+  primary('알겠어요, 다음', () => { S.done++; S.xp += 2; next(); });
+}
+
+/* --- 2. 짝 맞추기 --- */
+function match(it) {
+  const ids = [0, 1, 2, 3, 4].map(k => it.g * 5 + k);
+  const L = shuffle(ids), R = shuffle(ids);
+  main.innerHTML = '<div class="q">짝 맞추기</div><div class="prompt">영어와 뜻을 연결하세요</div><div class="match"><div class="col" id="cl"></div><div class="col" id="cr"></div></div>';
+  let selL = null, selR = null, left = 5, miss = 0;
+  const mk = (side, i) => { const b = document.createElement('button'); b.className = 'tile'; b.textContent = side === 'L' ? W[i].w : W[i].m; b.dataset.i = i; b.dataset.s = side; return b; };
+  L.forEach(i => $('#cl').appendChild(mk('L', i)));
+  R.forEach(i => $('#cr').appendChild(mk('R', i)));
+  main.querySelectorAll('.tile').forEach(b => b.onclick = () => {
+    if (b.classList.contains('done')) return;
+    if (b.dataset.s === 'L') { if (selL) selL.classList.remove('sel'); selL = b; say(W[b.dataset.i].w); }
+    else { if (selR) selR.classList.remove('sel'); selR = b; }
+    b.classList.add('sel');
+    if (selL && selR) {
+      const a = selL, c = selR; selL = selR = null;
+      if (a.dataset.i === c.dataset.i) {
+        a.className = c.className = 'tile done'; left--;
+        if (!left) setTimeout(() => feedback(true, miss ? '틀린 연결 ' + miss + '번. 다음 문제에서 다시 확인해요' : '한 번도 안 틀렸어요!', it), 250);
+      } else {
+        miss++; beep(false);
+        [a, c].forEach(x => { x.classList.remove('sel'); x.classList.add('shake'); setTimeout(() => x.classList.remove('shake'), 400); });
+      }
+    }
+  });
+  setFoot('<p class="fbd" style="margin:0;color:var(--sub);text-align:center">왼쪽 영어를 누르면 발음이 나와요</p>');
+}
+
+/* --- 3. 객관식 --- */
+function mc(it, prompt, sub, opts, correct, label, after) {
+  main.innerHTML = '<div class="q">' + sub + '</div><div class="prompt">' + prompt + '</div><div class="opts" id="opts"></div>';
+  let pick = null;
+  opts.forEach(j => {
+    const b = document.createElement('button'); b.className = 'opt'; b.textContent = label(j); b.dataset.j = j;
+    b.onclick = () => { main.querySelectorAll('.opt').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); pick = j; btn.disabled = false; after && after(j, true); };
+    $('#opts').appendChild(b);
+  });
+  const btn = primary('확인', () => {
+    const ok = pick === correct;
+    main.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (+x.dataset.j === correct) x.classList.add('right'); else if (+x.dataset.j === pick) x.classList.add('wrong'); });
+    feedback(ok, ok ? null : '정답: ' + answerLine(W[correct]), it);
+    after && after(correct, false);
+  }, true);
+}
+function mcEn(it) {
+  const w = W[it.i];
+  mc(it, esc(w.w) + ' <button class="ibtn" id="sp" style="vertical-align:middle">🔊</button>', '이 단어의 뜻은?', shuffle([it.i].concat(distractors(it.i))), it.i, j => W[j].m);
+  $('#sp').onclick = () => say(w.w);
+  setTimeout(() => say(w.w), 200);
+}
+function mcKo(it) {
+  const w = W[it.i];
+  mc(it, esc(w.m), '알맞은 영어 단어는?', shuffle([it.i].concat(distractors(it.i))), it.i, j => W[j].w, (j, tapping) => { if (!tapping) say(W[j].w); else say(W[j].w); });
+}
+
+/* --- 4. 뜻 보고 영어로 말하기 --- */
+function speak(it) {
+  const w = W[it.i];
+  let tries = 0, passed = false;
+  main.innerHTML = '<div class="q">🎤 영어로 말해 보세요</div><div class="prompt">' + esc(w.m) + '</div><div class="ko" style="margin-top:-10px">' + esc(w.full) + '</div><div id="spk"></div><div id="hint" style="margin-top:14px"></div>';
+  const finish = ok => { if (passed) return; passed = true; say(w.w); feedback(ok, answerLine(w), it); };
+  if (SR) {
+    $('#spk').appendChild(speakBox(w.w, ok => {
+      if (ok) return setTimeout(() => finish(true), 500);
+      tries++;
+      if (tries >= 2) $('#hint').innerHTML = '<div class="row"><button class="ibtn" id="hl">🔊 정답 들어보기</button><button class="ghost" id="skip">잘 안 되면 넘어가기</button></div>';
+      if ($('#hl')) { $('#hl').onclick = () => { say(w.w); $('#hint').insertAdjacentHTML('beforeend', '<div class="big" style="font-size:26px;margin-top:8px">' + esc(w.w) + '</div>'); $('#hl').remove(); }; }
+      if ($('#skip')) $('#skip').onclick = () => { passed = true; S.done += it.retry ? 0 : 1; S.combo = 0; save(); next(); };
+    }));
+    setFoot('<p class="fbd" style="margin:0;color:var(--sub);text-align:center">🎤 말하기를 누르고 단어를 소리 내어 말하세요</p><button class="ghost" id="nomic" style="display:block;margin:4px auto 0">마이크를 쓸 수 없어요</button>');
+    $('#nomic').onclick = () => selfCheck(w, it);
+  } else selfCheck(w, it);
+}
+function selfCheck(w, it) {
+  $('#spk').innerHTML = '<p class="lead" style="margin-top:14px">소리 내어 말한 다음, 정답을 확인하세요.</p>';
+  $('#spk').appendChild(speakBox(w.w, () => {}));
+  primary('정답 확인', () => {
+    say(w.w);
+    $('#hint').innerHTML = '<div class="big" style="font-size:30px">' + esc(w.w) + '</div>';
+    setFoot('<p class="fb" style="color:var(--ink)">맞게 말했나요?</p><div class="row" style="flex-wrap:nowrap"><button class="main-btn" id="y" style="background:var(--ok);border-bottom-color:var(--ok-d)">맞았어요</button><button class="main-btn" id="n" style="background:var(--bad);border-bottom-color:var(--bad-d)">틀렸어요</button></div>');
+    $('#y').onclick = () => feedback(true, answerLine(w), it);
+    $('#n').onclick = () => feedback(false, answerLine(w), it);
+    onEnter = null;
+  });
+}
+
+/* --- 5. 철자 입력 / 6. 예문 빈칸 --- */
+function typing(it, w, answer, top) {
+  let hints = 1;
+  const hintTxt = () => answer.split('').map((c, k) => k < hints ? c : '_').join('');
+  main.innerHTML = top + '<div class="hintline" id="hl">' + hintTxt() + '</div>' +
+    '<input class="inp" id="in" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" lang="en" inputmode="text" placeholder="영어로 입력">' +
+    '<div class="row" style="margin-top:10px"><button class="ghost" id="more">힌트 한 글자 더</button></div>';
+  const inp = $('#in');
+  $('#more').onclick = () => { if (hints < answer.length - 1) { hints++; $('#hl').textContent = hintTxt(); } inp.focus(); };
+  const btn = primary('확인', () => {
+    const v = norm(inp.value);
+    if (!v) return;
+    inp.disabled = true;
+    const ok = v === answer.toLowerCase();
+    const close = !ok && lev(v, answer.toLowerCase()) === 1;
+    say(it.t === 'blank' ? w.ex : w.w);
+    feedback(ok, (close ? '아깝다! 철자 하나가 달라요. ' : '') + (ok ? '' : '정답: <b>' + esc(answer) + '</b> · ') + (it.t === 'blank' ? exHtml(w) : esc(w.m)), it);
+  }, true);
+  inp.oninput = () => { btn.disabled = !inp.value.trim(); };
+  setTimeout(() => inp.focus(), 50);
+}
+function spell(it) {
+  const w = W[it.i];
+  typing(it, w, w.w, '<div class="q">' + (it.fin ? '마지막 점검 · ' : '') + '철자 쓰기</div><div class="prompt">' + esc(w.m) + '</div>');
+}
+function blank(it) {
+  const w = W[it.i];
+  typing(it, w, w.ans, '<div class="q">' + (it.fin ? '마지막 점검 · ' : '') + '빈칸에 알맞은 단어를 쓰세요</div><p class="sent">' + blankHtml(w) + '</p><div class="ko" style="margin-bottom:14px">' + esc(w.ko) + '</div>');
+}
+
+/* --- 7. 덩어리 표현 (마지막 점검) --- */
+function chunk(it) {
+  const c = CHUNKS[it.k];
+  main.innerHTML = '<div class="q">마지막 점검 · 짝꿍 단어 고르기</div><p class="sent">' + esc(c.s).replace('___', '<u>____</u>') + '</p><div class="ko" style="margin-bottom:16px">' + esc(c.ko) + '</div><div class="opts" id="opts"></div>';
+  let pick = null;
+  shuffle(c.o).forEach(o => {
+    const b = document.createElement('button'); b.className = 'opt'; b.textContent = o;
+    b.onclick = () => { main.querySelectorAll('.opt').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); pick = o; btn.disabled = false; };
+    $('#opts').appendChild(b);
+  });
+  const btn = primary('확인', () => {
+    const ok = pick === c.a;
+    main.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (x.textContent === c.a) x.classList.add('right'); else if (x.textContent === pick) x.classList.add('wrong'); });
+    const full = c.s.replace('___', c.a);
+    say(full);
+    feedback(ok, esc(full), it);
+  }, true);
+}
+
+/* ===== 묶음 끝 / 전체 끝 ===== */
+function wrongList(ids) {
+  return '<div class="wl">' + ids.map(i => '<span class="' + (S.wrong[i] ? 'w' : '') + '">' + esc(W[i].w) + (S.wrong[i] ? ' ×' + S.wrong[i] : ' ✓') + '</span>').join('') + '</div>';
+}
+function groupDone() {
+  const ids = [0, 1, 2, 3, 4].map(k => S.g * 5 + k);
+  const last = S.g === 4;
+  main.innerHTML = '<h1>🎉 ' + (S.g + 1) + '묶음 끝!</h1><p class="lead">' + (last ? '25개 전부 배웠어요. 이제 마지막 점검만 남았어요. 25개를 섞어서 다시 써 보고, 짝꿍 단어도 확인해요.' : '빨간 단어는 한 번 더 소리 내서 읽고 넘어가요. 다음은 ' + (S.g + 2) + '묶음 (' + W[(S.g + 1) * 5].n + '~' + W[(S.g + 1) * 5 + 4].n + ')') + '</p>' + wrongList(ids);
+  primary(last ? '마지막 점검 시작' : '다음 묶음 시작', () => {
+    if (last) { S.phase = 'final'; S.queue = buildFinal(); }
+    else { S.g++; S.queue = buildGroup(S.g); }
+    S.qi = 0; save(); render();
+  });
+}
+function endScreen() {
+  S.finished = 1; save();
+  $('#bar').style.width = '100%';
+  const tot = Object.values(S.wrong).reduce((a, b) => a + b, 0);
+  const worst = Object.keys(S.wrong).map(Number).sort((a, b) => S.wrong[b] - S.wrong[a]);
+  const m = Math.floor(S.elapsed / 60);
+  main.innerHTML = '<h1>🏆 25개 완료!</h1><p class="lead">오늘 1101~1125를 끝까지 해냈어요. 이 화면을 캡처해서 선생님께 보내 주세요.</p>' +
+    '<div class="stat"><div><b>' + m + '분</b><span>걸린 시간</span></div><div><b>' + S.xp + '</b><span>XP</span></div><div><b>' + tot + '</b><span>틀린 횟수</span></div></div>' +
+    '<div class="card"><div class="q" style="margin-top:0">' + (worst.length ? '많이 틀린 단어 (자기 전에 한 번 더 보기)' : '한 번도 안 틀렸어요! 대단해요') + '</div>' +
+    (worst.length ? '<div class="wl">' + worst.map(i => '<span class="w">' + esc(W[i].w) + ' ×' + S.wrong[i] + ' · ' + esc(W[i].m) + '</span>').join('') + '</div>' : '') + '</div>' +
+    '<div class="card" style="margin-top:12px"><div class="q" style="margin-top:0">전체 단어 (누르면 발음)</div><div class="wl" id="all"></div></div>';
+  W.forEach(w => { const s = document.createElement('span'); s.textContent = w.w; s.style.cursor = 'pointer'; s.onclick = () => say(w.w); $('#all').appendChild(s); });
+  setFoot('<button class="main-btn" id="again">처음부터 다시 하기</button>');
+  $('#again').onclick = () => { clearSave(); start(true); };
+}
+
+/* ===== 시작 화면 ===== */
+function start(fresh) {
+  S = {phase: 'group', g: 0, queue: buildGroup(0), qi: 0, done: 0, xp: 0, elapsed: 0, wrong: {}, combo: 0};
+  save(); $('#top').hidden = false; render();
+}
+function home() {
+  onEnter = null;
+  $('#top').hidden = true;
+  const old = load();
+  const resumable = old && !old.finished && old.queue && (old.qi > 0 || old.g > 0);
+  main.innerHTML = '<h1>영단어 1101~1125</h1><p class="lead">처음 보는 단어 25개를 오늘 30분 안에 전부 외우는 연습이에요.</p>' +
+    '<div class="card"><div class="q" style="margin-top:0">이렇게 진행돼요 (5개씩 5묶음)</div><ul class="steps">' +
+    '<li>📖 새 단어 보기 · 원어민 발음 듣고 따라 말하기</li><li>🧩 영어와 뜻 짝 맞추기</li><li>✅ 뜻 고르기 · 단어 고르기</li><li>🎤 뜻 보고 영어로 말하기</li><li>⌨️ 철자 쓰기 · 예문 빈칸 채우기</li><li>🏁 마지막에 25개 섞어서 점검</li></ul>' +
+    '<p class="notice">틀린 문제는 그 묶음 끝에 다시 나와요. 다 맞힐 때까지!<br>🔊 소리를 켜고, 가능하면 이어폰을 끼세요. 🎤 말하기는 마이크 허용이 필요해요.' + (SR ? '' : '<br>이 브라우저는 말하기 자동 채점이 안 돼서, 녹음해서 직접 비교하는 방식으로 진행돼요. (크롬 권장)') + '</p></div>' +
+    (resumable ? '<p class="lead" style="margin-top:14px">지난번에 ' + (old.phase === 'final' ? '마지막 점검' : (old.g + 1) + '묶음') + '까지 했어요.</p>' : '');
+  if (resumable) {
+    setFoot('<button class="main-btn" id="cont">이어서 하기</button><button class="ghost" id="restart" style="display:block;margin:6px auto 0">처음부터 다시</button>');
+    $('#cont').onclick = () => { S = old; S.qi = Math.max(0, S.qi); $('#top').hidden = false; say(''); render(); };
+    $('#restart').onclick = () => { if (confirm('처음부터 다시 할까요? 지금까지 기록은 지워져요.')) { clearSave(); start(true); } };
+    onEnter = () => $('#cont').click();
+  } else {
+    primary('시작하기', () => { say(''); start(true); });
+  }
+}
+$('#quit').onclick = () => { if (confirm('처음 화면으로 갈까요? 진행 상황은 저장돼요.')) { save(); home(); } };
+
+/* 공부 시간: 화면이 켜져 있을 때만 */
+setInterval(() => {
+  if (!S || S.finished || $('#top').hidden || document.hidden) return;
+  S.elapsed++; updTop();
+  if (S.elapsed % 5 === 0) save();
+}, 1000);
+
+home();
+</script>
+</body>
+</html>
