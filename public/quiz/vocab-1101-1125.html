@@ -171,12 +171,38 @@ function pickVoice() {
   VOICE = en.find(v => /google|samantha|aria|jenny|natural/i.test(v.name)) || en[0] || vs.find(v => /^en/i.test(v.lang)) || null;
 }
 if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function say(text, rate) {
-  if (!window.speechSynthesis) return;
+/* 발음은 미리 만든 mp3로 재생 (카톡 안 브라우저·아이폰 무음 모드에서도 들리게).
+   파일이 없는 문장만 브라우저 음성 합성으로 읽는다. */
+const AUDIO = {};
+W.forEach((w, i) => { AUDIO[w.w] = 'w' + i; AUDIO[w.ex] = 's' + i; });
+CHUNKS.forEach((c, k) => { AUDIO[c.s.replace('___', c.a)] = 'c' + k; });
+const player = new Audio();
+player.preload = 'auto';
+function stopSay() {
+  try { player.pause(); } catch (e) {}
+  if (window.speechSynthesis) speechSynthesis.cancel();
+}
+function unlockAudio() {
+  /* 첫 터치 때 한 번 재생해 두어야 아이폰에서 이후 자동 재생이 된다 */
+  try { player.muted = true; player.src = '/quiz/vocab-1101-1125/w0.mp3'; const p = player.play(); if (p) p.then(() => { if (player.muted) { player.pause(); player.muted = false; } }).catch(() => { player.muted = false; }); } catch (e) { player.muted = false; }
+}
+function ttsSay(text, rate) {
+  if (!window.speechSynthesis || !text) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'en-US'; u.rate = rate || 0.9; if (VOICE) u.voice = VOICE;
   speechSynthesis.speak(u);
+}
+function say(text, rate) {
+  if (!text) return;
+  const key = AUDIO[text];
+  if (!key) return ttsSay(text, rate);
+  const slow = rate && rate < 0.8 && key[0] !== 'c';
+  stopSay();
+  player.muted = false;
+  player.src = '/quiz/vocab-1101-1125/' + key + (slow ? 's' : '') + '.mp3';
+  const p = player.play();
+  if (p) p.catch(() => {});
 }
 let AC = null;
 function beep(ok) {
@@ -202,7 +228,7 @@ function heard(alts, target) {
 function listen(target, btn, out, onOk) {
   if (!SR) return;
   if (recog) { try { recog.abort(); } catch (e) {} recog = null; btn.classList.remove('on'); return; }
-  if (window.speechSynthesis) speechSynthesis.cancel();
+  stopSay();
   const r = new SR(); recog = r;
   r.lang = 'en-US'; r.interimResults = false; r.maxAlternatives = 5;
   btn.classList.add('on'); btn.textContent = '🎤 듣는 중... 말해 보세요';
@@ -230,7 +256,7 @@ async function toggleRecord(btn, playBtn, out) {
   if (mrec && mrec.state === 'recording') { mrec.stop(); return; }
   if (!navigator.mediaDevices || !window.MediaRecorder) { out.className = 'sayres bad'; out.textContent = '이 브라우저는 녹음을 지원하지 않아요 (크롬·사파리 최신 버전 권장)'; return; }
   try {
-    if (window.speechSynthesis) speechSynthesis.cancel();
+    stopSay();
     mstream = await navigator.mediaDevices.getUserMedia({audio: true});
     const chunks = [];
     mrec = new MediaRecorder(mstream);
@@ -338,7 +364,7 @@ function next() {
 
 function render() {
   onEnter = null;
-  if (window.speechSynthesis) speechSynthesis.cancel();
+  stopSay();
   if (recog) { try { recog.abort(); } catch (e) {} recog = null; }
   window.scrollTo(0, 0);
   updTop();
@@ -363,7 +389,7 @@ function intro(it) {
   $('#s1').onclick = () => say(w.w); $('#s2').onclick = () => say(w.w, .55);
   $('#s3').onclick = () => say(w.ex); $('#s4').onclick = () => say(w.ex, .6);
   $('#spk').appendChild(speakBox(w.w, () => {}));
-  setTimeout(() => say(w.w), 250);
+  say(w.w);
   primary('알겠어요, 다음', () => { S.done++; S.xp += 2; next(); });
 }
 
@@ -415,7 +441,7 @@ function mcEn(it) {
   const w = W[it.i];
   mc(it, esc(w.w) + ' <button class="ibtn" id="sp" style="vertical-align:middle">🔊</button>', '이 단어의 뜻은?', shuffle([it.i].concat(distractors(it.i))), it.i, j => W[j].m);
   $('#sp').onclick = () => say(w.w);
-  setTimeout(() => say(w.w), 200);
+  say(w.w);
 }
 function mcKo(it) {
   const w = W[it.i];
@@ -566,11 +592,11 @@ function home() {
     (resumable ? '<p class="lead" style="margin-top:14px">지난번에 ' + (old.phase === 'final' ? '마지막 점검' : (old.g + 1) + '묶음') + '까지 했어요.</p>' : '');
   if (resumable) {
     setFoot('<button class="main-btn" id="cont">이어서 하기</button><button class="ghost" id="restart" style="display:block;margin:6px auto 0">처음부터 다시</button>');
-    $('#cont').onclick = () => { S = old; S.qi = Math.max(0, S.qi); $('#top').hidden = false; say(''); render(); };
+    $('#cont').onclick = () => { S = old; S.qi = Math.max(0, S.qi); $('#top').hidden = false; unlockAudio(); render(); };
     $('#restart').onclick = () => { if (confirm('처음부터 다시 할까요? 지금까지 기록은 지워져요.')) { clearSave(); start(true); } };
     onEnter = () => $('#cont').click();
   } else {
-    primary('시작하기', () => { say(''); start(true); });
+    primary('시작하기', () => { unlockAudio(); start(true); });
   }
 }
 $('#quit').onclick = () => { if (confirm('처음 화면으로 갈까요? 진행 상황은 저장돼요.')) { save(); home(); } };
