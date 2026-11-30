@@ -143,7 +143,15 @@ const CHUNKS = [
 ];
 const GROUP_BASE = 5 + 1 + 10 + 5 + 5 + 5; /* 소개, 짝, 객관식, 말하기, 철자, 빈칸 */
 const TOTAL = GROUP_BASE * 5 + 25 + CHUNKS.length;
-const KEY = 'vocab-1101-1125-v1';
+/* 학생별 링크(/quiz/코드)로 들어오면 ?code= 가 붙고, 끝나면 선생님 화면에 기록이 저장된다 */
+const CODE = (new URLSearchParams(location.search).get('code') || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+const KEY = 'vocab-1101-1125-v1' + (CODE ? '-' + CODE : '');
+let NAME = '';
+function callName(n) {
+  const g = n.length >= 3 ? n.slice(1) : n; if (!g) return '';
+  const c = g.charCodeAt(g.length - 1) - 0xAC00;
+  return g + (c >= 0 && c < 11172 && c % 28 ? '아' : '야');
+}
 
 /* ===== 유틸 ===== */
 const $ = s => document.querySelector(s);
@@ -514,7 +522,8 @@ function endScreen() {
   const tot = Object.values(S.wrong).reduce((a, b) => a + b, 0);
   const worst = Object.keys(S.wrong).map(Number).sort((a, b) => S.wrong[b] - S.wrong[a]);
   const m = Math.floor(S.elapsed / 60);
-  main.innerHTML = '<h1>🏆 25개 완료!</h1><p class="lead">오늘 1101~1125를 끝까지 해냈어요. 이 화면을 캡처해서 선생님께 보내 주세요.</p>' +
+  main.innerHTML = '<h1>🏆 25개 완료!</h1><p class="lead">' + (NAME ? esc(callName(NAME)) + ', ' : '') + '오늘 1101~1125를 끝까지 해냈어요.' + (CODE ? '' : ' 이 화면을 캡처해서 선생님께 보내 주세요.') + '</p>' +
+    (CODE ? '<p class="lead" id="sendst" style="font-weight:700"></p>' : '') +
     '<div class="stat"><div><b>' + m + '분</b><span>걸린 시간</span></div><div><b>' + S.xp + '</b><span>XP</span></div><div><b>' + tot + '</b><span>틀린 횟수</span></div></div>' +
     '<div class="card"><div class="q" style="margin-top:0">' + (worst.length ? '많이 틀린 단어 (자기 전에 한 번 더 보기)' : '한 번도 안 틀렸어요! 대단해요') + '</div>' +
     (worst.length ? '<div class="wl">' + worst.map(i => '<span class="w">' + esc(W[i].w) + ' ×' + S.wrong[i] + ' · ' + esc(W[i].m) + '</span>').join('') + '</div>' : '') + '</div>' +
@@ -522,6 +531,22 @@ function endScreen() {
   W.forEach(w => { const s = document.createElement('span'); s.textContent = w.w; s.style.cursor = 'pointer'; s.onclick = () => say(w.w); $('#all').appendChild(s); });
   setFoot('<button class="main-btn" id="again">처음부터 다시 하기</button>');
   $('#again').onclick = () => { clearSave(); start(true); };
+  if (CODE) sendResult();
+}
+async function sendResult() {
+  const st = $('#sendst'); if (!st) return;
+  if (S.submitted) { st.textContent = '✓ 선생님께 기록이 전달됐어요'; st.style.color = 'var(--ok-d)'; return; }
+  st.textContent = '선생님께 기록 보내는 중...'; st.style.color = 'var(--sub)';
+  try {
+    const r = await fetch('/api/review/submit-vocab', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({code: CODE, name: NAME, durationSec: S.elapsed, wrong: S.wrong})});
+    if (!r.ok) throw new Error();
+    S.submitted = 1; save();
+    st.textContent = '✓ 선생님께 기록이 전달됐어요'; st.style.color = 'var(--ok-d)';
+  } catch (e) {
+    st.innerHTML = '기록 전송에 실패했어요. <button class="ibtn" id="resend" style="padding:4px 10px;font-size:14px">다시 보내기</button>';
+    st.style.color = 'var(--bad-d)';
+    $('#resend').onclick = sendResult;
+  }
 }
 
 /* ===== 시작 화면 ===== */
@@ -534,7 +559,7 @@ function home() {
   $('#top').hidden = true;
   const old = load();
   const resumable = old && !old.finished && old.queue && (old.qi > 0 || old.g > 0);
-  main.innerHTML = '<h1>영단어 1101~1125</h1><p class="lead">처음 보는 단어 25개를 오늘 30분 안에 전부 외우는 연습이에요.</p>' +
+  main.innerHTML = '<h1>영단어 1101~1125</h1><p class="lead">' + (NAME ? esc(callName(NAME)) + ', ' : '') + '처음 보는 단어 25개를 오늘 30분 안에 전부 외우는 연습이에요.</p>' +
     '<div class="card"><div class="q" style="margin-top:0">이렇게 진행돼요 (5개씩 5묶음)</div><ul class="steps">' +
     '<li>📖 새 단어 보기 · 원어민 발음 듣고 따라 말하기</li><li>🧩 영어와 뜻 짝 맞추기</li><li>✅ 뜻 고르기 · 단어 고르기</li><li>🎤 뜻 보고 영어로 말하기</li><li>⌨️ 철자 쓰기 · 예문 빈칸 채우기</li><li>🏁 마지막에 25개 섞어서 점검</li></ul>' +
     '<p class="notice">틀린 문제는 그 묶음 끝에 다시 나와요. 다 맞힐 때까지!<br>🔊 소리를 켜고, 가능하면 이어폰을 끼세요. 🎤 말하기는 마이크 허용이 필요해요.' + (SR ? '' : '<br>이 브라우저는 말하기 자동 채점이 안 돼서, 녹음해서 직접 비교하는 방식으로 진행돼요. (크롬 권장)') + '</p></div>' +
@@ -558,6 +583,12 @@ setInterval(() => {
 }, 1000);
 
 home();
+if (CODE) {
+  fetch('/api/review/quiz/' + CODE).then(r => r.ok ? r.json() : null).then(j => {
+    NAME = (j && j.quiz && j.quiz.studentName) || '';
+    if (NAME && $('#top').hidden) home();
+  }).catch(() => {});
+}
 </script>
 </body>
 </html>

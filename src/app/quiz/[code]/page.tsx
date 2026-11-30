@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { shareMeta } from "@/lib/share-meta";
 import { getReviewSetByCode } from "@/lib/review/store";
+import { redirect } from "next/navigation";
+import { vocabPagePath } from "@/lib/review/vocab";
 import QuizView from "./quiz-view";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +29,11 @@ export async function generateMetadata({
   );
 }
 
-export default function QuizRoute() {
+export default async function QuizRoute({ params }: { params: Promise<{ code: string }> }) {
+  // 영단어 암기 퀴즈 세트면 전용 페이지로 보낸다 (코드는 주소에 붙여 기록 저장에 사용)
+  const { code } = await params;
+  const set = await getReviewSetByCode(code).catch(() => undefined);
+  const vocab = set ? vocabPagePath(set) : null;
+  if (set && vocab) redirect(`${vocab}?code=${encodeURIComponent(set.code)}`);
   return <QuizView />;
 }
