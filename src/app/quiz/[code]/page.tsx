@@ -34,6 +34,8 @@ export default async function QuizRoute({ params }: { params: Promise<{ code: st
   const { code } = await params;
   const set = await getReviewSetByCode(code).catch(() => undefined);
   const vocab = set ? vocabPagePath(set) : null;
-  if (set && vocab) redirect(`${vocab}?code=${encodeURIComponent(set.code)}`);
+  // v= 배포 버전: 카톡 안 브라우저가 예전 페이지를 기억해 두고 다시 보여주는 것을 막는다
+  const ver = (process.env.VERCEL_GIT_COMMIT_SHA || String(Date.now())).slice(0, 7);
+  if (set && vocab) redirect(`${vocab}?code=${encodeURIComponent(set.code)}&v=${ver}`);
   return <QuizView />;
 }
