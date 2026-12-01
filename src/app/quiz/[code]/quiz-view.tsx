@@ -757,6 +757,11 @@ export default function StudentQuizPage() {
                 </span>
               )}
               <h1 className="text-xl font-extrabold text-ink leading-snug">{quiz.title}</h1>
+              {quiz.notice && (
+                <p className="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-3 text-[15px] font-semibold text-amber-900 leading-relaxed whitespace-pre-wrap">
+                  {quiz.notice}
+                </p>
+              )}
               <p className="text-xs text-ink/40 mt-1">
                 총 {total}문제 · 코드 {quiz.code}
               </p>

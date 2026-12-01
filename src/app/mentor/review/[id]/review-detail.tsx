@@ -94,6 +94,14 @@ export function ReviewDetail({
         <p className="text-xs text-ink/45 mt-2">같은 링크로 언제든 다시 풀 수 있고, 풀 때마다 아래 응시 기록에 쌓입니다.</p>
       </div>
 
+      {/* 학생에게 보이는 맨 위 안내문 */}
+      {set.notice && (
+        <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-900">
+          <div className="text-xs font-bold text-amber-700 mb-1">학생 화면 맨 위 안내문</div>
+          {set.notice}
+        </div>
+      )}
+
       {/* 세트 멘토 메모 */}
       {/* 영단어 퀴즈: 학생 '말하기' 목소리 (단어별) */}
       {vocab && (

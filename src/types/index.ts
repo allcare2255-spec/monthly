@@ -199,6 +199,8 @@ export interface ReviewQuiz {
   questions: ReviewQuestion[];
   /** 멘토 비공개 메모 (테스트 전체). 학생에게 노출 금지. */
   mentorNote?: string;
+  /** 학생에게 보이는 테스트 맨 위 안내문 (예: 교재 지문을 보고 풀라는 문구) */
+  notice?: string | null;
 }
 
 /** 저장된 복습 세트(DB review_sets). */
@@ -230,6 +232,8 @@ export interface PublicReviewQuiz {
   subject?: string | null;
   /** 연결된 학생 이름 (이름 칸 미리 채우기용). */
   studentName?: string | null;
+  /** 테스트 맨 위 안내문 */
+  notice?: string | null;
   questions: PublicReviewQuestion[];
 }
 

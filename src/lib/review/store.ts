@@ -11,8 +11,8 @@ import type {
 } from "@/types";
 import { toPublicParts } from "./cloze";
 
-const SET_COLS =
-  "id, code, mentor_id, student_id, subject, title, questions, mentor_note, created_at";
+// notice 칸이 아직 없는 DB에서도 조회가 깨지지 않도록 전체(*)를 읽는다
+const SET_COLS = "*";
 
 /** 사람이 입력하기 쉬운 6자리 코드 (혼동되는 글자 제외). */
 function generateCode(): string {
@@ -33,6 +33,7 @@ function rowToReviewSet(row: any): ReviewSet {
     title: row.title,
     questions: row.questions as ReviewQuestion[],
     mentorNote: row.mentor_note ?? undefined,
+    notice: row.notice ?? null,
     createdAt: row.created_at,
   };
 }
@@ -188,6 +189,7 @@ export function toPublicReviewQuiz(set: ReviewSet, studentName?: string | null):
     title: set.title,
     subject: set.subject ?? null,
     studentName: studentName ?? null,
+    notice: set.notice ?? null,
     questions: set.questions.map((q) => ({
       type: q.type,
       question: q.question,
