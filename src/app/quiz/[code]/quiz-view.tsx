@@ -517,7 +517,8 @@ export default function StudentQuizPage() {
   const [result, setResult] = useState<GradeResult | null>(null);
   // 오답 재시험: 이번 회차에 푸는 문항 번호(0부터). null = 전체
   const [only, setOnly] = useState<number[] | null>(null);
-  // 풀이 시간: 이번 회차에서 첫 답을 입력한 시각(ms). 제출 때 걸린 시간을 계산한다.
+  // 풀이 시간: 이번 회차를 시작한 시각(ms) = 테스트를 처음 연 순간 (다시 풀기는 그 버튼을 누른 순간).
+  // 새로고침해도 임시저장에서 복원되어 이어서 잰다. 제출 때 걸린 시간을 계산한다.
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const restored = useRef(false);
 
@@ -532,6 +533,7 @@ export default function StudentQuizPage() {
         let ans = emptyAnswers(qz);
         let sel: OrderSel = {};
         let nm = qz.studentName || "";
+        let start: number | null = null;
         // 풀던 답안 복원 (새로고침·앱 전환에도 안 날아가게)
         try {
           const raw = localStorage.getItem(draftKey(code));
@@ -548,7 +550,7 @@ export default function StudentQuizPage() {
               if (d.orderSel && typeof d.orderSel === "object") sel = d.orderSel;
               if (Array.isArray(d.only) && d.only.every((n: unknown) => typeof n === "number" && n < ans.length))
                 setOnly(d.only);
-              if (typeof d.startedAt === "number" && d.startedAt > 0 && d.startedAt <= Date.now()) setStartedAt(d.startedAt);
+              if (typeof d.startedAt === "number" && d.startedAt > 0 && d.startedAt <= Date.now()) start = d.startedAt;
             }
             if (typeof d.name === "string" && d.name.trim()) nm = d.name;
           }
@@ -556,6 +558,8 @@ export default function StudentQuizPage() {
         setAnswers(ans);
         setOrderSel(sel);
         setName(nm);
+        // 이어 푸는 중이면 처음 연 시각을, 아니면 지금(테스트를 연 순간)부터 잰다
+        setStartedAt(start ?? Date.now());
         restored.current = true;
       } catch (e: any) {
         setError(e.message);
@@ -573,7 +577,7 @@ export default function StudentQuizPage() {
     } catch {}
   }, [code, name, answers, orderSel, only, startedAt, result]);
 
-  // 첫 답 입력 시 시작 시각 기록 (이미 있으면 그대로)
+  // 시작 시각이 비어 있을 때만 채운다 (보통은 테스트를 열 때 이미 정해짐)
   const markStart = () => setStartedAt((t) => t ?? Date.now());
 
   const filledFlags = useMemo(
@@ -661,7 +665,7 @@ export default function StudentQuizPage() {
     setAnswers(emptyAnswers(quiz));
     setOrderSel({});
     setOnly(null);
-    setStartedAt(null);
+    setStartedAt(Date.now()); // 다시 풀기를 누른 순간부터 새로 잰다
     setResult(null);
     window.scrollTo({ top: 0 });
   };
@@ -676,7 +680,7 @@ export default function StudentQuizPage() {
       Object.fromEntries(Object.entries(prev).filter(([k]) => !wrongIdx.includes(Number(k.split("-")[0]))))
     );
     setOnly(wrongIdx);
-    setStartedAt(null);
+    setStartedAt(Date.now()); // 다시 풀기를 누른 순간부터 새로 잰다
     setResult(null);
     window.scrollTo({ top: 0 });
   };

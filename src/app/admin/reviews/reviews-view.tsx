@@ -68,7 +68,7 @@ export function ReviewsView({ rows }: { rows: ReviewOverviewRow[] }) {
         <div className="text-[11px] uppercase tracking-[0.25em] text-indigo font-semibold">Review</div>
         <h1 className="text-3xl font-extrabold text-gradient mt-1">복습 테스트 현황</h1>
         <p className="text-ink/55 mt-2 text-sm">
-          출제일별로 학생에게 낸 테스트와 진행상황을 봅니다. 풀이 시간은 첫 답을 입력한 순간부터 제출까지입니다.
+          출제일별로 학생에게 낸 테스트와 진행상황을 봅니다. 풀이 시간은 테스트를 연 순간부터 제출까지입니다. 테스트 계정은 보이지 않습니다.
         </p>
       </div>
 

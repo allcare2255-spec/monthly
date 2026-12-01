@@ -55,7 +55,12 @@ export async function listReviewOverview(): Promise<ReviewOverviewRow[]> {
     .not("student_id", "is", null)
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
-  const ids = (sets || []).map((s: any) => s.id as string);
+  // 테스트 계정은 현황에서 뺀다: 학생 이름에 '테스트'가 들어가거나 '홍길동'(확인용 가상 학생),
+  // 또는 멘토 이름에 '테스트'가 들어간 경우 (예: 김멘토(테스트용))
+  const isTestAccount = (s: any) =>
+    /테스트/.test(s.student?.name || "") || s.student?.name === "홍길동" || /테스트/.test(s.mentor?.name || "");
+  const realSets = (sets || []).filter((s: any) => !isTestAccount(s));
+  const ids = realSets.map((s: any) => s.id as string);
   if (ids.length === 0) return [];
 
   // 링크 공유 시각 (칸이 없는 DB면 무시)
@@ -83,7 +88,7 @@ export async function listReviewOverview(): Promise<ReviewOverviewRow[]> {
     bySet.set(a.review_set_id, list);
   }
 
-  return (sets || []).map((s: any) => {
+  return realSets.map((s: any) => {
     const list = bySet.get(s.id) ?? [];
     const full = list.filter((a) => !isRetryAttempt(a.title));
     const last = list[list.length - 1];
