@@ -40,13 +40,12 @@ export async function generateMetadata({
   const who = student?.name ? `${student.name}학생 ` : "";
   // 월간은 "N개월차"(1주차가 사전이라 5주차=2개월차), 주간은 누적 주차 그대로
   const cycle = Math.floor((weekNumber - 1) / 4) + 1;
+  // 사전 컨설팅도 "1주차 컨설팅 기록"으로 부른다 (주차 표기로 통일)
   const title =
     who +
-    (type === "pre"
-      ? "사전 컨설팅 기록"
-      : type === "monthly"
-        ? `${cycle}개월차 월간 컨설팅 기록`
-        : `${weekNumber}주차 컨설팅 기록`);
+    (type === "monthly"
+      ? `${cycle}개월차 월간 컨설팅 기록`
+      : `${weekNumber}주차 컨설팅 기록`);
 
   return shareMeta(title, SHARE_DESC);
 }
