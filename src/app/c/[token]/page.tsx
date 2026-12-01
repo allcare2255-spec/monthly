@@ -51,7 +51,7 @@ export async function generateMetadata({
   const title =
     who +
     (type === "pre"
-      ? "사전 질문지"
+      ? "1주차(사전) 질문지"
       : type === "monthly"
         ? cycle
           ? `${cycle}개월차 월간 질문지`
