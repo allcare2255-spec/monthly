@@ -11,8 +11,12 @@ import { PrintButton } from "./print-button";
 
 export const dynamic = "force-dynamic";
 
-// 카톡 미리보기에 몇 주차 레포트인지 보이게 한다. (학생 이름은 넣지 않는다)
+// 카톡 미리보기 문구. 화면에 적힌 이름("컨설팅 기록")과 같은 말을 쓰고,
+// 폼 종류는 실제 제출된 폼(form_type)을 우선 보고 판단한다.
+// 주차만 보고 판단하면 1주차 사전 컨설팅 정리본이 "주간"으로 잘못 떴다.
 // 학생 기록이므로 검색엔진에 절대 노출되지 않게 robots 도 함께 막는다, shareMeta 기본값.
+const SHARE_DESC = "컨설팅 내용 정리본입니다. 눌러서 확인해주세요!";
+
 export async function generateMetadata({
   params,
 }: {
@@ -20,20 +24,31 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { token } = await params;
   const shared = await getSharedNoteByToken(token).catch(() => null);
-  if (!shared) return shareMeta("SKY MATE 코칭 레포트", "SKY MATE 코칭 레포트입니다.");
-  const cycle = Math.floor((shared.weekNumber - 1) / 4) + 1;
-  const week = ((shared.weekNumber - 1) % 4) + 1;
-  const state = weekStateFromWeek(shared.weekNumber);
-  const isMonthly = state.kind === "form" && state.formType === "monthly";
-  const title = isMonthly
-    ? `${cycle}개월차 월간 레포트`
-    : `${cycle}개월차 ${week}주차 주간 레포트`;
-  return shareMeta(
-    title,
-    isMonthly
-      ? "한 달 학습을 정리한 월간 코칭 레포트입니다. 눌러서 확인해 주세요."
-      : "이번 주 학습을 정리한 주간 코칭 레포트입니다. 눌러서 확인해 주세요.",
-  );
+  if (!shared) return shareMeta("SKY MATE 컨설팅 기록", SHARE_DESC);
+
+  const { studentId, weekNumber } = shared;
+  const supabase = getServiceClient();
+  const [submissions, { data: student }] = await Promise.all([
+    listSubmissionsByWeekAnyForm(studentId, weekNumber).catch(() => [] as ConsultingSubmission[]),
+    supabase.from("coaching_students").select("name").eq("id", studentId).maybeSingle(),
+  ]);
+
+  const state = weekStateFromWeek(weekNumber);
+  const expected: ConsultingFormType = state.kind === "form" ? state.formType : "weekly";
+  const type: ConsultingFormType = submissions[0]?.form_type ?? expected;
+
+  const who = student?.name ? `${student.name}학생 ` : "";
+  // 월간은 "N개월차"(1주차가 사전이라 5주차=2개월차), 주간은 누적 주차 그대로
+  const cycle = Math.floor((weekNumber - 1) / 4) + 1;
+  const title =
+    who +
+    (type === "pre"
+      ? "사전 컨설팅 기록"
+      : type === "monthly"
+        ? `${cycle}개월차 월간 컨설팅 기록`
+        : `${weekNumber}주차 컨설팅 기록`);
+
+  return shareMeta(title, SHARE_DESC);
 }
 
 export default async function SharedConsultPage({
