@@ -20,7 +20,7 @@ export async function gradeQuiz(
     if (q.type === "cloze") {
       const parts = q.parts ?? [];
       const studentParts = coerceClozeAnswer(answers[i], parts.length);
-      const graded = gradeClozeParts(parts, studentParts);
+      const graded = gradeClozeParts(parts, studentParts, q.body);
       const okCount = graded.filter((g) => g.ok).length;
       const score = parts.length === 0 ? 0 : okCount / parts.length;
       const isCorrect = parts.length > 0 && okCount === parts.length;
