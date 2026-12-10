@@ -208,8 +208,8 @@ export function MentorsView({ initial }: { initial: Mentor[] }) {
             </select>
           </label>
         </div>
-        <div className="rounded-2xl bg-white border border-ink/5 overflow-hidden shadow-sm">
-          <table className="w-full text-sm">
+        <div className="rounded-2xl bg-white border border-ink/5 overflow-x-auto shadow-sm">
+          <table className="w-full text-sm whitespace-nowrap">
             <thead className="bg-gradient-to-r from-indigo/5 to-fuchsia/5 text-ink/60 text-[11px] uppercase tracking-[0.15em]">
               <tr>
                 <th className="text-left px-4 py-3">이름</th>

@@ -406,8 +406,8 @@ export function StudentsView({
           <h2 className="text-base font-bold text-ink/70 mb-3">
             코칭 종료 학생 <span className="text-ink/40">({ended.length})</span>
           </h2>
-          <div className="rounded-2xl bg-ink/[0.02] border border-ink/10 overflow-hidden">
-            <table className="w-full text-sm">
+          <div className="rounded-2xl bg-ink/[0.02] border border-ink/10 overflow-x-auto">
+            <table className="w-full text-sm whitespace-nowrap">
               <thead className="bg-ink/5 text-ink/50 text-[11px] uppercase tracking-[0.15em]">
                 <tr>
                   <th className="text-left px-4 py-3">학생</th>
@@ -543,8 +543,8 @@ function StudentTable({
   onRemove: (id: string) => void;
 }) {
   return (
-    <div className="rounded-2xl bg-white border border-ink/5 overflow-hidden shadow-sm">
-      <table className="w-full text-sm">
+    <div className="rounded-2xl bg-white border border-ink/5 overflow-x-auto shadow-sm">
+      <table className="w-full text-sm whitespace-nowrap">
         <thead className="bg-gradient-to-r from-indigo/5 to-fuchsia/5 text-ink/60 text-[11px] uppercase tracking-[0.15em]">
           <tr>
             <th className="text-left px-4 py-3">학생</th>
