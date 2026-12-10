@@ -12,6 +12,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         { href: "/admin/mentors", label: "멘토 관리" },
         { href: "/admin/students", label: "학생 관리" },
         { href: "/admin/reviews", label: "복습 테스트" },
+        { href: "/admin/question-bank", label: "문제 은행" },
         { href: "/admin/demo", label: "개인 링크 & 집계" },
       ]}
     >
