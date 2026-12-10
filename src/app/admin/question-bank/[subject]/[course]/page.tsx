@@ -32,7 +32,7 @@ export default async function BankCoursePage({ params }: { params: Promise<{ sub
         <h1 className="text-4xl font-extrabold text-gradient mt-2">{c.course}</h1>
       </div>
 
-      <UnitTree units={c.units} questions={questionsOf(s.slug, c.course)} />
+      <UnitTree units={c.units} counts={Object.fromEntries(Object.entries(questionsOf(s.slug, c.course)).map(([k, v]) => [k, v.length]))} />
     </div>
   );
 }
