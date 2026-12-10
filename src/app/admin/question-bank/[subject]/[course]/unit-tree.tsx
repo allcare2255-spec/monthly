@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { UnitNode } from "@/lib/question-bank/units";
+import type { BankQuestion, UnitNode } from "@/lib/question-bank/units";
 
 /** 단원 트리: 체크(상위를 누르면 하위 전체), 접기/펼치기, 전체선택 */
 type Flat = { key: string; node: UnitNode; depth: number; leaves: string[] };
@@ -20,11 +20,14 @@ function flatten(nodes: UnitNode[], depth = 0, prefix = ""): Flat[] {
 const INDENT = ["pl-4", "pl-11", "pl-[4.5rem]", "pl-24"];
 const TEXT = ["font-bold text-ink", "font-semibold text-ink/85", "text-ink/75", "text-ink/70"];
 
-export function UnitTree({ units }: { units: UnitNode[] }) {
+export function UnitTree({ units, questions = {} }: { units: UnitNode[]; questions?: Record<string, BankQuestion[]> }) {
   const rows = useMemo(() => flatten(units), [units]);
   const allLeaves = useMemo(() => rows.filter((r) => !r.node.children?.length).map((r) => r.key), [rows]);
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [closed, setClosed] = useState<Set<string>>(new Set());
+  const [openQ, setOpenQ] = useState<string | null>(null);
+  const countOf = (leaves: string[]) => leaves.reduce((n, k) => n + (questions[k]?.length ?? 0), 0);
+  const checkedQ = countOf([...checked]);
 
   const stateOf = (leaves: string[]) => {
     const n = leaves.filter((k) => checked.has(k)).length;
@@ -73,7 +76,7 @@ export function UnitTree({ units }: { units: UnitNode[] }) {
           ✓ {allState === "all" ? "전체해제" : "전체선택"}
         </button>
         <span className="text-xs text-ink/45">
-          {checked.size} / {allLeaves.length}개 선택
+          {checked.size} / {allLeaves.length}개 선택 · 문제 {checkedQ}개
         </span>
       </div>
 
@@ -82,9 +85,11 @@ export function UnitTree({ units }: { units: UnitNode[] }) {
           const hasKids = !!r.node.children?.length;
           const st = stateOf(r.leaves);
           const isClosed = closed.has(r.key);
+          const qn = countOf(r.leaves);
+          const qs = hasKids ? [] : (questions[r.key] ?? []);
           return (
+            <div key={r.key}>
             <div
-              key={r.key}
               className={`flex items-center gap-2.5 pr-4 py-3 ${INDENT[r.depth] ?? INDENT[3]} ${
                 r.depth === 0 ? "bg-gradient-to-r from-indigo/[0.04] to-transparent" : ""
               } hover:bg-indigo/[0.03] transition`}
@@ -121,10 +126,54 @@ export function UnitTree({ units }: { units: UnitNode[] }) {
                 </span>
                 <span className={`text-sm ${TEXT[r.depth] ?? TEXT[3]}`}>{r.node.title}</span>
               </button>
+              {qn > 0 &&
+                (hasKids ? (
+                  <span className="ml-auto shrink-0 text-[11px] text-ink/40">문제 {qn}</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setOpenQ(openQ === r.key ? null : r.key)}
+                    className={`ml-auto shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                      openQ === r.key
+                        ? "bg-indigo text-white border-indigo"
+                        : "bg-indigo/5 text-indigo border-indigo/20 hover:border-indigo"
+                    }`}
+                  >
+                    문제 {qn} {openQ === r.key ? "▲" : "▼"}
+                  </button>
+                ))}
+            </div>
+            {openQ === r.key && qs.length > 0 && <QuestionList list={qs} />}
             </div>
           );
         })}
       </div>
+    </div>
+  );
+}
+
+const TYPE_STYLE: Record<BankQuestion["type"], string> = {
+  OX: "bg-indigo/10 text-indigo",
+  선택: "bg-violet/10 text-violet",
+  빈칸: "bg-fuchsia/10 text-fuchsia",
+};
+
+function QuestionList({ list }: { list: BankQuestion[] }) {
+  return (
+    <div className="bg-ink/[0.02] px-4 py-4 sm:pl-[4.5rem] space-y-2.5 max-h-[70vh] overflow-y-auto">
+      {list.map((q) => (
+        <div key={q.code} className="rounded-xl bg-white border border-ink/5 p-3.5 shadow-sm">
+          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+            <span className="font-mono font-bold tracking-wider text-ink/80 bg-ink/5 rounded-md px-2 py-0.5 select-all">{q.code}</span>
+            <span className={`rounded-full px-2 py-0.5 font-semibold ${TYPE_STYLE[q.type]}`}>{q.type}</span>
+            <span className="text-ink/35">{q.no}번</span>
+          </div>
+          <p className="mt-2 text-sm text-ink/85 whitespace-pre-line leading-relaxed">{q.body}</p>
+          <p className="mt-2 text-xs text-ink/55">
+            <span className="font-semibold text-indigo">정답</span> {q.answer}
+          </p>
+        </div>
+      ))}
     </div>
   );
 }

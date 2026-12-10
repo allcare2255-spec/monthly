@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { findBankSubject } from "../../subjects";
-import { findCourse } from "@/lib/question-bank/units";
+import { findCourse, questionsOf } from "@/lib/question-bank/units";
 import { UnitTree } from "./unit-tree";
 
 function decode(v: string) {
@@ -32,7 +32,7 @@ export default async function BankCoursePage({ params }: { params: Promise<{ sub
         <h1 className="text-4xl font-extrabold text-gradient mt-2">{c.course}</h1>
       </div>
 
-      <UnitTree units={c.units} />
+      <UnitTree units={c.units} questions={questionsOf(s.slug, c.course)} />
     </div>
   );
 }
