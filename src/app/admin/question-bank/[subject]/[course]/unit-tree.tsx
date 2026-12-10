@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { UnitNode } from "@/lib/question-bank/units";
+import { AssignPanel, type BankStudent } from "./assign-panel";
 
 /** 단원 트리: 체크(상위를 누르면 하위 전체), 접기/펼치기, 전체선택 */
 type Flat = { key: string; node: UnitNode; depth: number; leaves: string[] };
@@ -20,7 +21,19 @@ function flatten(nodes: UnitNode[], depth = 0, prefix = ""): Flat[] {
 const INDENT = ["pl-4", "pl-11", "pl-[4.5rem]", "pl-24"];
 const TEXT = ["font-bold text-ink", "font-semibold text-ink/85", "text-ink/75", "text-ink/70"];
 
-export function UnitTree({ units, counts = {} }: { units: UnitNode[]; counts?: Record<string, number> }) {
+export function UnitTree({
+  units,
+  counts = {},
+  subject,
+  course,
+  students,
+}: {
+  units: UnitNode[];
+  counts?: Record<string, number>;
+  subject: string;
+  course: string;
+  students: BankStudent[];
+}) {
   const rows = useMemo(() => flatten(units), [units]);
   const allLeaves = useMemo(() => rows.filter((r) => !r.node.children?.length).map((r) => r.key), [rows]);
   const [checked, setChecked] = useState<Set<string>>(new Set());
@@ -130,6 +143,13 @@ export function UnitTree({ units, counts = {} }: { units: UnitNode[]; counts?: R
           );
         })}
       </div>
+      <AssignPanel
+        subject={subject}
+        course={course}
+        unitKeys={allLeaves.filter((k) => checked.has(k) && (counts[k] ?? 0) > 0)}
+        questionCount={checkedQ}
+        students={students}
+      />
     </div>
   );
 }

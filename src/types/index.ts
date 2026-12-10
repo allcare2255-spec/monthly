@@ -182,6 +182,8 @@ export interface ReviewQuestion {
   difficulty: "easy" | "medium" | "hard";
   /** 멘토 비공개 메모 (문제별). 학생에게 노출 금지. */
   mentorNote?: string;
+  /** 문제 은행에서 낸 문항의 문제 코드 (출제 기록·문제별 정답률 집계용). */
+  bankCode?: string;
   // ── cloze 전용 ──
   /** 소단원 등 작은 꼬리표 (예: "받침의 발음"). */
   tag?: string;

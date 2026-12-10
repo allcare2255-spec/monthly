@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { findBankSubject } from "../../subjects";
 import { findCourse, questionsOf } from "@/lib/question-bank/units";
 import { UnitTree } from "./unit-tree";
+import { getServiceClient } from "@/lib/supabase";
+
+export const dynamic = "force-dynamic";
 
 function decode(v: string) {
   try {
@@ -20,6 +23,14 @@ export default async function BankCoursePage({ params }: { params: Promise<{ sub
   const c = findCourse(s.slug, decode(course));
   if (!c) notFound();
 
+  const { data: studentRows } = await getServiceClient()
+    .from("coaching_students")
+    .select("id, name, coaching_ended, mentor:coaching_mentors(name)")
+    .order("name");
+  const students = ((studentRows as any[]) || [])
+    .filter((st) => !st.coaching_ended)
+    .map((st) => ({ id: st.id as string, name: st.name as string, mentor: (st.mentor?.name as string) ?? null }));
+
   return (
     <div className="space-y-8">
       <div>
@@ -29,10 +40,24 @@ export default async function BankCoursePage({ params }: { params: Promise<{ sub
         <div className="text-[11px] uppercase tracking-[0.25em] text-indigo font-semibold mt-3">
           Question Bank · {s.name}
         </div>
-        <h1 className="text-4xl font-extrabold text-gradient mt-2">{c.course}</h1>
+        <div className="flex flex-wrap items-end justify-between gap-3 mt-2">
+          <h1 className="text-4xl font-extrabold text-gradient">{c.course}</h1>
+          <Link
+            href={`/admin/question-bank/${s.slug}/${encodeURIComponent(c.course)}/stats`}
+            className="rounded-full border border-indigo/30 bg-indigo/5 px-4 py-1.5 text-xs font-semibold text-indigo hover:border-indigo transition"
+          >
+            출제 기록 · 문제별 정답률 →
+          </Link>
+        </div>
       </div>
 
-      <UnitTree units={c.units} counts={Object.fromEntries(Object.entries(questionsOf(s.slug, c.course)).map(([k, v]) => [k, v.length]))} />
+      <UnitTree
+        units={c.units}
+        counts={Object.fromEntries(Object.entries(questionsOf(s.slug, c.course)).map(([k, v]) => [k, v.length]))}
+        subject={s.slug}
+        course={c.course}
+        students={students}
+      />
     </div>
   );
 }
