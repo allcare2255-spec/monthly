@@ -183,7 +183,7 @@ export function AssignPanel({
         type="button"
         disabled={!ready}
         onClick={submit}
-        className="w-full sm:w-auto rounded-xl bg-indigo text-white px-6 py-2.5 text-sm font-bold shadow-sm hover:bg-indigo/90 disabled:opacity-40 disabled:cursor-not-allowed transition"
+        className="w-full rounded-xl bg-indigo text-white px-6 py-2.5 text-sm font-bold shadow-sm hover:bg-indigo/90 disabled:opacity-40 disabled:cursor-not-allowed transition"
       >
         {busy ? "출제 중…" : picked.length ? `${picked.length}명에게 ${n || 0}문제씩 출제` : "출제"}
       </button>
