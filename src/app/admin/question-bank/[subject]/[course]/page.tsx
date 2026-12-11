@@ -36,6 +36,7 @@ export default async function BankCoursePage({
   const { data: studentRows } = await getServiceClient()
     .from("coaching_students")
     .select("id, name, coaching_ended, mentor:coaching_mentors(name)")
+    .is("deleted_at", null)
     .order("name");
   const students = ((studentRows as any[]) || [])
     .filter((st) => !st.coaching_ended)

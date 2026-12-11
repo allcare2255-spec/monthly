@@ -8,7 +8,7 @@ export async function GET() {
   const supabase = getServiceClient();
   const { data, error } = await supabase
     .from("coaching_mentors")
-    .select("id, name, mentor_code, unique_number, first_coaching_date, created_at")
+    .select("id, name, mentor_code, unique_number, first_coaching_date, created_at, is_test")
     .order("name", { ascending: true });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ mentors: data });
@@ -58,8 +58,20 @@ export async function POST(req: Request) {
 export async function PATCH(req: Request) {
   const session = await getSession();
   if (session?.role !== "admin") return NextResponse.json({ error: "권한 없음" }, { status: 403 });
-  const { id, name, mentor_code, unique_number, first_coaching_date } = await req.json();
+  const { id, name, mentor_code, unique_number, first_coaching_date, is_test } = await req.json();
   if (!id) return NextResponse.json({ error: "대상이 없습니다" }, { status: 400 });
+  // 테스트 표시만 바꾸는 요청 (등록 멘토 ↔ 테스트 멘토 이동)
+  if (typeof is_test === "boolean" && name === undefined) {
+    const supabase = getServiceClient();
+    const { data, error } = await supabase
+      .from("coaching_mentors")
+      .update({ is_test })
+      .eq("id", id)
+      .select()
+      .single();
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ mentor: data });
+  }
   if (!name?.trim() || !mentor_code?.trim()) {
     return NextResponse.json({ error: "이름과 코드를 입력해주세요" }, { status: 400 });
   }

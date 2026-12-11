@@ -20,12 +20,12 @@ async function countRows(
 export default async function AdminHomePage() {
   const supabase = getServiceClient();
   const [mentorCount, studentCount, unmatched] = await Promise.all([
-    countRows(() => supabase.from("coaching_mentors").select("id", { count: "exact", head: true })),
-    countRows(() => supabase.from("coaching_students").select("id", { count: "exact", head: true })),
+    countRows(() => supabase.from("coaching_mentors").select("id", { count: "exact", head: true }).eq("is_test", false)),
+    countRows(() => supabase.from("coaching_students").select("id", { count: "exact", head: true }).is("deleted_at", null).eq("is_test", false)),
     // 미배정 학생은 (전체 - 매칭) 뺄셈이 아니라 직접 조회한다.
     // 뺄셈은 두 쿼리 중 하나만 실패해도 음수가 나오기 때문.
     countRows(() =>
-      supabase.from("coaching_students").select("id", { count: "exact", head: true }).is("mentor_id", null),
+      supabase.from("coaching_students").select("id", { count: "exact", head: true }).is("mentor_id", null).is("deleted_at", null).eq("is_test", false),
     ),
   ]);
 

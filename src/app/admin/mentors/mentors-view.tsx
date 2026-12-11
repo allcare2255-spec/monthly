@@ -52,6 +52,22 @@ export function MentorsView({ initial }: { initial: Mentor[] }) {
     return list;
   }, [mentors, sortKey]);
 
+  // 테스트 멘토는 등록 멘토 표와 섞지 않고 아래 별도 표로
+  const realMentors = sorted.filter((m) => !m.is_test);
+  const testMentors = sorted.filter((m) => m.is_test);
+
+  async function setTest(id: string, is_test: boolean) {
+    const res = await fetch("/api/admin/mentors", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id, is_test }),
+    });
+    const data = await res.json();
+    if (!res.ok) return alert(data.error);
+    setMentors((m) => m.map((x) => (x.id === id ? data.mentor : x)));
+    router.refresh();
+  }
+
   function startEdit(m: Mentor) {
     setEditId(m.id);
     setEditName(m.name);
@@ -118,6 +134,116 @@ export function MentorsView({ initial }: { initial: Mentor[] }) {
     }
     setMentors((m) => m.filter((x) => x.id !== id));
     router.refresh();
+  }
+
+  function renderTable(list: Mentor[], emptyText: string) {
+    return (
+        <div className="rounded-2xl bg-white border border-ink/5 overflow-x-auto shadow-sm">
+          <table className="w-full text-sm whitespace-nowrap">
+            <thead className="bg-gradient-to-r from-indigo/5 to-fuchsia/5 text-ink/60 text-[11px] uppercase tracking-[0.15em]">
+              <tr>
+                <th className="text-left px-4 py-3">이름</th>
+                <th className="text-left px-4 py-3">멘토 코드</th>
+                {/* [수정 10] 고유 번호 / 첫 코칭 시작일 컬럼, 등록일 제거 */}
+                <th className="text-left px-4 py-3">고유 번호</th>
+                <th className="text-left px-4 py-3">첫 코칭 시작일</th>
+                <th className="text-right px-4 py-3">관리</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-ink/5">
+              {list.map((m) =>
+                editId === m.id ? (
+                  <tr key={m.id} className="bg-indigo/[0.03]">
+                    <td className="px-4 py-3">
+                      <input
+                        value={editName}
+                        onChange={(e) => setEditName(e.target.value)}
+                        className="w-full rounded-lg border border-ink/15 px-2 py-1 outline-none focus:border-indigo focus:ring-2 focus:ring-indigo/15"
+                      />
+                    </td>
+                    <td className="px-4 py-3">
+                      <input
+                        value={editCode}
+                        onChange={(e) => setEditCode(e.target.value)}
+                        className="w-full rounded-lg border border-ink/15 px-2 py-1 font-mono outline-none focus:border-indigo focus:ring-2 focus:ring-indigo/15"
+                      />
+                    </td>
+                    <td className="px-4 py-3">
+                      <input
+                        type="number"
+                        value={editNum}
+                        onChange={(e) => setEditNum(e.target.value)}
+                        className="w-24 rounded-lg border border-ink/15 px-2 py-1 outline-none focus:border-indigo focus:ring-2 focus:ring-indigo/15"
+                      />
+                    </td>
+                    <td className="px-4 py-3">
+                      <input
+                        type="date"
+                        value={editDate}
+                        onChange={(e) => setEditDate(e.target.value)}
+                        className="rounded-lg border border-ink/15 px-2 py-1 outline-none focus:border-indigo focus:ring-2 focus:ring-indigo/15"
+                      />
+                    </td>
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <button onClick={saveEdit} className="text-xs font-semibold text-indigo hover:underline mr-3">
+                        저장
+                      </button>
+                      <button onClick={() => setEditId(null)} className="text-xs text-ink/50 hover:underline">
+                        취소
+                      </button>
+                    </td>
+                  </tr>
+                ) : (
+                  <tr key={m.id} className="hover:bg-indigo/[0.02] transition">
+                    <td className="px-4 py-3 font-medium">{m.name}</td>
+                    <td className="px-4 py-3">
+                      <code className="text-xs px-2 py-1 rounded-md font-mono font-semibold bg-gradient-to-r from-indigo/10 to-fuchsia/10 text-indigo border border-indigo/15">
+                        {m.mentor_code}
+                      </code>
+                    </td>
+                    <td className="px-4 py-3 text-ink/70 tabular-nums">{m.unique_number ?? "-"}</td>
+                    <td className="px-4 py-3 text-ink/70">{m.first_coaching_date || "-"}</td>
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      {/* [수정 8] 학생 관리와 동일한 둥근 버튼 (라벤더/보라) */}
+                      <Link
+                        href={`/mentor?mentorId=${m.id}`}
+                        className="text-xs rounded-full px-3 py-1 font-semibold bg-gradient-to-r from-indigo/10 to-violet/10 text-indigo border border-indigo/15 hover:from-indigo/20 hover:to-violet/20 transition mr-3"
+                      >
+                        관리
+                      </Link>
+                      <button
+                        onClick={() => startEdit(m)}
+                        className="text-xs text-indigo hover:underline mr-3"
+                      >
+                        수정
+                      </button>
+                      <button
+                        onClick={() => setTest(m.id, !m.is_test)}
+                        className="text-xs text-ink/50 hover:underline mr-3"
+                      >
+                        {m.is_test ? "등록으로" : "테스트로"}
+                      </button>
+                      <button
+                        onClick={() => remove(m.id)}
+                        className="text-xs text-rose hover:underline"
+                      >
+                        삭제
+                      </button>
+                    </td>
+                  </tr>
+                ),
+              )}
+              {list.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="px-4 py-12 text-center text-ink/40 text-sm">
+                    {emptyText}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+    );
   }
 
   return (
@@ -192,7 +318,7 @@ export function MentorsView({ initial }: { initial: Mentor[] }) {
       <section>
         <div className="flex items-center justify-between mb-3 gap-3 flex-wrap">
           <h2 className="text-base font-bold text-ink">
-            등록 멘토 <span className="text-ink/40">({mentors.length})</span>
+            등록 멘토 <span className="text-ink/40">({realMentors.length})</span>
           </h2>
           {/* [수정 11] 정렬 선택 */}
           <label className="flex items-center gap-2 text-xs text-ink/55">
@@ -208,105 +334,14 @@ export function MentorsView({ initial }: { initial: Mentor[] }) {
             </select>
           </label>
         </div>
-        <div className="rounded-2xl bg-white border border-ink/5 overflow-x-auto shadow-sm">
-          <table className="w-full text-sm whitespace-nowrap">
-            <thead className="bg-gradient-to-r from-indigo/5 to-fuchsia/5 text-ink/60 text-[11px] uppercase tracking-[0.15em]">
-              <tr>
-                <th className="text-left px-4 py-3">이름</th>
-                <th className="text-left px-4 py-3">멘토 코드</th>
-                {/* [수정 10] 고유 번호 / 첫 코칭 시작일 컬럼, 등록일 제거 */}
-                <th className="text-left px-4 py-3">고유 번호</th>
-                <th className="text-left px-4 py-3">첫 코칭 시작일</th>
-                <th className="text-right px-4 py-3">관리</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-ink/5">
-              {sorted.map((m) =>
-                editId === m.id ? (
-                  <tr key={m.id} className="bg-indigo/[0.03]">
-                    <td className="px-4 py-3">
-                      <input
-                        value={editName}
-                        onChange={(e) => setEditName(e.target.value)}
-                        className="w-full rounded-lg border border-ink/15 px-2 py-1 outline-none focus:border-indigo focus:ring-2 focus:ring-indigo/15"
-                      />
-                    </td>
-                    <td className="px-4 py-3">
-                      <input
-                        value={editCode}
-                        onChange={(e) => setEditCode(e.target.value)}
-                        className="w-full rounded-lg border border-ink/15 px-2 py-1 font-mono outline-none focus:border-indigo focus:ring-2 focus:ring-indigo/15"
-                      />
-                    </td>
-                    <td className="px-4 py-3">
-                      <input
-                        type="number"
-                        value={editNum}
-                        onChange={(e) => setEditNum(e.target.value)}
-                        className="w-24 rounded-lg border border-ink/15 px-2 py-1 outline-none focus:border-indigo focus:ring-2 focus:ring-indigo/15"
-                      />
-                    </td>
-                    <td className="px-4 py-3">
-                      <input
-                        type="date"
-                        value={editDate}
-                        onChange={(e) => setEditDate(e.target.value)}
-                        className="rounded-lg border border-ink/15 px-2 py-1 outline-none focus:border-indigo focus:ring-2 focus:ring-indigo/15"
-                      />
-                    </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
-                      <button onClick={saveEdit} className="text-xs font-semibold text-indigo hover:underline mr-3">
-                        저장
-                      </button>
-                      <button onClick={() => setEditId(null)} className="text-xs text-ink/50 hover:underline">
-                        취소
-                      </button>
-                    </td>
-                  </tr>
-                ) : (
-                  <tr key={m.id} className="hover:bg-indigo/[0.02] transition">
-                    <td className="px-4 py-3 font-medium">{m.name}</td>
-                    <td className="px-4 py-3">
-                      <code className="text-xs px-2 py-1 rounded-md font-mono font-semibold bg-gradient-to-r from-indigo/10 to-fuchsia/10 text-indigo border border-indigo/15">
-                        {m.mentor_code}
-                      </code>
-                    </td>
-                    <td className="px-4 py-3 text-ink/70 tabular-nums">{m.unique_number ?? "-"}</td>
-                    <td className="px-4 py-3 text-ink/70">{m.first_coaching_date || "-"}</td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
-                      {/* [수정 8] 학생 관리와 동일한 둥근 버튼 (라벤더/보라) */}
-                      <Link
-                        href={`/mentor?mentorId=${m.id}`}
-                        className="text-xs rounded-full px-3 py-1 font-semibold bg-gradient-to-r from-indigo/10 to-violet/10 text-indigo border border-indigo/15 hover:from-indigo/20 hover:to-violet/20 transition mr-3"
-                      >
-                        관리
-                      </Link>
-                      <button
-                        onClick={() => startEdit(m)}
-                        className="text-xs text-indigo hover:underline mr-3"
-                      >
-                        수정
-                      </button>
-                      <button
-                        onClick={() => remove(m.id)}
-                        className="text-xs text-rose hover:underline"
-                      >
-                        삭제
-                      </button>
-                    </td>
-                  </tr>
-                ),
-              )}
-              {mentors.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-12 text-center text-ink/40 text-sm">
-                    아직 등록된 멘토가 없습니다
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+        {renderTable(realMentors, "아직 등록된 멘토가 없습니다")}
+      </section>
+
+      <section>
+        <h2 className="text-base font-bold text-ink/70 mb-3">
+          테스트 멘토 <span className="text-ink/40">({testMentors.length})</span>
+        </h2>
+        {renderTable(testMentors, "테스트 멘토가 없습니다")}
       </section>
     </div>
   );

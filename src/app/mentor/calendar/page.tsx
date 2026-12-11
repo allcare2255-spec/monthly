@@ -30,6 +30,7 @@ export default async function MentorCalendarPage({
       .select("id, name, high_school, coaching_ended")
       .eq("mentor_id", effectiveMentorId)
       .eq("coaching_ended", false)
+      .is("deleted_at", null)
       .order("name"),
     supabase.from("coaching_mentors").select("name").eq("id", effectiveMentorId).maybeSingle(),
   ]);

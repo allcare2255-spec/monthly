@@ -19,6 +19,7 @@ export default async function NewReviewPage({
     .from("coaching_students")
     .select("id, name, grade")
     .eq("coaching_ended", false)
+    .is("deleted_at", null)
     .order("name");
   if (session.role !== "admin" && session.mentorId) {
     query = query.eq("mentor_id", session.mentorId);

@@ -52,8 +52,30 @@ export async function DELETE(req: Request) {
   const session = await getSession();
   if (session?.role !== "admin") return NextResponse.json({ error: "권한 없음" }, { status: 403 });
   const { id } = await req.json();
+  if (!id) return NextResponse.json({ error: "학생 id가 없습니다" }, { status: 400 });
   const supabase = getServiceClient();
-  const { error } = await supabase.from("coaching_students").delete().eq("id", id);
+  // 학생은 실제로 지우지 않고 휴지통으로 보낸다(deleted_at 기록).
+  // 행이 남아 있으므로 레포트·사이클·컨설팅 기록이 모두 보존되고, 복구하면 그대로 돌아온다.
+  // 컬럼이 아직 없으면(마이그레이션 전) 오류를 돌려주고 절대 실제 삭제로 넘어가지 않는다.
+  const { error } = await supabase
+    .from("coaching_students")
+    .update({ deleted_at: new Date().toISOString(), deleted_by: "admin" })
+    .eq("id", id);
+  if (error) return NextResponse.json({ error: `휴지통 이동 실패: ${error.message}` }, { status: 500 });
+  return NextResponse.json({ ok: true });
+}
+
+// 휴지통에서 복구
+export async function PUT(req: Request) {
+  const session = await getSession();
+  if (session?.role !== "admin") return NextResponse.json({ error: "권한 없음" }, { status: 403 });
+  const { id } = await req.json();
+  if (!id) return NextResponse.json({ error: "학생 id가 없습니다" }, { status: 400 });
+  const supabase = getServiceClient();
+  const { error } = await supabase
+    .from("coaching_students")
+    .update({ deleted_at: null, deleted_by: null })
+    .eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ ok: true });
 }

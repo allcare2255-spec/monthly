@@ -46,6 +46,7 @@ export default async function MentorHomePage({
       .from("coaching_students")
       .select("*")
       .eq("mentor_id", effectiveMentorId)
+      .is("deleted_at", null)
       .order("created_at", { ascending: false }),
     experienceName ? fetchMentorExperience(experienceName) : Promise.resolve(null),
   ]);

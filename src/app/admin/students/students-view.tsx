@@ -16,8 +16,13 @@ type Student = {
   mentor_id: string | null;
   coaching_start_date: string | null;
   coaching_ended?: boolean | null;
-  mentor?: { name: string; mentor_code: string } | null;
+  is_test?: boolean | null;
+  deleted_at?: string | null;
+  mentor?: { name: string; mentor_code: string; is_test?: boolean | null } | null;
 };
+
+// 학생 자신이 테스트로 표시됐거나 담당 멘토가 테스트 멘토면 테스트 학생
+const isTestStudent = (s: Student) => !!(s.is_test || s.mentor?.is_test);
 
 type MentorOpt = { id: string; name: string };
 
@@ -58,8 +63,14 @@ export function StudentsView({
   const [uploading, setUploading] = useState(false);
   const [uploadMsg, setUploadMsg] = useState<string | null>(null);
 
-  const active = students.filter((s) => !s.coaching_ended);
-  const ended = students.filter((s) => s.coaching_ended);
+  const live = students.filter((s) => !s.deleted_at);
+  const trash = students
+    .filter((s) => s.deleted_at)
+    .sort((a, b) => (b.deleted_at || "").localeCompare(a.deleted_at || ""));
+  const tests = live.filter(isTestStudent);
+  const real = live.filter((s) => !isTestStudent(s));
+  const active = real.filter((s) => !s.coaching_ended);
+  const ended = real.filter((s) => s.coaching_ended);
 
   function setField<K extends keyof typeof form>(k: K, v: string) {
     setForm((f) => ({ ...f, [k]: v }));
@@ -114,8 +125,9 @@ export function StudentsView({
     location.reload();
   }
 
+  // 삭제 = 휴지통으로 이동. 레포트·기록은 그대로 보존되고 언제든 복구할 수 있다.
   async function remove(id: string) {
-    if (!confirm("학생과 관련된 모든 레포트가 삭제됩니다. 계속하시겠습니까?")) return;
+    if (!confirm("학생을 휴지통으로 옮깁니다. 레포트와 기록은 그대로 보관되며 휴지통에서 복구할 수 있습니다. 계속하시겠습니까?")) return;
     const res = await fetch("/api/admin/students", {
       method: "DELETE",
       headers: { "content-type": "application/json" },
@@ -125,7 +137,37 @@ export function StudentsView({
       const data = await res.json();
       return alert(data.error);
     }
-    setStudents((s) => s.filter((x) => x.id !== id));
+    const now = new Date().toISOString();
+    setStudents((s) => s.map((x) => (x.id === id ? { ...x, deleted_at: now } : x)));
+    router.refresh();
+  }
+
+  async function restore(id: string) {
+    const res = await fetch("/api/admin/students", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    if (!res.ok) {
+      const data = await res.json();
+      return alert(data.error);
+    }
+    setStudents((s) => s.map((x) => (x.id === id ? { ...x, deleted_at: null } : x)));
+    router.refresh();
+  }
+
+  // 등록 학생 ↔ 테스트 학생 이동
+  async function setTest(id: string, is_test: boolean) {
+    const res = await fetch("/api/admin/students", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id, is_test }),
+    });
+    if (!res.ok) {
+      const data = await res.json();
+      return alert(data.error);
+    }
+    setStudents((s) => s.map((x) => (x.id === id ? { ...x, is_test } : x)));
     router.refresh();
   }
 
@@ -397,6 +439,7 @@ export function StudentsView({
           onEdit={setEditing}
           onEnd={(id) => setEnded(id, true)}
           onRemove={remove}
+          onToggleTest={setTest}
         />
       </section>
 
@@ -448,6 +491,75 @@ export function StudentsView({
           </div>
         </section>
       )}
+
+      {/* 테스트 학생: 등록 학생과 섞이지 않게 별도 표 */}
+      <section>
+        <h2 className="text-base font-bold text-ink/70 mb-3">
+          테스트 학생 <span className="text-ink/40">({tests.length})</span>
+        </h2>
+        <StudentTable
+          students={tests}
+          onEdit={setEditing}
+          onEnd={(id) => setEnded(id, true)}
+          onRemove={remove}
+          onToggleTest={setTest}
+          emptyText="테스트 학생이 없습니다"
+        />
+      </section>
+
+      {/* 휴지통: 삭제한 학생. 레포트·기록이 그대로 남아 있고 복구하면 원래대로 돌아온다 */}
+      <section>
+        <h2 className="text-base font-bold text-ink/70 mb-1">
+          휴지통 <span className="text-ink/40">({trash.length})</span>
+        </h2>
+        <p className="text-xs text-ink/45 mb-3">
+          삭제한 학생은 여기 보관됩니다. 레포트와 기록은 지워지지 않으며 복구하면 원래 목록으로 돌아갑니다.
+        </p>
+        <div className="rounded-2xl bg-ink/[0.02] border border-ink/10 overflow-x-auto">
+          <table className="w-full text-sm whitespace-nowrap">
+            <thead className="bg-ink/5 text-ink/50 text-[11px] uppercase tracking-[0.15em]">
+              <tr>
+                <th className="text-left px-4 py-3">학생</th>
+                <th className="text-left px-4 py-3">학교 / 학년</th>
+                <th className="text-left px-4 py-3">담당 멘토</th>
+                <th className="text-left px-4 py-3">삭제한 날</th>
+                <th className="text-right px-4 py-3"></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-ink/5 text-ink/60">
+              {trash.map((s) => (
+                <tr key={s.id}>
+                  <td className="px-4 py-3 font-medium">{s.name}</td>
+                  <td className="px-4 py-3">
+                    <div>{s.high_school || "-"}</div>
+                    <div className="text-xs text-ink/40">{s.grade || ""}</div>
+                  </td>
+                  <td className="px-4 py-3">{s.mentor?.name || "미배정"}</td>
+                  <td className="px-4 py-3">{s.deleted_at ? s.deleted_at.slice(0, 10) : "-"}</td>
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                    <Link href={`/mentor/students/${s.id}`} className="text-xs text-indigo hover:underline mr-3">
+                      기록 보기
+                    </Link>
+                    <button
+                      onClick={() => restore(s.id)}
+                      className="text-xs rounded-full px-2.5 py-1 font-semibold bg-gradient-to-r from-indigo/10 to-violet/10 text-indigo border border-indigo/15 hover:from-indigo/20 hover:to-violet/20 transition"
+                    >
+                      복구
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {trash.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="px-4 py-8 text-center text-ink/40 text-sm">
+                    휴지통이 비어 있습니다
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       {editing && (
         <EditModal
@@ -536,11 +648,15 @@ function StudentTable({
   onEdit,
   onEnd,
   onRemove,
+  onToggleTest,
+  emptyText = "아직 등록된 학생이 없습니다",
 }: {
   students: Student[];
   onEdit: (s: Student) => void;
   onEnd: (id: string) => void;
   onRemove: (id: string) => void;
+  onToggleTest: (id: string, isTest: boolean) => void;
+  emptyText?: string;
 }) {
   return (
     <div className="rounded-2xl bg-white border border-ink/5 overflow-x-auto shadow-sm">
@@ -586,9 +702,17 @@ function StudentTable({
                 <button onClick={() => onEdit(s)} className="text-xs text-indigo hover:underline mr-3">
                   수정
                 </button>
-                <button onClick={() => onEnd(s.id)} className="text-xs text-sunset hover:underline mr-3">
-                  코칭 종료
-                </button>
+                {!s.coaching_ended && (
+                  <button onClick={() => onEnd(s.id)} className="text-xs text-sunset hover:underline mr-3">
+                    코칭 종료
+                  </button>
+                )}
+                {/* 담당 멘토가 테스트 멘토라 테스트인 학생은 멘토를 바꿔야 옮겨진다 */}
+                {!s.mentor?.is_test && (
+                  <button onClick={() => onToggleTest(s.id, !s.is_test)} className="text-xs text-ink/50 hover:underline mr-3">
+                    {s.is_test ? "등록으로" : "테스트로"}
+                  </button>
+                )}
                 <button onClick={() => onRemove(s.id)} className="text-xs text-rose hover:underline">
                   삭제
                 </button>
@@ -598,7 +722,7 @@ function StudentTable({
           {students.length === 0 && (
             <tr>
               <td colSpan={9} className="px-4 py-12 text-center text-ink/40 text-sm">
-                아직 등록된 학생이 없습니다
+                {emptyText}
               </td>
             </tr>
           )}

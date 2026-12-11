@@ -5,6 +5,7 @@ export type Mentor = {
   unique_number: number | null;      // [수정 9] 관리자가 부여하는 고유 번호
   first_coaching_date: string | null; // [수정 9] 첫 코칭 시작일 (yyyy-mm-dd)
   created_at: string;
+  is_test?: boolean | null;          // 테스트 멘토 (관리자 화면에서 별도 표)
 };
 
 export type Student = {

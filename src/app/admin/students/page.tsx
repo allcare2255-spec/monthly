@@ -8,7 +8,7 @@ export default async function AdminStudentsPage() {
   const [{ data: students }, { data: mentors }] = await Promise.all([
     supabase
       .from("coaching_students")
-      .select("*, mentor:coaching_mentors(name, mentor_code)")
+      .select("*, mentor:coaching_mentors(name, mentor_code, is_test)")
       .order("created_at", { ascending: false }),
     supabase.from("coaching_mentors").select("id, name").order("name"),
   ]);
