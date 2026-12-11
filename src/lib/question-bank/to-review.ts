@@ -89,16 +89,24 @@ export function bankToReview(q: BankQuestion, tag: string): ReviewQuestion | nul
   const blank = q.body.match(/\(\s{3,}\)/);
   if (!blank || blank.index == null) return null;
   const [ans, tail] = splitTail(q.answer);
-  const extra = tail.match(/^(.+?)도 정답$/);
-  const answers = [ans, ...(extra ? [extra[1].trim()] : [])];
+  // "(○○도 정답)", "(가·나도 정답)", "(쉼표 없이 써도 정답)" 은 정답으로 인정
+  const noComma = /^쉼표 없이 써도 정답$/.test(tail);
+  const extra = noComma ? null : tail.match(/^(.+?)도 정답$/);
+  const answers = [ans, ...(extra ? extra[1].split("·").map((s) => s.trim()).filter(Boolean) : [])];
+  // 숫자 답은 쉼표를 넣거나 빼도 정답
+  for (const a of [...answers]) {
+    if (/^\d{1,3}(,\d{3})+$/.test(a)) answers.push(a.replace(/,/g, ""));
+    else if (/^\d{4,}$/.test(a)) answers.push(Number(a).toLocaleString("en-US"));
+  }
+  const uniq = [...new Set(answers)];
   return {
     ...base,
     type: "cloze",
     question: BLANK_Q,
     body: q.body.slice(0, blank.index) + "{{0}}" + q.body.slice(blank.index + blank[0].length),
-    parts: [{ kind: "input", answers }],
+    parts: [{ kind: "input", answers: uniq }],
     answer: ans,
     acceptedAnswers: [],
-    explanation: extra ? "" : tail,
+    explanation: extra || noComma ? "" : tail,
   };
 }

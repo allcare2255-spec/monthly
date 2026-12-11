@@ -17,7 +17,8 @@ function makeCode(sig) {
     used.add(c); return c;
   }
 }
-const out = {}; const report = [];
+// 이 스크립트가 만들지 않는 과목(테스트 등)은 그대로 둔다
+const out = Object.fromEntries(Object.entries(prev).filter(([k]) => !Object.values(SUBJ).includes(k.split("|")[0]))); const report = [];
 for (const f of fs.readdirSync(srcDir).filter((f) => /^(통합과학1|통합사회1|한국사1)_.*\.txt$/.test(f)).sort()) {
   const course = f.split("_")[0], unitName = f.slice(course.length + 1, -4);
   const subject = SUBJ[course];
