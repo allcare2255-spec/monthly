@@ -3,7 +3,7 @@ import crypto from "crypto";
 import { getServiceClient } from "@/lib/supabase";
 import { saveReviewSet } from "@/lib/review/store";
 import { isRetryAttempt } from "@/lib/review/format";
-import { findCourse, questionsOf, treeOf, type BankQuestion, type UnitNode } from "./units";
+import { findCourse, hasStudyOrder, questionsOf, treeOf, type BankOrder, type BankQuestion, type UnitNode } from "./units";
 import { bankToReview } from "./to-review";
 
 /**
@@ -69,7 +69,8 @@ export type AssignResult = {
 };
 
 /**
- * 고른 단원의 문제 중 학생마다 아직 안 낸 문제를 무작위로 count개 골라 복습 테스트로 만든다.
+ * 고른 단원의 문제 중 학생마다 아직 안 낸 문제를 count개 골라 복습 테스트로 만든다.
+ * 테스트 과목은 공부 순서(기본)·쉬운 순·무작위 중 고르고, 다른 과목은 늘 무작위다.
  * 남은 문제가 count보다 적으면 남은 만큼만 낸다. 테스트는 학생 담당 멘토 목록에 올라간다.
  */
 export async function assignFromBank(opts: {
@@ -80,6 +81,8 @@ export async function assignFromBank(opts: {
   unitKeys: string[];
   studentIds: string[];
   count: number;
+  /** 출제 순서 (테스트 과목만. 기본 공부 순서) */
+  order?: BankOrder;
   /** 출제일 M/D 표시용 YYYY-MM-DD */
   date: string;
 }): Promise<AssignResult[]> {
@@ -106,6 +109,9 @@ export async function assignFromBank(opts: {
     .in("id", opts.studentIds);
   if (error) throw new Error(error.message);
   const used = await usedCodesByStudent(opts.studentIds);
+  const order: BankOrder = hasStudyOrder(opts.subject) ? opts.order ?? "study" : "random";
+  const byStudy = (a: { q: BankQuestion }, b: { q: BankQuestion }) => a.q.no - b.q.no;
+  const byEasy = (a: { q: BankQuestion }, b: { q: BankQuestion }) => (a.q.level ?? 2) - (b.q.level ?? 2) || a.q.no - b.q.no;
 
   const results: AssignResult[] = [];
   for (const id of opts.studentIds) {
@@ -116,13 +122,17 @@ export async function assignFromBank(opts: {
     }
     const seen = used.get(id) ?? new Set<string>();
     const fresh = pool.filter((p) => !seen.has(p.q.code));
-    const pick = shuffle(fresh).slice(0, opts.count);
+    // 공부 순서: 번호가 앞선 문제부터 / 쉬운 순: 난이도 낮은 문제부터 (같으면 공부 순서) / 무작위
+    const pick =
+      order === "study" ? [...fresh].sort(byStudy).slice(0, opts.count)
+      : order === "easy" ? [...fresh].sort(byEasy).slice(0, opts.count)
+      : shuffle(fresh).slice(0, opts.count);
     if (pick.length === 0) {
       results.push({ studentId: id, studentName: st.name, ok: false, given: 0, available: 0, error: "고른 단원의 문제를 이미 모두 받았습니다." });
       continue;
     }
-    // 단원 순서, 그 안에서는 원래 번호 순서로 낸다
-    pick.sort((a, b) => a.order - b.order || a.q.no - b.q.no);
+    // 무작위로 고른 문제는 단원 순서, 그 안에서는 번호 순서로 낸다. 공부 순서·쉬운 순은 고른 순서 그대로
+    if (order === "random") pick.sort((a, b) => a.order - b.order || a.q.no - b.q.no);
     const questions = pick.map((p) => bankToReview(p.q, p.unit)).filter((x) => x !== null);
     try {
       const set = await saveReviewSet(

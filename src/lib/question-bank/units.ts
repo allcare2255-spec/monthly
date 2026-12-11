@@ -36,13 +36,23 @@ export function treeOf(c: BankCourse, view = ""): BankView | undefined {
   return viewsOf(c).find((v) => v.id === view);
 }
 
+/** 출제 순서: 공부 순서 / 쉬운 순 / 무작위 */
+export type BankOrder = "study" | "easy" | "random";
+/** 출제 순서를 고를 수 있는 과목 (공부 순서·난이도가 매겨진 과목) */
+export function hasStudyOrder(subject: string): boolean {
+  return subject === "test";
+}
+
 /** 단원 수 (가장 아래 단계 기준) */
 export function leafCount(nodes: UnitNode[]): number {
   return nodes.reduce((n, u) => n + (u.children?.length ? leafCount(u.children) : 1), 0);
 }
 
-/** 문제 은행 문항: code는 영어 대문자와 숫자를 섞은 6자리 고유 코드 */
-export type BankQuestion = { code: string; no: number; type: "OX" | "선택" | "빈칸"; body: string; answer: string };
+/**
+ * 문제 은행 문항: code는 영어 대문자와 숫자를 섞은 6자리 고유 코드.
+ * 테스트 과목은 no 가 공부 순서 번호이고 level 은 난이도 (1 쉬움 / 2 보통 / 3 어려움)
+ */
+export type BankQuestion = { code: string; no: number; type: "OX" | "선택" | "빈칸"; body: string; answer: string; level?: number };
 type StoredQuestion = BankQuestion & { sig: string };
 const QUESTIONS = questionsData as Record<string, StoredQuestion[]>;
 
@@ -52,7 +62,7 @@ export function questionsOf(subject: string, course: string, view = ""): Record<
   const out: Record<string, BankQuestion[]> = {};
   for (const [k, list] of Object.entries(QUESTIONS)) {
     if (!k.startsWith(prefix)) continue;
-    out[k.slice(prefix.length)] = list.map(({ code, no, type, body, answer }) => ({ code, no, type, body, answer }));
+    out[k.slice(prefix.length)] = list.map(({ code, no, type, body, answer, level }) => ({ code, no, type, body, answer, ...(level ? { level } : {}) }));
   }
   return out;
 }

@@ -16,6 +16,12 @@ type Result = {
   error?: string;
 };
 
+const ORDERS = [
+  { id: "study", label: "공부 순서", hint: "단원 순서대로, 기본 개념부터" },
+  { id: "easy", label: "쉬운 순", hint: "쉬운 문제부터 (같은 난이도는 공부 순서)" },
+  { id: "random", label: "무작위", hint: "아무 순서로 골라 냄" },
+] as const;
+
 function todayKst() {
   return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 }
@@ -28,6 +34,7 @@ export function AssignPanel({
   unitKeys,
   questionCount,
   students,
+  ordered = false,
 }: {
   subject: string;
   course: string;
@@ -35,7 +42,10 @@ export function AssignPanel({
   unitKeys: string[];
   questionCount: number;
   students: BankStudent[];
+  /** 출제 순서(공부 순서·쉬운 순·무작위)를 고를 수 있는 과목인지 */
+  ordered?: boolean;
 }) {
+  const [order, setOrder] = useState<(typeof ORDERS)[number]["id"]>("study");
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const [count, setCount] = useState("20");
@@ -87,7 +97,7 @@ export function AssignPanel({
       const res = await fetch("/api/admin/question-bank", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subject, course, view, unitKeys, studentIds: picked, count: n, date }),
+        body: JSON.stringify({ subject, course, view, unitKeys, studentIds: picked, count: n, date, ...(ordered ? { order } : {}) }),
       });
       const j = await res.json();
       if (!res.ok) throw new Error(j.error || "출제에 실패했습니다.");
@@ -176,8 +186,29 @@ export function AssignPanel({
         </label>
       </div>
 
+      {ordered && (
+        <div className="space-y-1.5">
+          <div className="text-sm font-bold text-ink/70">출제 순서</div>
+          <div className="flex flex-wrap gap-1.5">
+            {ORDERS.map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                onClick={() => setOrder(o.id)}
+                className={`rounded-full px-3 py-1 text-xs font-semibold border transition ${
+                  order === o.id ? "bg-indigo text-white border-indigo" : "bg-white text-ink/70 border-ink/15 hover:border-indigo hover:text-indigo"
+                }`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+          <div className="text-xs text-ink/45">{ORDERS.find((o) => o.id === order)?.hint}</div>
+        </div>
+      )}
+
       <p className="text-xs text-ink/45 leading-relaxed">
-        학생마다 고른 단원에서 아직 받지 않은 문제만 무작위로 골라 냅니다. 남은 문제가 적으면 남은 만큼만 냅니다.
+        학생마다 고른 단원에서 아직 받지 않은 문제만 {ordered ? "고른 순서대로" : "무작위로"} 골라 냅니다. 남은 문제가 적으면 남은 만큼만 냅니다.
         만든 테스트는 학생 담당 멘토의 복습 테스트 목록에 올라갑니다.
       </p>
 

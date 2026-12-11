@@ -25,7 +25,8 @@ export async function POST(req: Request) {
     if (!(count >= 1 && count <= 200)) return NextResponse.json({ error: "문제 수는 1~200 사이로 정해 주세요." }, { status: 400 });
     const date = String(b.date || "");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return NextResponse.json({ error: "출제일을 골라 주세요." }, { status: 400 });
-    const results = await assignFromBank({ subject, course, view, unitKeys, studentIds, count, date });
+    const order = b.order === "easy" || b.order === "random" ? b.order : "study";
+    const results = await assignFromBank({ subject, course, view, unitKeys, studentIds, count, date, order });
     return NextResponse.json({ results });
   } catch (e: any) {
     console.error("[/api/admin/question-bank]", e);

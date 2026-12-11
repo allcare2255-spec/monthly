@@ -180,6 +180,8 @@ export function UnitTree({
           )}
           questionCount={checkedQ}
           students={students}
+          // 테스트 과목만 공부 순서·난이도가 매겨져 있어 출제 순서를 고를 수 있다 (units.ts hasStudyOrder 와 같은 기준)
+          ordered={subject === "test"}
         />
       </aside>
     </div>
