@@ -37,7 +37,9 @@ for (const c of units) {
     const yi = year - 2013;
     if (!c.units[yi] || c.units[yi].title !== `${year}년`) { report.push(`!! 연도 단원 없음 ${course} ${no}: ${year}`); continue; }
     const isCalc = calcSet.has(no); seen.add(no);
-    const key = `test|${course}|${yi}-${isCalc ? 0 : 1}`;
+    const ci = c.units[yi].children.findIndex((ch) => ch.title === (isCalc ? "계산 문제" : "비계산 문제"));
+    if (ci < 0) { report.push(`!! 단원 없음 ${course} ${no}: ${year} ${isCalc ? "계산" : "비계산"}`); continue; }
+    const key = `test|${course}|${yi}-${ci}`;
     const raw = m[5].trim();
     const sig = `${course}|${year}|${examNo}|${type}|${raw}`;
     (out[key] ||= []).push({ code: makeCode(sig), no, type, body: `[${year}년 ${examNo}번] ${raw}`, answer: m[6].trim(), sig, year, examNo });
@@ -47,7 +49,8 @@ for (const c of units) {
   for (const [k, list] of Object.entries(out)) if (k.startsWith(`test|${course}|`)) {
     list.sort((a, b) => a.examNo - b.examNo || a.no - b.no);
     const [y, t] = k.split("|")[2].split("-");
-    (per[2013 + +y] ||= [0, 0])[+t] += list.length;
+    const calcLeaf = c.units[+y].children[+t].title === "계산 문제";
+    (per[2013 + +y] ||= [0, 0])[calcLeaf ? 0 : 1] += list.length;
   }
   report.push(`${course}: ${blocks.length}문제, 계산 ${calcSet.size} / 연도별(계산,비계산) ${JSON.stringify(per)}`);
 }
