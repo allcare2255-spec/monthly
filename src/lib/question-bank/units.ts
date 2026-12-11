@@ -1,6 +1,7 @@
 import science from "./units-science.json";
 import history from "./units-history.json";
 import social from "./units-social.json";
+import test from "./units-test.json";
 import questionsData from "./questions.json";
 
 /** 문제 은행 단원 트리: 대단원 > 중단원 > 소단원 (과목에 따라 2단계도 있음) */
@@ -11,6 +12,7 @@ const BY_SUBJECT: Record<string, BankCourse[]> = {
   science: science as BankCourse[],
   social: social as BankCourse[],
   history: history as BankCourse[],
+  test: test as BankCourse[],
 };
 
 export function coursesOf(subject: string): BankCourse[] {

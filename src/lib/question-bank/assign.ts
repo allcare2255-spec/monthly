@@ -6,15 +6,28 @@ import { isRetryAttempt } from "@/lib/review/format";
 import { findCourse, questionsOf, type BankQuestion, type UnitNode } from "./units";
 import { bankToReview } from "./to-review";
 
-/** 단원 트리 위치("1-0-1") → 단원 이름 (번호 뺀 것) */
+/**
+ * 단원 트리 위치("1-0-1") → 단원 이름 (번호 뺀 것).
+ * 같은 이름의 단원이 과목 안에 여럿이면 (예: 연도마다 '계산 문제') 위 단원 이름을 앞에 붙인다: "2013년 계산 문제"
+ */
 export function unitNameOf(units: UnitNode[], key: string): string {
+  const strip = (t: string) => t.replace(/^\s*\d+\.\s*/, "");
   let nodes = units;
-  let node: UnitNode | undefined;
+  const path: UnitNode[] = [];
   for (const i of key.split("-").map(Number)) {
-    node = nodes[i];
-    nodes = node?.children ?? [];
+    const node = nodes[i];
+    if (!node) break;
+    path.push(node);
+    nodes = node.children ?? [];
   }
-  return (node?.title ?? "").replace(/^\s*\d+\.\s*/, "");
+  const leaf = path[path.length - 1];
+  if (!leaf) return "";
+  const leafNames: string[] = [];
+  const walk = (ns: UnitNode[]) => ns.forEach((n) => (n.children?.length ? walk(n.children) : leafNames.push(strip(n.title))));
+  walk(units);
+  const name = strip(leaf.title);
+  const dup = leafNames.filter((n) => n === name).length > 1;
+  return dup && path.length > 1 ? `${strip(path[path.length - 2].title)} ${name}` : name;
 }
 
 /** 학생들에게 이미 낸 문제 코드 (학생 id → 코드 모음) */
