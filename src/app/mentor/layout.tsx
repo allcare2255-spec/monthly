@@ -1,6 +1,7 @@
 import { Shell } from "@/components/Shell";
 import { getSession } from "@/lib/session";
 import { redirect } from "next/navigation";
+import { calendarEnabledFor } from "@/lib/schedule/store";
 
 export default async function MentorLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
@@ -21,6 +22,9 @@ export default async function MentorLayout({ children }: { children: React.React
           : [
               { href: "/mentor", label: "내 학생" },
               { href: "/mentor/review", label: "복습" },
+              ...(calendarEnabledFor(session.mentorId, false)
+                ? [{ href: "/mentor/calendar", label: "일정 달력" }]
+                : []),
             ]
       }
     >

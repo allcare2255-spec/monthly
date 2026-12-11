@@ -1,0 +1,39 @@
+// 학생 일정 달력 (멘토용). 클라이언트·서버 공용 타입과 상수.
+
+export const SCHEDULE_CATEGORIES = [
+  { key: "exam", label: "시험", dot: "bg-rose-500", chip: "bg-rose-50 text-rose-700 border-rose-200" },
+  { key: "perf", label: "수행평가", dot: "bg-amber-500", chip: "bg-amber-50 text-amber-800 border-amber-200" },
+  { key: "homework", label: "과제", dot: "bg-sky-500", chip: "bg-sky-50 text-sky-700 border-sky-200" },
+  { key: "academy", label: "학원", dot: "bg-emerald-500", chip: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  { key: "consult", label: "컨설팅", dot: "bg-violet-500", chip: "bg-violet-50 text-violet-700 border-violet-200" },
+] as const;
+
+export type ScheduleCategory = (typeof SCHEDULE_CATEGORIES)[number]["key"];
+
+export const CATEGORY_KEYS = SCHEDULE_CATEGORIES.map((c) => c.key) as ScheduleCategory[];
+
+export function categoryOf(key: string) {
+  return SCHEDULE_CATEGORIES.find((c) => c.key === key) ?? SCHEDULE_CATEGORIES[2];
+}
+
+export type ScheduleEvent = {
+  id: string;
+  studentId: string;
+  category: ScheduleCategory;
+  title: string;
+  /** 시작일 yyyy-mm-dd */
+  date: string;
+  /** 여러 날 일정(시험 기간 등)의 마지막 날. 없으면 하루 일정 */
+  endDate?: string | null;
+  /** 시각 (예: 19:00), 자유 입력 */
+  time?: string | null;
+  memo?: string | null;
+  /** 매주 같은 요일 반복 (학원 등) */
+  repeatWeekly?: boolean;
+  /** 반복 마지막 날. 없으면 시작일부터 6개월 */
+  repeatUntil?: string | null;
+  done?: boolean;
+  updatedAt?: string;
+};
+
+export type CalendarStudent = { id: string; name: string; school: string | null };
