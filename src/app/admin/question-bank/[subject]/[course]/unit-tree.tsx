@@ -33,12 +33,14 @@ export function UnitTree({
   counts = {},
   subject,
   course,
+  view = "",
   students,
 }: {
   units: UnitNode[];
   counts?: Record<string, number>;
   subject: string;
   course: string;
+  view?: string;
   students: BankStudent[];
 }) {
   const rows = useMemo(() => flatten(units), [units]);
@@ -172,6 +174,7 @@ export function UnitTree({
         <AssignPanel
           subject={subject}
           course={course}
+          view={view}
           unitKeys={allLeaves.filter(
             (k) => checked.has(k) && (counts[k] ?? 0) > 0,
           )}

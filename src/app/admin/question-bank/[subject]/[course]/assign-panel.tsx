@@ -24,12 +24,14 @@ function todayKst() {
 export function AssignPanel({
   subject,
   course,
+  view = "",
   unitKeys,
   questionCount,
   students,
 }: {
   subject: string;
   course: string;
+  view?: string;
   unitKeys: string[];
   questionCount: number;
   students: BankStudent[];
@@ -61,7 +63,7 @@ export function AssignPanel({
       const res = await fetch("/api/admin/question-bank", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "remaining", subject, course, unitKeys, studentIds: picked }),
+        body: JSON.stringify({ action: "remaining", subject, course, view, unitKeys, studentIds: picked }),
       }).catch(() => null);
       const j = await res?.json().catch(() => null);
       if (!off && j?.remaining) setRemaining(j.remaining);
@@ -71,7 +73,7 @@ export function AssignPanel({
       clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [keyStr, subject, course]);
+  }, [keyStr, subject, course, view]);
 
   const n = Number(count);
   const ready = unitKeys.length > 0 && questionCount > 0 && picked.length > 0 && n >= 1 && !!date && !busy;
@@ -85,7 +87,7 @@ export function AssignPanel({
       const res = await fetch("/api/admin/question-bank", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subject, course, unitKeys, studentIds: picked, count: n, date }),
+        body: JSON.stringify({ subject, course, view, unitKeys, studentIds: picked, count: n, date }),
       });
       const j = await res.json();
       if (!res.ok) throw new Error(j.error || "출제에 실패했습니다.");

@@ -5,7 +5,10 @@ import fs from "fs"; import path from "path"; import crypto from "crypto";
 const [, , srcDir, repo] = process.argv;
 const outPath = path.join(repo, "src/lib/question-bank/questions.json");
 const calc = JSON.parse(fs.readFileSync(path.join(repo, "scripts/question-bank-test-calc.json"), "utf8"));
-const units = JSON.parse(fs.readFileSync(path.join(repo, "src/lib/question-bank/units-test.json"), "utf8"));
+const unitsPath = path.join(repo, "src/lib/question-bank/units-test.json");
+const units = JSON.parse(fs.readFileSync(unitsPath, "utf8"));
+// 단원별 트리: 과목마다 단원 이름 목록과 문항 번호 → 단원 번호
+const topics = JSON.parse(fs.readFileSync(path.join(repo, "scripts/question-bank-test-topics.json"), "utf8"));
 const prev = JSON.parse(fs.readFileSync(outPath, "utf8"));
 const used = new Set(); const prevCode = new Map();
 for (const list of Object.values(prev)) for (const q of list) { used.add(q.code); prevCode.set(q.sig, q.code); }
@@ -30,6 +33,7 @@ for (const c of units) {
   const text = fs.readFileSync(file, "utf8").replace(/\r/g, "");
   const blocks = text.split(/\n(?=\d+\. \((?:OX|선택|빈칸)\))/).slice(1);
   const seen = new Set();
+  const byTopic = [];
   for (const b of blocks) {
     const m = b.match(/^(\d+)\. \((OX|선택|빈칸)\) \[(\d{4})년 (\d+)번\][^\n]*\n([\s\S]*?)\n정답:\s*([^\n]*)/);
     if (!m) { report.push(`!! 파싱 실패 ${course}: ${b.slice(0, 50)}`); continue; }
@@ -42,10 +46,39 @@ for (const c of units) {
     const key = `test|${course}|${yi}-${ci}`;
     const raw = m[5].trim();
     const sig = `${course}|${year}|${examNo}|${type}|${raw}`;
-    (out[key] ||= []).push({ code: makeCode(sig), no, type, body: `[${year}년 ${examNo}번] ${raw}`, answer: m[6].trim(), sig, year, examNo });
+    const item = { code: makeCode(sig), no, type, body: `[${year}년 ${examNo}번] ${raw}`, answer: m[6].trim(), sig, year, examNo };
+    (out[key] ||= []).push(item);
+    const tp = topics[course];
+    if (tp) {
+      const ti = tp.map[String(no)];
+      if (ti == null || !tp.topics[ti]) report.push(`!! 단원 분류 없음 ${course} ${no}`);
+      else ((byTopic[ti] ||= [[], []])[isCalc ? 0 : 1]).push(item);
+    }
+  }
+  // 단원별 트리 (연도별 트리와 같은 문제·코드). 계산 문제가 하나도 없는 과목은 단원 아래를 나누지 않는다
+  const tp = topics[course];
+  if (tp) {
+    const split = calcSet.size > 0;
+    const tUnits = [];
+    tp.topics.forEach((title, ti) => {
+      const [cq = [], nq = []] = byTopic[ti] || [];
+      if (!cq.length && !nq.length) return;
+      const idx = tUnits.length;
+      if (!split) { tUnits.push({ title }); out[`test|${course}~topic|${idx}`] = nq; return; }
+      const children = [];
+      for (const [name, list] of [["계산 문제", cq], ["비계산 문제", nq]]) {
+        if (!list.length) continue;
+        out[`test|${course}~topic|${idx}-${children.length}`] = list;
+        children.push({ title: name });
+      }
+      tUnits.push({ title, children });
+    });
+    c.label = "연도별";
+    c.views = [{ id: "topic", label: "단원별", units: tUnits }];
   }
   for (const n of calcSet) if (!seen.has(n)) report.push(`!! 계산 목록 번호 없음 ${course} ${n}`);
   const per = {};
+  for (const [k, list] of Object.entries(out)) if (k.startsWith(`test|${course}~topic|`)) list.sort((a, b) => a.year - b.year || a.examNo - b.examNo);
   for (const [k, list] of Object.entries(out)) if (k.startsWith(`test|${course}|`)) {
     list.sort((a, b) => a.examNo - b.examNo || a.no - b.no);
     const [y, t] = k.split("|")[2].split("-");
@@ -55,4 +88,5 @@ for (const c of units) {
   report.push(`${course}: ${blocks.length}문제, 계산 ${calcSet.size} / 연도별(계산,비계산) ${JSON.stringify(per)}`);
 }
 fs.writeFileSync(outPath, JSON.stringify(out));
+fs.writeFileSync(unitsPath, JSON.stringify(units, null, 2) + "\n");
 console.log(report.join("\n")); console.log("codes", used.size);

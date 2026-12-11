@@ -12,19 +12,20 @@ export async function POST(req: Request) {
     const b = await req.json();
     const subject = String(b.subject || "");
     const course = String(b.course || "");
+    const view = String(b.view || "");
     const unitKeys: string[] = Array.isArray(b.unitKeys) ? b.unitKeys.map(String) : [];
     const studentIds: string[] = Array.isArray(b.studentIds) ? b.studentIds.map(String) : [];
     if (!unitKeys.length || !studentIds.length) {
       return NextResponse.json({ error: "단원과 학생을 골라 주세요." }, { status: 400 });
     }
     if (b.action === "remaining") {
-      return NextResponse.json({ remaining: await remainingByStudent(subject, course, unitKeys, studentIds) });
+      return NextResponse.json({ remaining: await remainingByStudent(subject, course, unitKeys, studentIds, view) });
     }
     const count = Math.floor(Number(b.count));
     if (!(count >= 1 && count <= 200)) return NextResponse.json({ error: "문제 수는 1~200 사이로 정해 주세요." }, { status: 400 });
     const date = String(b.date || "");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return NextResponse.json({ error: "출제일을 골라 주세요." }, { status: 400 });
-    const results = await assignFromBank({ subject, course, unitKeys, studentIds, count, date });
+    const results = await assignFromBank({ subject, course, view, unitKeys, studentIds, count, date });
     return NextResponse.json({ results });
   } catch (e: any) {
     console.error("[/api/admin/question-bank]", e);

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { findBankSubject } from "../../subjects";
-import { findCourse, questionsOf } from "@/lib/question-bank/units";
+import { findCourse, questionsOf, treeOf, viewsOf } from "@/lib/question-bank/units";
 import { UnitTree } from "./unit-tree";
 import { getServiceClient } from "@/lib/supabase";
 
@@ -16,12 +16,22 @@ function decode(v: string) {
 }
 
 /** 관리자: 문제 은행 세부 과목, 단원 트리 */
-export default async function BankCoursePage({ params }: { params: Promise<{ subject: string; course: string }> }) {
+export default async function BankCoursePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ subject: string; course: string }>;
+  searchParams: Promise<{ view?: string }>;
+}) {
   const { subject, course } = await params;
+  const { view = "" } = await searchParams;
   const s = findBankSubject(subject);
   if (!s) notFound();
   const c = findCourse(s.slug, decode(course));
   if (!c) notFound();
+  const views = viewsOf(c);
+  const tree = treeOf(c, view) ?? views[0];
+  const base = `/admin/question-bank/${s.slug}/${encodeURIComponent(c.course)}`;
 
   const { data: studentRows } = await getServiceClient()
     .from("coaching_students")
@@ -51,11 +61,32 @@ export default async function BankCoursePage({ params }: { params: Promise<{ sub
         </div>
       </div>
 
+      {views.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-ink/45 mr-1">나눠 보기</span>
+          {views.map((v) => (
+            <Link
+              key={v.id}
+              href={v.id ? `${base}?view=${v.id}` : base}
+              className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${
+                v.id === tree.id
+                  ? "bg-indigo text-white shadow-sm"
+                  : "border border-indigo/30 bg-white text-indigo hover:border-indigo"
+              }`}
+            >
+              {v.label}
+            </Link>
+          ))}
+        </div>
+      )}
+
       <UnitTree
-        units={c.units}
-        counts={Object.fromEntries(Object.entries(questionsOf(s.slug, c.course)).map(([k, v]) => [k, v.length]))}
+        key={tree.id}
+        units={tree.units}
+        counts={Object.fromEntries(Object.entries(questionsOf(s.slug, c.course, tree.id)).map(([k, v]) => [k, v.length]))}
         subject={s.slug}
         course={c.course}
+        view={tree.id}
         students={students}
       />
     </div>

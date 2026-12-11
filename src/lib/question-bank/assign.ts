@@ -3,7 +3,7 @@ import crypto from "crypto";
 import { getServiceClient } from "@/lib/supabase";
 import { saveReviewSet } from "@/lib/review/store";
 import { isRetryAttempt } from "@/lib/review/format";
-import { findCourse, questionsOf, type BankQuestion, type UnitNode } from "./units";
+import { findCourse, questionsOf, treeOf, type BankQuestion, type UnitNode } from "./units";
 import { bankToReview } from "./to-review";
 
 /**
@@ -75,6 +75,8 @@ export type AssignResult = {
 export async function assignFromBank(opts: {
   subject: string;
   course: string;
+  /** 트리 보기 id (기본 트리는 "") */
+  view?: string;
   unitKeys: string[];
   studentIds: string[];
   count: number;
@@ -83,15 +85,17 @@ export async function assignFromBank(opts: {
 }): Promise<AssignResult[]> {
   const c = findCourse(opts.subject, opts.course);
   if (!c) throw new Error("세부 과목을 찾을 수 없습니다.");
-  const byUnit = questionsOf(opts.subject, opts.course);
+  const tree = treeOf(c, opts.view ?? "");
+  if (!tree) throw new Error("단원 트리를 찾을 수 없습니다.");
+  const byUnit = questionsOf(opts.subject, opts.course, tree.id);
   const keys = opts.unitKeys.filter((k) => byUnit[k]?.length);
   if (keys.length === 0) throw new Error("고른 단원에 문제가 없습니다.");
 
   const pool: { q: BankQuestion; unit: string; order: number }[] = keys.flatMap((k, order) => {
-    const unit = unitNameOf(c.units, k);
+    const unit = unitNameOf(tree.units, k);
     return byUnit[k].map((q) => ({ q, unit, order }));
   });
-  const unitNames = keys.map((k) => unitNameOf(c.units, k));
+  const unitNames = keys.map((k) => unitNameOf(tree.units, k));
   const [, m, d] = opts.date.split("-").map(Number);
   const title = `${c.course}_${unitNames.join(", ")} (${m}/${d})`;
 
@@ -134,8 +138,8 @@ export async function assignFromBank(opts: {
 }
 
 /** 학생별 남은 문제 수 미리 보기 (고른 단원 기준) */
-export async function remainingByStudent(subject: string, course: string, unitKeys: string[], studentIds: string[]) {
-  const byUnit = questionsOf(subject, course);
+export async function remainingByStudent(subject: string, course: string, unitKeys: string[], studentIds: string[], view = "") {
+  const byUnit = questionsOf(subject, course, view);
   const codes = unitKeys.flatMap((k) => (byUnit[k] ?? []).map((q) => q.code));
   const used = await usedCodesByStudent(studentIds);
   return Object.fromEntries(

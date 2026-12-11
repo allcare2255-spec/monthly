@@ -6,7 +6,10 @@ import questionsData from "./questions.json";
 
 /** 문제 은행 단원 트리: 대단원 > 중단원 > 소단원 (과목에 따라 2단계도 있음) */
 export type UnitNode = { title: string; children?: UnitNode[] };
-export type BankCourse = { course: string; units: UnitNode[] };
+/** 같은 문제를 다른 기준으로 나눈 트리 (예: 연도별 / 단원별) */
+export type BankView = { id: string; label: string; units: UnitNode[] };
+/** units 가 기본 트리, label 은 기본 트리 이름, views 는 다른 트리들 */
+export type BankCourse = { course: string; units: UnitNode[]; label?: string; views?: BankView[] };
 
 const BY_SUBJECT: Record<string, BankCourse[]> = {
   science: science as BankCourse[],
@@ -23,6 +26,16 @@ export function findCourse(subject: string, course: string): BankCourse | undefi
   return coursesOf(subject).find((c) => c.course === course);
 }
 
+/** 세부 과목의 트리 목록. 첫째(id "")가 기본 트리 */
+export function viewsOf(c: BankCourse): BankView[] {
+  return [{ id: "", label: c.label ?? "기본", units: c.units }, ...(c.views ?? [])];
+}
+
+/** 트리 하나 고르기. 없는 id 면 undefined */
+export function treeOf(c: BankCourse, view = ""): BankView | undefined {
+  return viewsOf(c).find((v) => v.id === view);
+}
+
 /** 단원 수 (가장 아래 단계 기준) */
 export function leafCount(nodes: UnitNode[]): number {
   return nodes.reduce((n, u) => n + (u.children?.length ? leafCount(u.children) : 1), 0);
@@ -33,9 +46,9 @@ export type BankQuestion = { code: string; no: number; type: "OX" | "선택" | "
 type StoredQuestion = BankQuestion & { sig: string };
 const QUESTIONS = questionsData as Record<string, StoredQuestion[]>;
 
-/** 세부 과목의 단원별 문제 (키: 단원 트리 위치 "1-0-1") */
-export function questionsOf(subject: string, course: string): Record<string, BankQuestion[]> {
-  const prefix = `${subject}|${course}|`;
+/** 세부 과목의 단원별 문제 (키: 단원 트리 위치 "1-0-1"). view 를 주면 그 트리 기준 */
+export function questionsOf(subject: string, course: string, view = ""): Record<string, BankQuestion[]> {
+  const prefix = `${subject}|${course}${view ? "~" + view : ""}|`;
   const out: Record<string, BankQuestion[]> = {};
   for (const [k, list] of Object.entries(QUESTIONS)) {
     if (!k.startsWith(prefix)) continue;
