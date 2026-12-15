@@ -275,7 +275,7 @@ function ReviewGrid({
           href={`/mentor/review/${r.id}?from=student`}
           className="rounded-2xl bg-white border border-ink/5 p-4 hover:shadow-lg hover:shadow-indigo/10 transition"
         >
-          <div className="font-bold text-ink line-clamp-1">{r.title}</div>
+          <div className="text-sm font-medium text-ink line-clamp-1">{r.title}</div>
           <div className="mt-2 flex items-center gap-1.5 text-[11px]">
             <ReviewStatusBadge status={r.status} />
             {r.subject && <span className="bg-ink/5 text-ink/60 rounded-full px-2.5 py-1">{r.subject}</span>}
