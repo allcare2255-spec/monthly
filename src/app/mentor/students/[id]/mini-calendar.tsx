@@ -220,14 +220,14 @@ export function MiniCalendar({ studentId, events: initialEvents }: { studentId: 
                 type="button"
                 key={d}
                 onClick={() => setPicked(d)}
-                className={`min-h-[58px] p-1 text-left align-top transition ${
+                className={`flex flex-col justify-start min-h-[58px] p-1 text-left transition ${
                   isPicked ? "bg-indigo/[0.06]" : "bg-white hover:bg-ink/[0.02]"
                 } ${inMonth ? "" : "opacity-40"}`}
               >
                 <div
-                  className={`text-[11px] font-semibold leading-none mb-1 ${
+                  className={`flex h-4 items-center text-[11px] font-semibold leading-none mb-1 ${
                     isToday
-                      ? "inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo px-1 text-white"
+                      ? "self-start min-w-4 justify-center rounded-full bg-indigo px-1 text-white"
                       : wd === 0
                         ? "text-rose"
                         : wd === 6

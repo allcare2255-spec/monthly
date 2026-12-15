@@ -317,14 +317,14 @@ export function CalendarView({
                   key={d}
                   onClick={() => setSelected(d)}
                   onDoubleClick={() => openNew(d)}
-                  className={`relative min-h-[64px] md:min-h-[104px] xl:min-h-[136px] bg-white p-1 md:p-1.5 xl:p-2 text-left align-top transition hover:bg-indigo/[0.03] ${
+                  className={`relative flex flex-col justify-start min-h-[64px] md:min-h-[104px] xl:min-h-[136px] bg-white p-1 md:p-1.5 xl:p-2 text-left align-top transition hover:bg-indigo/[0.03] ${
                     isSel ? "ring-2 ring-inset ring-indigo z-10" : ""
                   } ${inMonth ? "" : "bg-ink/[0.015]"}`}
                 >
                   <div
-                    className={`text-[11px] md:text-xs xl:text-sm font-bold mb-0.5 xl:mb-1 ${
+                    className={`flex h-5 xl:h-6 items-center text-[11px] md:text-xs xl:text-sm font-bold mb-0.5 xl:mb-1 ${
                       isToday
-                        ? "inline-flex h-5 w-5 xl:h-6 xl:w-6 items-center justify-center rounded-full bg-indigo text-white"
+                        ? "w-5 xl:w-6 justify-center rounded-full bg-indigo text-white"
                         : !inMonth
                           ? "text-ink/20"
                           : wd === 0
