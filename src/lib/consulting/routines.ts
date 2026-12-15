@@ -22,10 +22,9 @@ export type WeeklyRoutine = {
 };
 
 const WEEKDAY_BASE: RoutineItem[] = [
-  { time: "08:00~17:30", label: "학교", kind: "school", note: "자습: 수학 + 영어 지문 2개" },
+  { time: "08:00~17:30", label: "학교", kind: "school" },
   { time: "17:00~18:00", label: "질문 시간", kind: "talk" },
   { time: "17:30~18:00", label: "석식", kind: "school" },
-  { time: "저녁", label: "요일 과목 1개", kind: "study" },
 ];
 
 const ROUTINES: Record<string, WeeklyRoutine> = {
@@ -43,7 +42,7 @@ const ROUTINES: Record<string, WeeklyRoutine> = {
       // 월
       [...WEEKDAY_BASE],
       // 화
-      [...WEEKDAY_BASE, { time: "22:00~24:00", label: "영어 학원", kind: "academy", note: "영앤탑" }],
+      [...WEEKDAY_BASE, { time: "22:00~24:00", label: "영어 학원 (영앤탑)", kind: "academy" }],
       // 수
       [
         WEEKDAY_BASE[0],
@@ -53,13 +52,13 @@ const ROUTINES: Record<string, WeeklyRoutine> = {
       // 목
       [
         ...WEEKDAY_BASE.slice(0, 2),
-        { time: "17:30~19:00", label: "영어 학원", kind: "academy", note: "영앤탑" },
+        { time: "17:30~19:00", label: "영어 학원 (영앤탑)", kind: "academy" },
         ...WEEKDAY_BASE.slice(2),
       ],
       // 금 (시간 순)
       [
         WEEKDAY_BASE[0],
-        { time: "16:30~18:00", label: "영어 학원", kind: "academy", note: "영앤탑" },
+        { time: "16:30~18:00", label: "영어 학원 (영앤탑)", kind: "academy" },
         ...WEEKDAY_BASE.slice(1),
         { time: "", label: "집으로 귀가", kind: "move" },
       ],

@@ -15,7 +15,6 @@ const KIND: Record<RoutineKind, { chip: string; bar: string }> = {
 const LEGEND: { kind: RoutineKind; label: string }[] = [
   { kind: "school", label: "학교" },
   { kind: "academy", label: "학원" },
-  { kind: "study", label: "공부" },
   { kind: "talk", label: "소통" },
   { kind: "consult", label: "컨설팅" },
   { kind: "move", label: "이동" },
