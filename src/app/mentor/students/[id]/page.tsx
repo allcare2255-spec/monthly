@@ -139,7 +139,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
 
       {/* 2단: 왼쪽은 기존 내용, 오른쪽은 달력 + 주간 일정 (보여줄 게 있을 때만) */}
       {hasSide && <WidePage />}
-      <div className={hasSide ? "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_540px] gap-6 items-start" : ""}>
+      <div className={hasSide ? "grid grid-cols-1 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-6 items-start" : ""}>
       <div className="space-y-8 min-w-0">
       <section className="rounded-2xl bg-white border border-ink/5 p-6 shadow-sm">
         <h2 className="text-base font-bold text-ink mb-4">학생 정보</h2>
