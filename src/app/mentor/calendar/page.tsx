@@ -6,6 +6,7 @@ import { getServiceClient } from "@/lib/supabase";
 import { calendarEnabledFor, loadStudentEvents } from "@/lib/schedule/store";
 import type { CalendarStudent } from "@/lib/schedule/types";
 import { CalendarView } from "./calendar-view";
+import { WidePage } from "../students/[id]/wide-page";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +48,7 @@ export default async function MentorCalendarPage({
 
   return (
     <div className="space-y-6">
+      <WidePage />
       <div>
         {/* 관리자가 멘토 달력을 볼 때만 돌아가기 링크 */}
         {viewingMentorId && (
@@ -58,7 +60,6 @@ export default async function MentorCalendarPage({
           <PageTitle
             eyebrow="Calendar"
             title={viewingMentorId ? `${mentor?.name ?? ""} 멘토 · 달력` : "달력"}
-            description="시험·수행평가·과제·학원·컨설팅 일정을 학생별로 한곳에 모아 봅니다. 날짜를 누르면 그날 일정을 보고 추가할 수 있어요."
           />
         </div>
       </div>

@@ -260,7 +260,7 @@ export function CalendarView({
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_320px] items-start">
+      <div className="grid gap-4 lg:grid-cols-[1fr_320px] xl:grid-cols-[1fr_360px] items-start">
         {/* 달력 */}
         <div className="rounded-2xl bg-white border border-ink/5 p-3 md:p-4">
           <div className="flex items-center justify-between mb-3">
@@ -317,14 +317,14 @@ export function CalendarView({
                   key={d}
                   onClick={() => setSelected(d)}
                   onDoubleClick={() => openNew(d)}
-                  className={`relative min-h-[64px] md:min-h-[104px] bg-white p-1 md:p-1.5 text-left align-top transition hover:bg-indigo/[0.03] ${
+                  className={`relative min-h-[64px] md:min-h-[104px] xl:min-h-[136px] bg-white p-1 md:p-1.5 xl:p-2 text-left align-top transition hover:bg-indigo/[0.03] ${
                     isSel ? "ring-2 ring-inset ring-indigo z-10" : ""
                   } ${inMonth ? "" : "bg-ink/[0.015]"}`}
                 >
                   <div
-                    className={`text-[11px] md:text-xs font-bold mb-0.5 ${
+                    className={`text-[11px] md:text-xs xl:text-sm font-bold mb-0.5 xl:mb-1 ${
                       isToday
-                        ? "inline-flex h-5 w-5 items-center justify-center rounded-full bg-indigo text-white"
+                        ? "inline-flex h-5 w-5 xl:h-6 xl:w-6 items-center justify-center rounded-full bg-indigo text-white"
                         : !inMonth
                           ? "text-ink/20"
                           : wd === 0
@@ -337,11 +337,11 @@ export function CalendarView({
                     {toDate(d).getUTCDate()}
                   </div>
                   {/* 넓은 화면: 일정 이름까지 */}
-                  <div className="hidden md:block space-y-0.5">
+                  <div className="hidden md:block space-y-0.5 xl:space-y-1">
                     {list.slice(0, 3).map((e) => (
                       <div
                         key={e.id}
-                        className={`truncate rounded px-1 py-px text-[10.5px] font-semibold border ${categoryOf(e.category).chip} ${
+                        className={`truncate rounded px-1 py-px xl:px-1.5 xl:py-0.5 text-[10.5px] xl:text-xs font-semibold border ${categoryOf(e.category).chip} ${
                           e.done ? "opacity-40 line-through" : ""
                         } ${inMonth ? "" : "opacity-50"}`}
                         title={`${studentName(e.studentId)} · ${e.title}`}
@@ -349,7 +349,7 @@ export function CalendarView({
                         {studentName(e.studentId).slice(-2)} {e.title}
                       </div>
                     ))}
-                    {list.length > 3 && <div className="text-[10px] text-ink/45 pl-1">+{list.length - 3}개</div>}
+                    {list.length > 3 && <div className="text-[10px] xl:text-[11px] text-ink/45 pl-1">+{list.length - 3}개</div>}
                   </div>
                   {/* 좁은 화면: 분류 색 점 */}
                   <div className="md:hidden flex flex-wrap gap-0.5">
