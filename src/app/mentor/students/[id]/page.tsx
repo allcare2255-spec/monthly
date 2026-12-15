@@ -150,21 +150,20 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
             아직 출제한 복습이 없습니다.
           </p>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {reviewSets.map((r) => (
-              <Link
-                key={r.id}
-                href={`/mentor/review/${r.id}`}
-                className="rounded-2xl bg-white border border-ink/5 p-4 hover:shadow-lg hover:shadow-indigo/10 transition"
-              >
-                <div className="font-bold text-ink line-clamp-1">{r.title}</div>
-                <div className="mt-2 flex items-center gap-1.5 text-[11px]">
-                  <ReviewStatusBadge status={r.status} />
-                  {r.subject && <span className="bg-ink/5 text-ink/60 rounded-full px-2.5 py-1">{r.subject}</span>}
+          <>
+            <ReviewGrid items={reviewSets.slice(0, REVIEW_VISIBLE)} />
+            {reviewSets.length > REVIEW_VISIBLE && (
+              <details className="group">
+                <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden text-center text-sm font-semibold text-indigo rounded-xl border border-ink/10 bg-white py-2.5 hover:bg-indigo/5 select-none">
+                  <span className="group-open:hidden">이전 복습 {reviewSets.length - REVIEW_VISIBLE}개 더 보기 ▼</span>
+                  <span className="hidden group-open:inline">접기 ▲</span>
+                </summary>
+                <div className="mt-3">
+                  <ReviewGrid items={reviewSets.slice(REVIEW_VISIBLE)} />
                 </div>
-              </Link>
-            ))}
-          </div>
+              </details>
+            )}
+          </>
         )}
       </section>
 
@@ -227,6 +226,33 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
           />
         </section>
       )}
+    </div>
+  );
+}
+
+/** 학생 화면에 처음부터 보이는 복습 개수 (최근 것부터), 나머지는 '더 보기'로 접는다 */
+const REVIEW_VISIBLE = 8;
+
+function ReviewGrid({
+  items,
+}: {
+  items: { id: string; title: string; subject: string | null; status: ReviewStatus }[];
+}) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {items.map((r) => (
+        <Link
+          key={r.id}
+          href={`/mentor/review/${r.id}`}
+          className="rounded-2xl bg-white border border-ink/5 p-4 hover:shadow-lg hover:shadow-indigo/10 transition"
+        >
+          <div className="font-bold text-ink line-clamp-1">{r.title}</div>
+          <div className="mt-2 flex items-center gap-1.5 text-[11px]">
+            <ReviewStatusBadge status={r.status} />
+            {r.subject && <span className="bg-ink/5 text-ink/60 rounded-full px-2.5 py-1">{r.subject}</span>}
+          </div>
+        </Link>
+      ))}
     </div>
   );
 }
