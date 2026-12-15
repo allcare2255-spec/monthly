@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { categoryName, categoryOf, type ScheduleEvent } from "@/lib/schedule/types";
 
 // ── 날짜 도우미 (yyyy-mm-dd, UTC 계산으로 시간대 영향 없게) ──
@@ -44,7 +43,7 @@ function occurrences(ev: ScheduleEvent, from: string, to: string): string[] {
   return out;
 }
 
-/** 학생 화면 오른쪽: 이 학생 일정만 보는 작은 달력 (보기 전용, 고치기는 달력 메뉴에서) */
+/** 학생 화면 오른쪽: 이 학생 일정만 보는 작은 달력 (보기 전용) */
 export function MiniCalendar({ events }: { events: ScheduleEvent[] }) {
   const today = todayStr();
   const [month, setMonth] = useState(today.slice(0, 7) + "-01");
@@ -79,11 +78,8 @@ export function MiniCalendar({ events }: { events: ScheduleEvent[] }) {
 
   return (
     <section className="rounded-2xl bg-white border border-ink/5 shadow-sm">
-      <div className="flex items-center justify-between gap-2 border-b border-ink/5 px-5 py-3.5">
+      <div className="border-b border-ink/5 px-5 py-3.5">
         <h2 className="text-base font-bold text-ink">달력</h2>
-        <Link href="/mentor/calendar" className="text-xs font-semibold text-indigo hover:underline">
-          달력에서 보기 →
-        </Link>
       </div>
 
       <div className="p-4">
