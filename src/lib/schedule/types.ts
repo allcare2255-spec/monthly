@@ -6,6 +6,7 @@ export const SCHEDULE_CATEGORIES = [
   { key: "homework", label: "과제", dot: "bg-sky-500", chip: "bg-sky-50 text-sky-700 border-sky-200" },
   { key: "academy", label: "학원", dot: "bg-emerald-500", chip: "bg-emerald-50 text-emerald-700 border-emerald-200" },
   { key: "consult", label: "컨설팅", dot: "bg-violet-500", chip: "bg-violet-50 text-violet-700 border-violet-200" },
+  { key: "etc", label: "기타", dot: "bg-slate-400", chip: "bg-slate-50 text-slate-700 border-slate-200" },
 ] as const;
 
 export type ScheduleCategory = (typeof SCHEDULE_CATEGORIES)[number]["key"];
@@ -16,10 +17,18 @@ export function categoryOf(key: string) {
   return SCHEDULE_CATEGORIES.find((c) => c.key === key) ?? SCHEDULE_CATEGORIES[2];
 }
 
+/** 화면에 보일 분류 이름. 기타는 멘토가 직접 적은 이름을 쓴다 */
+export function categoryName(ev: { category: string; categoryLabel?: string | null }) {
+  if (ev.category === "etc" && ev.categoryLabel) return ev.categoryLabel;
+  return categoryOf(ev.category).label;
+}
+
 export type ScheduleEvent = {
   id: string;
   studentId: string;
   category: ScheduleCategory;
+  /** 분류가 기타일 때 멘토가 직접 적은 분류 이름 (예: 병원, 대회) */
+  categoryLabel?: string | null;
   title: string;
   /** 시작일 yyyy-mm-dd */
   date: string;

@@ -62,6 +62,7 @@ export async function POST(req: Request) {
       id: typeof e.id === "string" && e.id ? e.id : crypto.randomUUID(),
       studentId,
       category,
+      categoryLabel: category === "etc" ? clean(e.categoryLabel, 20) : null,
       title,
       date,
       endDate,

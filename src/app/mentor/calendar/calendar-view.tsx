@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import {
   SCHEDULE_CATEGORIES,
   categoryOf,
+  categoryName,
   type CalendarStudent,
   type ScheduleCategory,
   type ScheduleEvent,
@@ -410,7 +411,7 @@ export function CalendarView({
                           {ev.title}
                         </div>
                         <div className="text-[11px] text-ink/45">
-                          {label(date)} · {categoryOf(ev.category).label}
+                          {label(date)} · {categoryName(ev)}
                           {ev.time ? ` · ${ev.time}` : ""}
                         </div>
                       </button>
@@ -468,7 +469,7 @@ function EventRow({
           {ev.title}
         </div>
         <div className="text-[11px] text-ink/55 mt-0.5">
-          {c.label}
+          {categoryName(ev)}
           {ev.time ? ` · ${ev.time}` : ""}
           {ev.endDate ? ` · ${label(ev.date)}~${label(ev.endDate)}` : ""}
           {ev.repeatWeekly ? ` · 매주 ${WEEK[dow(ev.date)]}요일` : ""}
@@ -556,6 +557,19 @@ function EventForm({
           </div>
         </div>
 
+        {draft.category === "etc" && (
+          <label className="block">
+            <div className="text-xs font-bold text-ink/55 mb-1.5">분류 이름 (직접 입력)</div>
+            <input
+              className={input}
+              value={draft.categoryLabel ?? ""}
+              onChange={(e) => set({ categoryLabel: e.target.value })}
+              placeholder="예: 병원, 대회, 가족 행사"
+              maxLength={20}
+            />
+          </label>
+        )}
+
         <label className="block">
           <div className="text-xs font-bold text-ink/55 mb-1.5">일정 이름</div>
           <input
@@ -571,7 +585,9 @@ function EventForm({
                     ? "예: 수학 학원 숙제 p.40~52"
                     : draft.category === "academy"
                       ? "예: 수학 학원"
-                      : "예: 2주차 컨설팅"
+                      : draft.category === "etc"
+                        ? "예: 치과 진료"
+                        : "예: 2주차 컨설팅"
             }
             autoFocus
           />
