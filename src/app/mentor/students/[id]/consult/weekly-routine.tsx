@@ -72,145 +72,167 @@ function split(items: RoutineItem[]) {
 const hhmm = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
 
 /** 학생 주간 일정표: 왼쪽 시간 눈금 + 월~일 7칸, 일정은 시간 길이만큼 막대로 */
-export function WeeklyRoutineCard({ routine }: { routine: WeeklyRoutine }) {
+export function WeeklyRoutineCard({ routine, alwaysOpen = false }: { routine: WeeklyRoutine; alwaysOpen?: boolean }) {
   const days = routine.days.map(split);
   const hours = Array.from({ length: END_H - START_H + 1 }, (_, i) => START_H + i);
   const hasUntimed = days.some((d) => d.untimed.length > 0);
 
+  const titleBlock = (
+    <div className="flex items-baseline gap-2">
+      <h2 className="text-base font-bold text-ink">주간 일정</h2>
+      <span className="text-xs text-ink/50">
+        {routine.asOf} 기준{routine.period ? ` · ${routine.period}` : ""}
+      </span>
+    </div>
+  );
+  const legend = (
+    <span className="inline-flex flex-wrap items-center gap-3 text-[11px] text-ink/55">
+      {LEGEND.map((l) => (
+        <span key={l.kind} className="inline-flex items-center gap-1">
+          <span className={`h-2 w-2 rounded-full ${KIND[l.kind].bar}`} />
+          {l.label}
+        </span>
+      ))}
+    </span>
+  );
+  const body = (
+        <div className="p-5 overflow-x-auto">
+          <div className="min-w-[680px]">
+            {/* 요일 머리 */}
+            <div className="grid grid-cols-[44px_repeat(7,1fr)] gap-x-1.5 pb-2">
+              <div />
+              {DAYS.map((d, i) => (
+                <div
+                  key={d}
+                  className={`text-center text-xs font-bold ${
+                    i === 6 ? "text-rose" : i === 5 ? "text-indigo" : "text-ink/70"
+                  }`}
+                >
+                  {d}
+                </div>
+              ))}
+            </div>
+
+            {/* 시간표 */}
+            <div className="grid grid-cols-[44px_repeat(7,1fr)] gap-x-1.5">
+              {/* 시간 눈금 */}
+              <div className="relative" style={{ height: GRID_H }}>
+                {hours.map((h) => (
+                  <div
+                    key={h}
+                    className="absolute right-1.5 -translate-y-1/2 text-[11px] tabular-nums text-ink/45"
+                    style={{ top: (h - START_H) * HOUR_PX }}
+                  >
+                    {h}:00
+                  </div>
+                ))}
+              </div>
+
+              {days.map((d, i) => (
+                <div key={i} className="relative rounded-lg bg-ink/[0.015]" style={{ height: GRID_H }}>
+                  {/* 시간 줄 */}
+                  {hours.map((h) => (
+                    <div
+                      key={h}
+                      className={`absolute inset-x-0 border-t ${h % 2 === 0 ? "border-ink/[0.08]" : "border-ink/[0.04]"}`}
+                      style={{ top: (h - START_H) * HOUR_PX }}
+                    />
+                  ))}
+
+                  {d.timed.map((t, j) => {
+                    const top = ((t.s - START_H * 60) / 60) * HOUR_PX;
+                    const height = Math.max(((Math.min(t.e, END_H * 60) - t.s) / 60) * HOUR_PX, 16);
+                    // 겹치면 먼저 시작한(긴) 일정은 넓게 두고, 겹친 일정은 오른쪽 위에 얹는다
+                    const leftPct = t.lane * 42;
+                    const tall = height >= 38;
+                    const timeText = t.point ? hhmm(t.s) : `${hhmm(t.s)}~${hhmm(t.e)}`;
+                    return (
+                      <div
+                        key={j}
+                        title={`${timeText} ${t.label}`}
+                        className={`absolute overflow-hidden rounded-md border px-1.5 ${KIND[t.kind].block} ${t.lane > 0 ? "shadow-sm" : ""} ${
+                          t.point ? "border-dashed" : ""
+                        } ${tall ? "py-1" : "flex items-center"}`}
+                        style={{
+                          top: top + 1,
+                          height: height - 2,
+                          left: `calc(${leftPct}% + 2px)`,
+                          width: `calc(${100 - leftPct}% - 4px)`,
+                          zIndex: 1 + t.lane,
+                        }}
+                      >
+                        {tall ? (
+                          <>
+                            <div className="text-[11px] font-bold tabular-nums leading-tight whitespace-nowrap">{timeText}</div>
+                            <div className="text-[11px] leading-snug mt-0.5 truncate">{t.label}</div>
+                          </>
+                        ) : (
+                          <div className="truncate text-[10.5px] leading-none">
+                            <span className="font-bold tabular-nums">{hhmm(t.s)}</span> {t.label}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  {i === 5 && d.timed.length === 0 && d.untimed.length === 0 && (
+                    <div className="absolute inset-x-0 top-3 text-center text-[11px] text-ink/40">집</div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* 시간이 정해지지 않은 일정 (점심 전화, 귀가 등) */}
+            {hasUntimed && (
+              <div className="grid grid-cols-[44px_repeat(7,1fr)] gap-x-1.5 mt-2 pt-2 border-t border-ink/[0.07]">
+                <div className="text-right pr-1.5 text-[10px] leading-tight text-ink/45 pt-1">
+                  시간
+                  <br />
+                  미정
+                </div>
+                {days.map((d, i) => (
+                  <div key={i} className="space-y-1">
+                    {d.untimed.map((u, j) => (
+                      <div key={j} className={`rounded-md border px-1.5 py-1 text-[11px] leading-snug ${KIND[u.kind].block}`}>
+                        {u.time && <span className="font-bold">{u.time} </span>}
+                        {u.label}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+  );
+
+  // 학생 화면: 항상 펼친 채로
+  if (alwaysOpen) {
+    return (
+      <section className="rounded-2xl bg-white border border-ink/5 shadow-sm no-print">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/5 px-5 py-3.5">
+          {titleBlock}
+          {legend}
+        </div>
+        {body}
+      </section>
+    );
+  }
+
   return (
-    // 기본은 접힘, 제목 줄을 누르면 펼쳐진다
+    // 컨설팅 화면: 기본은 접힘, 제목 줄을 누르면 펼쳐진다
     <details className="group rounded-2xl bg-white border border-ink/5 shadow-sm no-print">
       <summary className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden select-none group-open:border-b group-open:border-ink/5">
-        <div className="flex items-baseline gap-2">
-          <h2 className="text-base font-bold text-ink">주간 일정</h2>
-          <span className="text-xs text-ink/50">
-            {routine.asOf} 기준{routine.period ? ` · ${routine.period}` : ""}
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-3 text-[11px] text-ink/55">
-          <span className="hidden group-open:inline-flex flex-wrap items-center gap-3">
-            {LEGEND.map((l) => (
-              <span key={l.kind} className="inline-flex items-center gap-1">
-                <span className={`h-2 w-2 rounded-full ${KIND[l.kind].bar}`} />
-                {l.label}
-              </span>
-            ))}
-          </span>
+        {titleBlock}
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="hidden group-open:inline-flex">{legend}</span>
           <span className="rounded-lg border border-ink/10 px-2.5 py-1 text-xs font-semibold text-indigo hover:bg-indigo/5">
             <span className="group-open:hidden">펼치기 ▼</span>
             <span className="hidden group-open:inline">접기 ▲</span>
           </span>
         </div>
       </summary>
-
-      <div className="p-5 overflow-x-auto">
-        <div className="min-w-[680px]">
-          {/* 요일 머리 */}
-          <div className="grid grid-cols-[44px_repeat(7,1fr)] gap-x-1.5 pb-2">
-            <div />
-            {DAYS.map((d, i) => (
-              <div
-                key={d}
-                className={`text-center text-xs font-bold ${
-                  i === 6 ? "text-rose" : i === 5 ? "text-indigo" : "text-ink/70"
-                }`}
-              >
-                {d}
-              </div>
-            ))}
-          </div>
-
-          {/* 시간표 */}
-          <div className="grid grid-cols-[44px_repeat(7,1fr)] gap-x-1.5">
-            {/* 시간 눈금 */}
-            <div className="relative" style={{ height: GRID_H }}>
-              {hours.map((h) => (
-                <div
-                  key={h}
-                  className="absolute right-1.5 -translate-y-1/2 text-[11px] tabular-nums text-ink/45"
-                  style={{ top: (h - START_H) * HOUR_PX }}
-                >
-                  {h}:00
-                </div>
-              ))}
-            </div>
-
-            {days.map((d, i) => (
-              <div key={i} className="relative rounded-lg bg-ink/[0.015]" style={{ height: GRID_H }}>
-                {/* 시간 줄 */}
-                {hours.map((h) => (
-                  <div
-                    key={h}
-                    className={`absolute inset-x-0 border-t ${h % 2 === 0 ? "border-ink/[0.08]" : "border-ink/[0.04]"}`}
-                    style={{ top: (h - START_H) * HOUR_PX }}
-                  />
-                ))}
-
-                {d.timed.map((t, j) => {
-                  const top = ((t.s - START_H * 60) / 60) * HOUR_PX;
-                  const height = Math.max(((Math.min(t.e, END_H * 60) - t.s) / 60) * HOUR_PX, 16);
-                  // 겹치면 먼저 시작한(긴) 일정은 넓게 두고, 겹친 일정은 오른쪽 위에 얹는다
-                  const leftPct = t.lane * 42;
-                  const tall = height >= 38;
-                  const timeText = t.point ? hhmm(t.s) : `${hhmm(t.s)}~${hhmm(t.e)}`;
-                  return (
-                    <div
-                      key={j}
-                      title={`${timeText} ${t.label}`}
-                      className={`absolute overflow-hidden rounded-md border px-1.5 ${KIND[t.kind].block} ${t.lane > 0 ? "shadow-sm" : ""} ${
-                        t.point ? "border-dashed" : ""
-                      } ${tall ? "py-1" : "flex items-center"}`}
-                      style={{
-                        top: top + 1,
-                        height: height - 2,
-                        left: `calc(${leftPct}% + 2px)`,
-                        width: `calc(${100 - leftPct}% - 4px)`,
-                        zIndex: 1 + t.lane,
-                      }}
-                    >
-                      {tall ? (
-                        <>
-                          <div className="text-[11px] font-bold tabular-nums leading-tight whitespace-nowrap">{timeText}</div>
-                          <div className="text-[11px] leading-snug mt-0.5 truncate">{t.label}</div>
-                        </>
-                      ) : (
-                        <div className="truncate text-[10.5px] leading-none">
-                          <span className="font-bold tabular-nums">{hhmm(t.s)}</span> {t.label}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-
-                {i === 5 && d.timed.length === 0 && d.untimed.length === 0 && (
-                  <div className="absolute inset-x-0 top-3 text-center text-[11px] text-ink/40">집</div>
-                )}
-              </div>
-            ))}
-          </div>
-
-          {/* 시간이 정해지지 않은 일정 (점심 전화, 귀가 등) */}
-          {hasUntimed && (
-            <div className="grid grid-cols-[44px_repeat(7,1fr)] gap-x-1.5 mt-2 pt-2 border-t border-ink/[0.07]">
-              <div className="text-right pr-1.5 text-[10px] leading-tight text-ink/45 pt-1">
-                시간
-                <br />
-                미정
-              </div>
-              {days.map((d, i) => (
-                <div key={i} className="space-y-1">
-                  {d.untimed.map((u, j) => (
-                    <div key={j} className={`rounded-md border px-1.5 py-1 text-[11px] leading-snug ${KIND[u.kind].block}`}>
-                      {u.time && <span className="font-bold">{u.time} </span>}
-                      {u.label}
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+      {body}
     </details>
   );
 }

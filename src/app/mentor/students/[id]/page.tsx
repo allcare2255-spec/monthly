@@ -10,6 +10,8 @@ import { ReviewStatusBadge } from "@/app/mentor/review/status-badge";
 import { ensureToken, listSubmissionsByStudent, listTrashedSubmissions } from "@/lib/consulting/store";
 import { weekStateForStudent } from "@/lib/consulting/week";
 import { ConsultingSection } from "./consulting-section";
+import { WeeklyRoutineCard } from "./consult/weekly-routine";
+import { getWeeklyRoutine } from "@/lib/consulting/routines";
 
 export const dynamic = "force-dynamic";
 
@@ -101,6 +103,8 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
   const trashedSubmissions = consulting.trashed;
   const consultingReady = consulting.ready;
 
+  const routine = getWeeklyRoutine(id);
+
   const weekState = weekStateForStudent(start, anchors);
   const consultingCurrent =
     weekState.kind === "form"
@@ -133,6 +137,9 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
           {isAdmin && <Info label="학부모 연락처" value={student.parent_phone} />}
         </div>
       </section>
+
+      {/* 학생 주간 일정표 (등록된 학생만, 항상 펼침) */}
+      {routine && <WeeklyRoutineCard routine={routine} alwaysOpen />}
 
       {/* 복습, 이 학생용 출제/기록 */}
       <section className="space-y-3">
