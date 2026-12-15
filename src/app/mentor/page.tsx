@@ -66,7 +66,7 @@ export default async function MentorHomePage({
           My Students
         </div>
         <h1 className="text-4xl font-extrabold text-gradient mt-2">
-          {viewingMentorName ? `${viewingMentorName} 멘토의 담당 학생` : "내 담당 학생"}
+          {viewingMentorName ? `${viewingMentorName} 멘토의 담당 학생` : "학생 목록"}
         </h1>
         <p className="text-ink/55 mt-2 text-sm">
           학생을 선택하면 주간/월간 레포트 작성 화면으로 이동합니다

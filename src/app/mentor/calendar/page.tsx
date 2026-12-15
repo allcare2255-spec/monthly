@@ -48,7 +48,7 @@ export default async function MentorCalendarPage({
     <div className="space-y-6">
       <div>
         <Link href={backHref} className="text-sm text-ink/55 hover:text-indigo">
-          ← 담당 학생
+          ← 학생 목록
         </Link>
         <div className="text-[11px] uppercase tracking-[0.25em] text-indigo font-semibold mt-2">
           Schedule
