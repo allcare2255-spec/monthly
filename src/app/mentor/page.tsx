@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageTitle } from "@/components/PageTitle";
 import { getSession } from "@/lib/session";
 import { getServiceClient } from "@/lib/supabase";
 import { fetchMentorExperience } from "@/lib/erpExperience";
@@ -62,15 +63,13 @@ export default async function MentorHomePage({
             ← 멘토 관리
           </Link>
         )}
-        <div className="text-[11px] uppercase tracking-[0.25em] text-indigo font-semibold mt-2">
-          My Students
+        <div className={viewingMentorId ? "mt-2" : ""}>
+          <PageTitle
+            eyebrow="My Students"
+            title={viewingMentorName ? `${viewingMentorName} 멘토 · 학생 목록` : "학생 목록"}
+            description="학생을 선택하면 주간/월간 레포트 작성 화면으로 이동합니다"
+          />
         </div>
-        <h1 className="text-4xl font-extrabold text-gradient mt-2">
-          {viewingMentorName ? `${viewingMentorName} 멘토의 담당 학생` : "학생 목록"}
-        </h1>
-        <p className="text-ink/55 mt-2 text-sm">
-          학생을 선택하면 주간/월간 레포트 작성 화면으로 이동합니다
-        </p>
         {experience && (
           <div className="mt-4 inline-flex items-center gap-2.5 rounded-full border border-indigo/15 bg-gradient-to-r from-indigo/10 to-fuchsia/10 pl-3.5 pr-4 py-1.5">
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo/70">

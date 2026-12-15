@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageTitle } from "@/components/PageTitle";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { getServiceClient } from "@/lib/supabase";
@@ -47,18 +48,19 @@ export default async function MentorCalendarPage({
   return (
     <div className="space-y-6">
       <div>
-        <Link href={backHref} className="text-sm text-ink/55 hover:text-indigo">
-          ← 학생 목록
-        </Link>
-        <div className="text-[11px] uppercase tracking-[0.25em] text-indigo font-semibold mt-2">
-          Schedule
+        {/* 관리자가 멘토 달력을 볼 때만 돌아가기 링크 */}
+        {viewingMentorId && (
+          <Link href={backHref} className="text-sm text-ink/55 hover:text-indigo">
+            ← 학생 목록
+          </Link>
+        )}
+        <div className={viewingMentorId ? "mt-2" : ""}>
+          <PageTitle
+            eyebrow="Calendar"
+            title={viewingMentorId ? `${mentor?.name ?? ""} 멘토 · 달력` : "달력"}
+            description="시험·수행평가·과제·학원·컨설팅 일정을 학생별로 한곳에 모아 봅니다. 날짜를 누르면 그날 일정을 보고 추가할 수 있어요."
+          />
         </div>
-        <h1 className="text-3xl md:text-4xl font-extrabold text-gradient mt-2">
-          {viewingMentorId ? `${mentor?.name ?? ""} 멘토 · 학생 일정 달력` : "학생 일정 달력"}
-        </h1>
-        <p className="text-ink/55 mt-2 text-sm">
-          시험·수행평가·과제·학원·컨설팅 일정을 학생별로 한곳에 모아 봅니다. 날짜를 누르면 그날 일정을 보고 추가할 수 있어요.
-        </p>
       </div>
       <CalendarView students={list} initialEvents={events} />
     </div>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageTitle } from "@/components/PageTitle";
 import { getSession } from "@/lib/session";
 import { listReviewSetsByMentor } from "@/lib/review/store";
 import { ReviewList, type ReviewRow } from "./review-list";
@@ -22,15 +23,18 @@ export default async function ReviewListPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-3xl font-extrabold text-gradient">복습 출제·관리</h1>
+      <PageTitle
+        eyebrow="Review Tests"
+        title="복습 테스트"
+        action={
         <Link
           href="/mentor/review/new"
           className="btn-gradient rounded-xl px-5 py-2.5 font-semibold whitespace-nowrap"
         >
           + 새 복습 출제
         </Link>
-      </div>
+        }
+      />
 
       {!session.mentorId ? (
         <div className="rounded-2xl bg-gradient-to-br from-sunset/10 to-rose/10 border border-sunset/30 p-6 text-sm text-ink/80">
