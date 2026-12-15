@@ -23,7 +23,7 @@ export default async function ReviewListPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-bold text-ink tracking-tight">복습 출제·관리</h1>
+        <h1 className="text-3xl font-extrabold text-gradient">복습 출제·관리</h1>
         <Link
           href="/mentor/review/new"
           className="rounded-lg bg-indigo px-4 py-2 text-sm font-semibold text-white whitespace-nowrap hover:bg-violet transition"
