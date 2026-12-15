@@ -85,29 +85,26 @@ export function ReviewList({ rows }: { rows: ReviewRow[] }) {
 
   const resetLimit = () => setLimit(PAGE);
   const selectCls =
-    "h-10 rounded-xl border border-ink/10 bg-white px-3 text-sm text-ink focus:outline-none focus:border-indigo focus:ring-2 focus:ring-indigo/15";
+    "h-10 appearance-none rounded-lg border border-ink/15 bg-white pl-3 pr-9 text-sm text-ink/80 cursor-pointer hover:border-ink/30 focus:outline-none focus:border-indigo";
 
   return (
     <div className="space-y-4">
       {/* 검색 + 필터 */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[220px]">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ink/40 text-sm">⌕</span>
+          <svg className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink/40" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            <circle cx="9" cy="9" r="6" />
+            <path d="m14 14 4 4" strokeLinecap="round" />
+          </svg>
           <input
             value={q}
             onChange={(e) => { setQ(e.target.value); resetLimit(); }}
             placeholder="제목, 학생, 과목으로 찾기"
-            className="h-10 w-full rounded-xl border border-ink/10 bg-white pl-8 pr-3 text-sm text-ink placeholder:text-ink/40 focus:outline-none focus:border-indigo focus:ring-2 focus:ring-indigo/15"
+            className="h-10 w-full rounded-lg border border-ink/15 bg-white pl-9 pr-3 text-sm text-ink placeholder:text-ink/40 hover:border-ink/30 focus:outline-none focus:border-indigo"
           />
         </div>
-        <select value={student} onChange={(e) => { setStudent(e.target.value); resetLimit(); }} className={selectCls}>
-          <option value="">학생 전체</option>
-          {students.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
-        <select value={subject} onChange={(e) => { setSubject(e.target.value); resetLimit(); }} className={selectCls}>
-          <option value="">과목 전체</option>
-          {subjects.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
+        <Select value={student} onChange={(v) => { setStudent(v); resetLimit(); }} className={selectCls} all="학생 전체" options={students} />
+        <Select value={subject} onChange={(v) => { setSubject(v); resetLimit(); }} className={selectCls} all="과목 전체" options={subjects} />
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
@@ -119,19 +116,19 @@ export function ReviewList({ rows }: { rows: ReviewRow[] }) {
               key={s || "all"}
               type="button"
               onClick={() => { setStatus(s); resetLimit(); }}
-              className={`h-8 rounded-full px-3.5 text-[13px] font-semibold border transition ${
-                on ? "bg-indigo text-white border-indigo" : "bg-white text-ink/70 border-ink/10 hover:border-indigo/40 hover:text-indigo"
+              className={`h-8 rounded-md px-3 text-[13px] border transition ${
+                on ? "border-indigo bg-indigo/[0.06] text-indigo font-semibold" : "border-ink/15 bg-white text-ink/65 hover:border-ink/30"
               }`}
             >
-              {s || "전체"} <span className={on ? "text-white/80" : "text-ink/45"}>{n}</span>
+              {s || "전체"} <span className={on ? "text-indigo/70" : "text-ink/40"}>{n}</span>
             </button>
           );
         })}
       </div>
 
       {/* 목록 */}
-      <div className="rounded-2xl bg-white border border-ink/10 overflow-hidden">
-        <div className="hidden md:grid grid-cols-[1fr_110px_120px_110px] gap-4 px-5 py-3 border-b border-ink/10 text-xs font-semibold text-ink/55">
+      <div className="rounded-lg bg-white border border-ink/10 overflow-hidden">
+        <div className="hidden md:grid grid-cols-[1fr_110px_120px_110px] gap-4 px-5 py-2.5 border-b border-ink/10 bg-indigo/[0.04] text-xs font-medium text-ink/55">
           <div>제목</div>
           <div>학생</div>
           <div>과목</div>
@@ -146,20 +143,20 @@ export function ReviewList({ rows }: { rows: ReviewRow[] }) {
 
         {groups.map((g) => (
           <div key={g.key}>
-            <div className="px-5 py-2 bg-ink/[0.03] border-b border-ink/10 text-[13px] font-bold text-ink/70">
-              {g.label} <span className="font-medium text-ink/45">{g.rows.length}개</span>
+            <div className="px-5 pt-4 pb-1.5 text-xs font-medium text-ink/50">
+              {g.label} <span className="text-ink/35">· {g.rows.length}개</span>
             </div>
             {g.rows.map((r) => (
               <Link
                 key={r.id}
                 href={`/mentor/review/${r.id}`}
-                className="block md:grid md:grid-cols-[1fr_110px_120px_110px] md:items-center gap-4 px-5 py-3.5 border-b border-ink/[0.07] last:border-b-0 hover:bg-indigo/[0.04] transition"
+                className="block md:grid md:grid-cols-[1fr_110px_120px_110px] md:items-center gap-4 px-5 py-3 border-b border-ink/[0.06] hover:bg-ink/[0.02] transition"
               >
-                <div className="text-[15px] font-semibold text-ink truncate" title={r.title}>{r.cleanTitle}</div>
+                <div className="text-[15px] font-medium text-ink truncate" title={r.title}>{r.cleanTitle}</div>
                 <div className="mt-1.5 md:mt-0 flex flex-wrap items-center gap-1.5 md:contents">
-                  <div className="text-sm font-semibold text-pink-600 truncate">{r.studentName ?? "-"}</div>
-                  <div className="text-sm text-ink/70 truncate">{r.subject ?? "-"}</div>
-                  <div className="text-xs"><ReviewStatusBadge status={r.status} /></div>
+                  <div className="text-sm text-ink/70 truncate">{r.studentName ?? "-"}</div>
+                  <div className="text-sm text-ink/55 truncate">{r.subject ?? "-"}</div>
+                  <div className="text-xs"><ReviewStatusBadge status={r.status} quiet /></div>
                 </div>
               </Link>
             ))}
@@ -171,11 +168,30 @@ export function ReviewList({ rows }: { rows: ReviewRow[] }) {
         <button
           type="button"
           onClick={() => setLimit((n) => n + PAGE)}
-          className="w-full rounded-xl border border-ink/10 bg-white py-2.5 text-sm font-semibold text-indigo hover:bg-indigo/5"
+          className="w-full rounded-lg border border-ink/15 bg-white py-2.5 text-sm text-ink/70 hover:border-ink/30"
         >
           더 보기 ({filtered.length - limit}개 남음)
         </button>
       )}
+    </div>
+  );
+}
+
+/** 브라우저 기본 화살표 대신 얇은 화살표를 붙인 선택 상자 */
+function Select({
+  value, onChange, className, all, options,
+}: {
+  value: string; onChange: (v: string) => void; className: string; all: string; options: string[];
+}) {
+  return (
+    <div className="relative">
+      <select value={value} onChange={(e) => onChange(e.target.value)} className={className}>
+        <option value="">{all}</option>
+        {options.map((o) => <option key={o} value={o}>{o}</option>)}
+      </select>
+      <svg className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink/40" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+        <path d="m6 8 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
     </div>
   );
 }
