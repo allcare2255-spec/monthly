@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/session";
-import { getReviewSetById, listAttemptsBySet } from "@/lib/review/store";
+import { getReviewSetById, getStudentNameForSet, listAttemptsBySet } from "@/lib/review/store";
 import { vocabPagePath } from "@/lib/review/vocab";
 import { listVoices } from "@/lib/review/voice";
 import { ReviewDetail } from "./review-detail";
@@ -9,10 +9,13 @@ export const dynamic = "force-dynamic";
 
 export default async function ReviewSetDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ from?: string }>;
 }) {
   const { id } = await params;
+  const { from } = await searchParams;
   const session = await getSession();
   if (!session) return null;
 
@@ -25,5 +28,12 @@ export default async function ReviewSetDetailPage({
   const vocab = vocabPagePath(set) !== null;
   const voices = vocab ? await listVoices(set.id, set.questions.length) : [];
 
-  return <ReviewDetail set={set} attempts={attempts} vocab={vocab} voices={voices} />;
+  // 학생 화면에서 들어왔으면 뒤로가기도 그 학생 화면으로
+  let back = { href: "/mentor/review", label: "복습 목록" };
+  if (from === "student" && set.studentId) {
+    const name = await getStudentNameForSet(set);
+    back = { href: `/mentor/students/${set.studentId}`, label: name ? `${name} 학생` : "학생 화면" };
+  }
+
+  return <ReviewDetail set={set} attempts={attempts} vocab={vocab} voices={voices} back={back} />;
 }

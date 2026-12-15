@@ -24,11 +24,13 @@ export function ReviewDetail({
   attempts,
   vocab = false,
   voices = [],
+  back = { href: "/mentor/review", label: "복습 목록" },
 }: {
   set: ReviewSet;
   attempts: ReviewAttempt[];
   vocab?: boolean;
   voices?: VoiceClip[];
+  back?: { href: string; label: string };
 }) {
   const [copied, setCopied] = useState(false);
   const [openAttempt, setOpenAttempt] = useState<string | null>(null);
@@ -69,7 +71,7 @@ export function ReviewDetail({
   return (
     <div className="space-y-7">
       <div>
-        <Link href="/mentor/review" className="text-sm text-ink/55 hover:text-indigo">← 복습 목록</Link>
+        <Link href={back.href} className="text-sm text-ink/55 hover:text-indigo">← {back.label}</Link>
         <h1 className="text-3xl font-extrabold text-gradient mt-2">{set.title}</h1>
         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
           <span className="font-mono font-bold bg-indigo/10 text-indigo rounded-full px-2.5 py-1">{set.code}</span>

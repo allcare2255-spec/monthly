@@ -243,7 +243,7 @@ function ReviewGrid({
       {items.map((r) => (
         <Link
           key={r.id}
-          href={`/mentor/review/${r.id}`}
+          href={`/mentor/review/${r.id}?from=student`}
           className="rounded-2xl bg-white border border-ink/5 p-4 hover:shadow-lg hover:shadow-indigo/10 transition"
         >
           <div className="font-bold text-ink line-clamp-1">{r.title}</div>
