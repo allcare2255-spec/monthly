@@ -12,6 +12,7 @@ import { weekStateForStudent } from "@/lib/consulting/week";
 import { ConsultingSection } from "./consulting-section";
 import { loadWeeklyRoutine } from "@/lib/consulting/routines-store";
 import { RoutinePanel } from "./routine-panel";
+import { MoreToggle } from "./more-toggle";
 import { calendarEnabledFor, loadStudentEvents } from "@/lib/schedule/store";
 import type { ScheduleEvent } from "@/lib/schedule/types";
 import { MiniCalendar } from "./mini-calendar";
@@ -173,15 +174,9 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
           <>
             <ReviewGrid items={reviewSets.slice(0, REVIEW_VISIBLE)} />
             {reviewSets.length > REVIEW_VISIBLE && (
-              <details className="group">
-                <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden text-center text-sm font-semibold text-indigo rounded-xl border border-ink/10 bg-white py-2.5 hover:bg-indigo/5 select-none">
-                  <span className="group-open:hidden">이전 복습 {reviewSets.length - REVIEW_VISIBLE}개 더 보기 ▼</span>
-                  <span className="hidden group-open:inline">접기 ▲</span>
-                </summary>
-                <div className="mt-3">
-                  <ReviewGrid items={reviewSets.slice(REVIEW_VISIBLE)} />
-                </div>
-              </details>
+              <MoreToggle label={`이전 복습 ${reviewSets.length - REVIEW_VISIBLE}개 더 보기`}>
+                <ReviewGrid items={reviewSets.slice(REVIEW_VISIBLE)} />
+              </MoreToggle>
             )}
           </>
         )}
