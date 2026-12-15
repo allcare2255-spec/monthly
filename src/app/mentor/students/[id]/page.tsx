@@ -111,7 +111,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
     <div className="space-y-8">
       <div>
         <Link href={isAdmin ? "/admin/students" : "/mentor"} className="text-sm text-ink/55 hover:text-indigo">
-          ← {isAdmin ? "학생 관리" : "내 학생 목록"}
+          ← {isAdmin ? "학생 관리" : "학생 목록"}
         </Link>
         {/* [수정 2] 이름 옆 학년 표시, 이름 아래 학교명 제거 */}
         <h1 className="text-4xl font-extrabold text-gradient mt-2">
