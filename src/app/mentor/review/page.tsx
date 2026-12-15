@@ -23,12 +23,7 @@ export default async function ReviewListPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-3xl font-extrabold text-gradient">복습 출제·관리</h1>
-          <p className="text-ink/65 mt-1.5 text-sm">
-            자료(사진/PDF)를 올리면 AI가 복습 테스트를 만들어 줍니다. 링크를 학생에게 전달하세요.
-          </p>
-        </div>
+        <h1 className="text-3xl font-extrabold text-gradient">복습 출제·관리</h1>
         <Link
           href="/mentor/review/new"
           className="btn-gradient rounded-xl px-5 py-2.5 font-semibold whitespace-nowrap"
