@@ -23,10 +23,6 @@ const LEGEND: { kind: RoutineKind; label: string }[] = [
 
 /** 학생 주간 일정표: 위쪽 매일 공통 띠 + 월~일 7칸 */
 export function WeeklyRoutineCard({ routine }: { routine: WeeklyRoutine }) {
-  // 오늘 요일 (KST) 강조, 0=월
-  const kst = new Date(Date.now() + 9 * 3600 * 1000);
-  const today = (kst.getUTCDay() + 6) % 7;
-
   return (
     <section className="rounded-2xl bg-white border border-ink/5 shadow-sm no-print">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/5 px-5 py-3.5">
@@ -61,14 +57,11 @@ export function WeeklyRoutineCard({ routine }: { routine: WeeklyRoutine }) {
         {/* 월~일 */}
         <div className="grid grid-cols-1 sm:grid-cols-7 gap-2">
           {routine.days.map((items, i) => {
-            const isToday = i === today;
             const weekend = i >= 5;
             return (
               <div
                 key={i}
-                className={`rounded-xl border p-2 min-h-[120px] ${
-                  isToday ? "border-indigo/50 bg-indigo/[0.03]" : "border-ink/[0.07]"
-                }`}
+                className="rounded-xl border border-ink/[0.07] p-2 min-h-[120px]"
               >
                 <div className="flex items-center justify-between px-1 pb-1.5">
                   <span
@@ -78,9 +71,6 @@ export function WeeklyRoutineCard({ routine }: { routine: WeeklyRoutine }) {
                   >
                     {DAYS[i]}
                   </span>
-                  {isToday && (
-                    <span className="rounded-full bg-indigo px-1.5 py-px text-[10px] font-bold text-white">오늘</span>
-                  )}
                 </div>
                 <div className="space-y-1">
                   {items.length === 0 && (
