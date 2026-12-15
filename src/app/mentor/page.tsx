@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getSession } from "@/lib/session";
 import { getServiceClient } from "@/lib/supabase";
 import { fetchMentorExperience } from "@/lib/erpExperience";
-import { calendarEnabledFor, CALENDAR_PILOT_MENTOR_IDS } from "@/lib/schedule/store";
+import { CALENDAR_PILOT_MENTOR_IDS } from "@/lib/schedule/store";
 
 export const dynamic = "force-dynamic";
 
@@ -72,13 +72,14 @@ export default async function MentorHomePage({
         <p className="text-ink/55 mt-2 text-sm">
           학생을 선택하면 주간/월간 레포트 작성 화면으로 이동합니다
         </p>
-        {(viewingMentorId ? CALENDAR_PILOT_MENTOR_IDS.has(viewingMentorId) : calendarEnabledFor(session.mentorId, false)) && (
+        {/* 멘토 본인은 위 메뉴의 '달력'으로 들어가고, 관리자가 멘토 화면을 볼 때만 이 버튼을 띄운다 */}
+        {viewingMentorId && CALENDAR_PILOT_MENTOR_IDS.has(viewingMentorId) && (
           <div className="mt-4">
             <Link
-              href={viewingMentorId ? `/mentor/calendar?mentorId=${viewingMentorId}` : "/mentor/calendar"}
+              href={`/mentor/calendar?mentorId=${viewingMentorId}`}
               className="inline-flex items-center gap-2 rounded-xl bg-indigo text-white px-4 py-2 text-sm font-bold shadow-sm hover:opacity-90"
             >
-              📅 학생 일정 달력 보기
+              📅 달력 보기
             </Link>
           </div>
         )}
