@@ -20,7 +20,7 @@ const LEGEND: { kind: RoutineKind; label: string }[] = [
   { kind: "move", label: "이동" },
 ];
 
-/** 학생 주간 일정표: 위쪽 매일 공통 띠 + 월~일 7칸 */
+/** 학생 주간 일정표: 월~일 7칸 */
 export function WeeklyRoutineCard({ routine }: { routine: WeeklyRoutine }) {
   return (
     <section className="rounded-2xl bg-white border border-ink/5 shadow-sm no-print">
@@ -41,18 +41,7 @@ export function WeeklyRoutineCard({ routine }: { routine: WeeklyRoutine }) {
         </div>
       </div>
 
-      <div className="p-5 space-y-4">
-        {/* 매일 공통 */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-          {routine.daily.map((d) => (
-            <div key={d.label} className="rounded-xl bg-gradient-to-br from-indigo/[0.06] to-fuchsia/[0.04] border border-indigo/10 px-3.5 py-2.5">
-              <div className="text-[11px] font-semibold text-indigo">{d.label}</div>
-              <div className="text-sm font-bold text-ink mt-0.5">{d.value}</div>
-              {d.sub && <div className="text-[11px] text-ink/55 mt-0.5 leading-snug">{d.sub}</div>}
-            </div>
-          ))}
-        </div>
-
+      <div className="p-5">
         {/* 월~일 */}
         <div className="grid grid-cols-1 sm:grid-cols-7 gap-2">
           {routine.days.map((items, i) => {

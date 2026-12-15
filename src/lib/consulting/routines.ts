@@ -15,8 +15,6 @@ export type RoutineItem = {
 export type WeeklyRoutine = {
   asOf: string; // "12/15"
   period?: string; // "기말 끝 ~ 방학 전"
-  /** 매일 공통 (위쪽 띠) */
-  daily: { label: string; value: string; sub?: string }[];
   /** 월~일 (0=월) */
   days: RoutineItem[][];
 };
@@ -31,12 +29,6 @@ const ROUTINES: Record<string, WeeklyRoutine> = {
   "231a922c-37c9-4074-acb7-d7dde8c30eaf": {
     asOf: "12/15",
     period: "기말 끝 ~ 방학 전",
-    daily: [
-      { label: "기상", value: "7:00", sub: "인증 7:30까지 · 주말 8:00까지" },
-      { label: "공부", value: "하루 3시간", sub: "자습 수학·영어 + 저녁 요일 과목" },
-      { label: "제출", value: "23:20까지", sub: "플래너 · 사진" },
-      { label: "생활", value: "평일 기숙사", sub: "금 귀가 → 일 저녁 복귀" },
-    ],
     days: [
       // 월
       [...WEEKDAY_BASE],
