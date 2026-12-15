@@ -67,7 +67,6 @@ export default async function MentorHomePage({
           <PageTitle
             eyebrow="My Students"
             title={viewingMentorName ? `${viewingMentorName} 멘토 · 학생 목록` : "학생 목록"}
-            description="학생을 선택하면 주간/월간 레포트 작성 화면으로 이동합니다"
           />
         </div>
         {experience && (
