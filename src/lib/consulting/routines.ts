@@ -23,7 +23,6 @@ export type WeeklyRoutine = {
 
 const WEEKDAY_BASE: RoutineItem[] = [
   { time: "08:00~17:30", label: "학교", kind: "school" },
-  { time: "17:00~18:00", label: "질문 시간", kind: "talk" },
   { time: "17:30~18:00", label: "석식", kind: "school" },
 ];
 
@@ -51,9 +50,9 @@ const ROUTINES: Record<string, WeeklyRoutine> = {
       ],
       // 목
       [
-        ...WEEKDAY_BASE.slice(0, 2),
+        WEEKDAY_BASE[0],
         { time: "17:30~19:00", label: "영어 학원 (영앤탑)", kind: "academy" },
-        ...WEEKDAY_BASE.slice(2),
+        ...WEEKDAY_BASE.slice(1),
       ],
       // 금 (시간 순)
       [
