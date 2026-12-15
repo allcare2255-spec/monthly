@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { RoutineItem, RoutineKind, WeeklyRoutine } from "@/lib/consulting/routines";
 
 const DAYS = ["월", "화", "수", "목", "금", "토", "일"];
@@ -76,11 +77,14 @@ export function WeeklyRoutineCard({
   routine,
   alwaysOpen = false,
   compact = false,
+  action,
 }: {
   routine: WeeklyRoutine;
   alwaysOpen?: boolean;
   /** 좁은 칸(학생 화면 오른쪽)용: 최소 폭 없이, 시간 눈금을 짧게 */
   compact?: boolean;
+  /** 제목 줄 오른쪽 버튼 (학생 화면의 '수정') */
+  action?: ReactNode;
 }) {
   const cols = compact ? "grid-cols-[30px_repeat(7,minmax(0,1fr))] gap-x-1" : "grid-cols-[44px_repeat(7,1fr)] gap-x-1.5";
   const days = routine.days.map(split);
@@ -231,7 +235,10 @@ export function WeeklyRoutineCard({
       <section className="rounded-2xl bg-white border border-ink/5 shadow-sm no-print">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/5 px-5 py-3.5">
           {titleBlock}
-          {legend}
+          <div className="flex flex-wrap items-center gap-3">
+            {legend}
+            {action}
+          </div>
         </div>
         {body}
       </section>

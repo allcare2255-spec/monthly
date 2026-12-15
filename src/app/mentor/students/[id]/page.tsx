@@ -10,8 +10,8 @@ import { ReviewStatusBadge } from "@/app/mentor/review/status-badge";
 import { ensureToken, listSubmissionsByStudent, listTrashedSubmissions } from "@/lib/consulting/store";
 import { weekStateForStudent } from "@/lib/consulting/week";
 import { ConsultingSection } from "./consulting-section";
-import { WeeklyRoutineCard } from "./consult/weekly-routine";
-import { getWeeklyRoutine } from "@/lib/consulting/routines";
+import { loadWeeklyRoutine } from "@/lib/consulting/routines-store";
+import { RoutinePanel } from "./routine-panel";
 import { calendarEnabledFor, loadStudentEvents } from "@/lib/schedule/store";
 import type { ScheduleEvent } from "@/lib/schedule/types";
 import { MiniCalendar } from "./mini-calendar";
@@ -43,6 +43,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
     reviewSets,
     consulting,
     calendarEvents,
+    routine,
   ] = await Promise.all([
     // 사이클 목록, weekly/monthly reports에 존재하는 모든 cycle_number
     supabase.from("coaching_weekly_reports").select("cycle_number, week_number").eq("student_id", id),
@@ -77,6 +78,8 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
     calendarEnabledFor(session.mentorId, session.role === "admin")
       ? loadStudentEvents(id).catch(() => [] as ScheduleEvent[])
       : Promise.resolve(null),
+    // 주간 일정 (저장된 것, 없으면 처음 값)
+    loadWeeklyRoutine(id).catch(() => null),
   ]);
 
   const overrides: Record<number, { start_date: string | null; end_date: string | null; memo: string | null }> = {};
@@ -112,7 +115,6 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
   const trashedSubmissions = consulting.trashed;
   const consultingReady = consulting.ready;
 
-  const routine = getWeeklyRoutine(id);
   const hasSide = !!calendarEvents || !!routine;
 
   const weekState = weekStateForStudent(start, anchors);
@@ -248,8 +250,8 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
 
       {hasSide && (
         <aside className="space-y-6 min-w-0">
-          {calendarEvents && <MiniCalendar events={calendarEvents} />}
-          {routine && <WeeklyRoutineCard routine={routine} alwaysOpen compact />}
+          {calendarEvents && <MiniCalendar studentId={id} events={calendarEvents} />}
+          <RoutinePanel studentId={id} initial={routine} />
         </aside>
       )}
       </div>

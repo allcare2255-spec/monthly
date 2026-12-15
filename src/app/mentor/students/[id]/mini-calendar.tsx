@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { categoryName, categoryOf, type ScheduleEvent } from "@/lib/schedule/types";
+import { SCHEDULE_CATEGORIES, categoryName, categoryOf, type ScheduleEvent } from "@/lib/schedule/types";
 
 // ── 날짜 도우미 (yyyy-mm-dd, UTC 계산으로 시간대 영향 없게) ──
 const toDate = (s: string) => {
@@ -43,11 +43,91 @@ function occurrences(ev: ScheduleEvent, from: string, to: string): string[] {
   return out;
 }
 
-/** 학생 화면 오른쪽: 이 학생 일정만 보는 작은 달력 (보기 전용) */
-export function MiniCalendar({ events }: { events: ScheduleEvent[] }) {
+type Draft = Omit<ScheduleEvent, "id" | "studentId"> & { id?: string };
+
+/** 학생 화면 오른쪽: 이 학생 일정만 보는 작은 달력. 날짜를 골라 추가·수정·삭제 (달력 메뉴와 같은 저장소) */
+export function MiniCalendar({ studentId, events: initialEvents }: { studentId: string; events: ScheduleEvent[] }) {
   const today = todayStr();
   const [month, setMonth] = useState(today.slice(0, 7) + "-01");
   const [picked, setPicked] = useState(today);
+  const [events, setEvents] = useState<ScheduleEvent[]>(initialEvents);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function post(payload: object) {
+    const res = await fetch("/api/schedules", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ studentId, ...payload }),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.error || "저장하지 못했습니다");
+    return j;
+  }
+
+  function openNew() {
+    setError(null);
+    setDraft({
+      category: "exam",
+      categoryLabel: null,
+      title: "",
+      date: picked,
+      endDate: null,
+      time: "",
+      memo: "",
+      repeatWeekly: false,
+      repeatUntil: null,
+      done: false,
+    });
+  }
+  function openEdit(ev: ScheduleEvent) {
+    setError(null);
+    setDraft({ ...ev, time: ev.time ?? "", memo: ev.memo ?? "" });
+  }
+
+  async function save() {
+    if (!draft) return;
+    if (!draft.title.trim()) return setError("일정 이름을 적어주세요");
+    setSaving(true);
+    setError(null);
+    try {
+      const j = await post({ action: "upsert", event: { ...draft, studentId } });
+      setEvents((prev) => [...prev.filter((e) => e.id !== j.event.id), j.event]);
+      setPicked(j.event.date);
+      setMonth(j.event.date.slice(0, 8) + "01");
+      setDraft(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "저장하지 못했습니다");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function remove() {
+    if (!draft?.id) return;
+    if (!confirm(`'${draft.title}' 일정을 삭제할까요?`)) return;
+    setSaving(true);
+    try {
+      await post({ action: "delete", id: draft.id });
+      setEvents((prev) => prev.filter((e) => e.id !== draft.id));
+      setDraft(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "삭제하지 못했습니다");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function toggleDone(ev: ScheduleEvent) {
+    const next = { ...ev, done: !ev.done };
+    setEvents((prev) => prev.map((e) => (e.id === ev.id ? next : e)));
+    try {
+      await post({ action: "upsert", event: next });
+    } catch {
+      setEvents((prev) => prev.map((e) => (e.id === ev.id ? ev : e)));
+    }
+  }
 
   // 달력 칸: 그 달 1일이 있는 주의 일요일부터 6주
   const first = month;
@@ -175,24 +255,52 @@ export function MiniCalendar({ events }: { events: ScheduleEvent[] }) {
           })}
         </div>
 
-        {/* 고른 날 일정 */}
+        {/* 고른 날 일정 + 추가·수정 */}
         <div className="mt-3">
-          <div className="text-xs font-bold text-ink/70 pb-1.5">
-            {pDate.getUTCMonth() + 1}/{pDate.getUTCDate()}({WEEK[pDate.getUTCDay()]})
-            {picked === today && <span className="ml-1 text-indigo">오늘</span>}
+          <div className="flex items-center justify-between pb-1.5">
+            <div className="text-xs font-bold text-ink/70">
+              {pDate.getUTCMonth() + 1}/{pDate.getUTCDate()}({WEEK[pDate.getUTCDay()]})
+              {picked === today && <span className="ml-1 text-indigo">오늘</span>}
+            </div>
+            {!draft && (
+              <button type="button" onClick={openNew} className="text-xs font-semibold text-indigo hover:underline">
+                + 일정 추가
+              </button>
+            )}
           </div>
-          {pickedList.length === 0 ? (
+
+          {draft ? (
+            <EventForm
+              draft={draft}
+              setDraft={setDraft}
+              saving={saving}
+              error={error}
+              onSave={save}
+              onCancel={() => setDraft(null)}
+              onDelete={draft.id ? remove : undefined}
+            />
+          ) : pickedList.length === 0 ? (
             <p className="text-xs text-ink/40 py-2">일정이 없습니다.</p>
           ) : (
             <div className="space-y-1.5">
-              {pickedList.map((ev, j) => (
-                <div key={j} className={`rounded-lg border px-2.5 py-1.5 ${categoryOf(ev.category).chip}`}>
-                  <div className={`text-xs font-semibold ${ev.done ? "line-through opacity-60" : ""}`}>{ev.title}</div>
-                  <div className="text-[11px] opacity-75">
-                    {categoryName(ev)}
-                    {ev.time ? ` · ${ev.time}` : ""}
-                  </div>
-                  {ev.memo && <div className="text-[11px] opacity-75 mt-0.5 whitespace-pre-line">{ev.memo}</div>}
+              {pickedList.map((ev) => (
+                <div key={ev.id} className={`flex items-start gap-2 rounded-lg border px-2.5 py-1.5 ${categoryOf(ev.category).chip}`}>
+                  <input
+                    type="checkbox"
+                    checked={!!ev.done}
+                    onChange={() => toggleDone(ev)}
+                    className="mt-0.5 h-3.5 w-3.5 accent-indigo"
+                    aria-label="완료"
+                  />
+                  <button type="button" onClick={() => openEdit(ev)} className="min-w-0 flex-1 text-left" title="눌러서 수정">
+                    <div className={`text-xs font-semibold ${ev.done ? "line-through opacity-60" : ""}`}>{ev.title}</div>
+                    <div className="text-[11px] opacity-75">
+                      {categoryName(ev)}
+                      {ev.time ? ` · ${ev.time}` : ""}
+                      {ev.repeatWeekly ? " · 매주" : ""}
+                    </div>
+                    {ev.memo && <div className="text-[11px] opacity-75 mt-0.5 whitespace-pre-line">{ev.memo}</div>}
+                  </button>
                 </div>
               ))}
             </div>
@@ -200,5 +308,128 @@ export function MiniCalendar({ events }: { events: ScheduleEvent[] }) {
         </div>
       </div>
     </section>
+  );
+}
+
+/** 일정 추가·수정 칸 (달력 메뉴의 일정 창과 같은 항목) */
+function EventForm({
+  draft,
+  setDraft,
+  saving,
+  error,
+  onSave,
+  onCancel,
+  onDelete,
+}: {
+  draft: Draft;
+  setDraft: (d: Draft) => void;
+  saving: boolean;
+  error: string | null;
+  onSave: () => void;
+  onCancel: () => void;
+  onDelete?: () => void;
+}) {
+  const set = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch });
+  const input =
+    "h-8 w-full rounded-md border border-ink/15 bg-white px-2 text-xs text-ink placeholder:text-ink/35 focus:outline-none focus:border-indigo";
+  const lbl = "text-[11px] font-semibold text-ink/55";
+  return (
+    <div className="rounded-xl border border-indigo/30 bg-indigo/[0.02] p-3 space-y-2.5">
+      <div className="flex flex-wrap gap-1">
+        {SCHEDULE_CATEGORIES.map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            onClick={() => set({ category: c.key })}
+            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${
+              draft.category === c.key ? c.chip + " font-semibold" : "border-ink/10 bg-white text-ink/55"
+            }`}
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${c.dot}`} />
+            {c.label}
+          </button>
+        ))}
+      </div>
+      {draft.category === "etc" && (
+        <input
+          value={draft.categoryLabel ?? ""}
+          onChange={(e) => set({ categoryLabel: e.target.value })}
+          placeholder="분류 이름 (예: 병원, 대회)"
+          className={input}
+        />
+      )}
+      <input value={draft.title} onChange={(e) => set({ title: e.target.value })} placeholder="일정 이름" className={input} />
+      <div className="grid grid-cols-2 gap-2">
+        <label className="space-y-1">
+          <span className={lbl}>날짜</span>
+          <input type="date" value={draft.date} onChange={(e) => set({ date: e.target.value })} className={input} />
+        </label>
+        <label className="space-y-1">
+          <span className={lbl}>시간</span>
+          <input value={draft.time ?? ""} onChange={(e) => set({ time: e.target.value })} placeholder="예: 19:00" className={input} />
+        </label>
+        {!draft.repeatWeekly && (
+          <label className="space-y-1">
+            <span className={lbl}>끝나는 날 (여러 날일 때)</span>
+            <input
+              type="date"
+              value={draft.endDate ?? ""}
+              onChange={(e) => set({ endDate: e.target.value || null })}
+              className={input}
+            />
+          </label>
+        )}
+        {draft.repeatWeekly && (
+          <label className="space-y-1">
+            <span className={lbl}>반복 끝 (비우면 6개월)</span>
+            <input
+              type="date"
+              value={draft.repeatUntil ?? ""}
+              onChange={(e) => set({ repeatUntil: e.target.value || null })}
+              className={input}
+            />
+          </label>
+        )}
+        <label className="flex items-end gap-1.5 pb-2 text-xs text-ink/70">
+          <input
+            type="checkbox"
+            checked={!!draft.repeatWeekly}
+            onChange={(e) => set({ repeatWeekly: e.target.checked })}
+            className="h-3.5 w-3.5 accent-indigo"
+          />
+          매주 반복
+        </label>
+      </div>
+      <textarea
+        value={draft.memo ?? ""}
+        onChange={(e) => set({ memo: e.target.value })}
+        placeholder="메모 (범위, 준비물 등)"
+        rows={2}
+        className="w-full rounded-md border border-ink/15 bg-white px-2 py-1.5 text-xs text-ink placeholder:text-ink/35 focus:outline-none focus:border-indigo"
+      />
+      {error && <p className="text-xs text-rose">{error}</p>}
+      <div className="flex items-center justify-between">
+        {onDelete ? (
+          <button type="button" onClick={onDelete} disabled={saving} className="text-[11px] text-ink/45 hover:text-rose">
+            삭제
+          </button>
+        ) : (
+          <span />
+        )}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={saving}
+            className="rounded-lg border border-ink/10 px-2.5 py-1 text-xs font-semibold text-ink/60 hover:bg-ink/5"
+          >
+            취소
+          </button>
+          <button type="button" onClick={onSave} disabled={saving} className="btn-gradient rounded-lg px-3 py-1 text-xs font-semibold">
+            {saving ? "저장 중…" : "저장"}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

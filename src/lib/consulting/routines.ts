@@ -1,9 +1,20 @@
 /**
- * 학생별 주간 일정표 (컨설팅 화면의 학생 제출 내용 위에 표시).
- * 지금은 화면에서 고치는 기능 없이 여기서 직접 관리한다. 일정이 바뀌면 이 파일을 고친다.
+ * 학생별 주간 일정표 (학생 화면 오른쪽, 컨설팅 화면의 학생 제출 내용 위에 표시).
+ * 멘토가 학생 화면에서 고치면 저장소(routines-store.ts)에 저장된다.
+ * 아래 ROUTINES 는 저장된 게 없을 때 쓰는 처음 값이다. 클라이언트·서버 공용.
  */
 
 export type RoutineKind = "school" | "academy" | "study" | "talk" | "consult" | "move";
+
+/** 고르는 순서와 이름 */
+export const ROUTINE_KINDS: { key: RoutineKind; label: string }[] = [
+  { key: "school", label: "학교" },
+  { key: "academy", label: "학원" },
+  { key: "study", label: "공부" },
+  { key: "talk", label: "소통" },
+  { key: "consult", label: "컨설팅" },
+  { key: "move", label: "이동" },
+];
 
 export type RoutineItem = {
   time: string; // "08:00~17:30", "22:00" 처럼 화면에 보이는 그대로
@@ -64,6 +75,7 @@ const ROUTINES: Record<string, WeeklyRoutine> = {
   },
 };
 
-export function getWeeklyRoutine(studentId: string): WeeklyRoutine | null {
+/** 저장된 게 없을 때 쓰는 처음 값 */
+export function seedWeeklyRoutine(studentId: string): WeeklyRoutine | null {
   return ROUTINES[studentId] ?? null;
 }

@@ -18,7 +18,7 @@ import { ConsultWorkspace } from "./consult-workspace";
 import { MidtermPanel } from "./midterm-panel";
 import { MoveWeekButton } from "./move-week-button";
 import { WeeklyRoutineCard } from "./weekly-routine";
-import { getWeeklyRoutine } from "@/lib/consulting/routines";
+import { loadWeeklyRoutine } from "@/lib/consulting/routines-store";
 
 export const dynamic = "force-dynamic";
 
@@ -95,7 +95,7 @@ export default async function ConsultPage({
   const expectedType: ConsultingFormType =
     state.kind === "form" ? state.formType : "weekly";
 
-  const routine = getWeeklyRoutine(id);
+  const routine = await loadWeeklyRoutine(id).catch(() => null);
 
   return (
     <div className="space-y-6">
