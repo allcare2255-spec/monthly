@@ -78,8 +78,9 @@ export function WeeklyRoutineCard({ routine }: { routine: WeeklyRoutine }) {
   const hasUntimed = days.some((d) => d.untimed.length > 0);
 
   return (
-    <section className="rounded-2xl bg-white border border-ink/5 shadow-sm no-print">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/5 px-5 py-3.5">
+    // 기본은 접힘, 제목 줄을 누르면 펼쳐진다
+    <details className="group rounded-2xl bg-white border border-ink/5 shadow-sm no-print">
+      <summary className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden select-none group-open:border-b group-open:border-ink/5">
         <div className="flex items-baseline gap-2">
           <h2 className="text-base font-bold text-ink">주간 일정</h2>
           <span className="text-xs text-ink/50">
@@ -87,14 +88,20 @@ export function WeeklyRoutineCard({ routine }: { routine: WeeklyRoutine }) {
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-[11px] text-ink/55">
-          {LEGEND.map((l) => (
-            <span key={l.kind} className="inline-flex items-center gap-1">
-              <span className={`h-2 w-2 rounded-full ${KIND[l.kind].bar}`} />
-              {l.label}
-            </span>
-          ))}
+          <span className="hidden group-open:inline-flex flex-wrap items-center gap-3">
+            {LEGEND.map((l) => (
+              <span key={l.kind} className="inline-flex items-center gap-1">
+                <span className={`h-2 w-2 rounded-full ${KIND[l.kind].bar}`} />
+                {l.label}
+              </span>
+            ))}
+          </span>
+          <span className="rounded-lg border border-ink/10 px-2.5 py-1 text-xs font-semibold text-indigo hover:bg-indigo/5">
+            <span className="group-open:hidden">펼치기 ▼</span>
+            <span className="hidden group-open:inline">접기 ▲</span>
+          </span>
         </div>
-      </div>
+      </summary>
 
       <div className="p-5 overflow-x-auto">
         <div className="min-w-[680px]">
@@ -204,6 +211,6 @@ export function WeeklyRoutineCard({ routine }: { routine: WeeklyRoutine }) {
           )}
         </div>
       </div>
-    </section>
+    </details>
   );
 }
