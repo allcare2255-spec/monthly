@@ -26,7 +26,7 @@ export default async function ReviewListPage() {
         <h1 className="text-3xl font-extrabold text-gradient">복습 출제·관리</h1>
         <Link
           href="/mentor/review/new"
-          className="rounded-lg bg-indigo px-4 py-2 text-sm font-semibold text-white whitespace-nowrap hover:bg-violet transition"
+          className="btn-gradient rounded-xl px-5 py-2.5 font-semibold whitespace-nowrap"
         >
           + 새 복습 출제
         </Link>
