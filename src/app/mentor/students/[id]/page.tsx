@@ -162,7 +162,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
             href={`/mentor/review/new?studentId=${id}`}
             className="btn-gradient rounded-xl px-4 py-2 text-sm font-semibold"
           >
-            + 이 학생 복습 출제
+            + 새 복습 출제
           </Link>
         </div>
         {reviewSets.length === 0 ? (
