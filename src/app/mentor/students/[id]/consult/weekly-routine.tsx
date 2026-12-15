@@ -1,15 +1,21 @@
-import type { RoutineKind, WeeklyRoutine } from "@/lib/consulting/routines";
+import type { RoutineItem, RoutineKind, WeeklyRoutine } from "@/lib/consulting/routines";
 
 const DAYS = ["월", "화", "수", "목", "금", "토", "일"];
 
+// 시간 눈금 범위와 1시간 높이(px)
+const START_H = 8;
+const END_H = 24;
+const HOUR_PX = 34;
+const GRID_H = (END_H - START_H) * HOUR_PX;
+
 // 달력 화면의 분류 색과 같은 계열
-const KIND: Record<RoutineKind, { chip: string; bar: string }> = {
-  school: { chip: "bg-ink/[0.04] text-ink", bar: "bg-ink/25" },
-  academy: { chip: "bg-emerald-50 text-emerald-800", bar: "bg-emerald-500" },
-  study: { chip: "bg-indigo/[0.07] text-sky-800", bar: "bg-indigo" },
-  talk: { chip: "bg-fuchsia/10 text-pink-700", bar: "bg-fuchsia" },
-  consult: { chip: "bg-violet-50 text-violet-800", bar: "bg-violet-500" },
-  move: { chip: "bg-sunset/10 text-orange-800", bar: "bg-sunset" },
+const KIND: Record<RoutineKind, { block: string; bar: string }> = {
+  school: { block: "bg-slate-100 text-ink border-slate-200", bar: "bg-slate-400" },
+  academy: { block: "bg-emerald-50 text-emerald-900 border-emerald-200", bar: "bg-emerald-500" },
+  study: { block: "bg-sky-50 text-sky-900 border-sky-200", bar: "bg-indigo" },
+  talk: { block: "bg-pink-50 text-pink-800 border-pink-200", bar: "bg-fuchsia" },
+  consult: { block: "bg-violet-50 text-violet-900 border-violet-200", bar: "bg-violet-500" },
+  move: { block: "bg-orange-50 text-orange-900 border-orange-200", bar: "bg-sunset" },
 };
 
 const LEGEND: { kind: RoutineKind; label: string }[] = [
@@ -20,8 +26,57 @@ const LEGEND: { kind: RoutineKind; label: string }[] = [
   { kind: "move", label: "이동" },
 ];
 
-/** 학생 주간 일정표: 월~일 7칸 */
+const toMin = (hm: string) => {
+  const [h, m] = hm.split(":").map(Number);
+  return h * 60 + (m || 0);
+};
+
+type Placed = RoutineItem & { s: number; e: number; point: boolean; lane: number; lanes: number };
+
+/** 시간 문자열로 나눈다: "08:00~17:30" 은 막대, "22:00" 은 시작 표시, 그 외("점심", "")는 시간 미정 */
+function split(items: RoutineItem[]) {
+  const timed: Placed[] = [];
+  const untimed: RoutineItem[] = [];
+  for (const it of items) {
+    const range = it.time.match(/^(\d{1,2}:\d{2})\s*~\s*(\d{1,2}:\d{2})$/);
+    const point = it.time.match(/^(\d{1,2}:\d{2})$/);
+    if (range) timed.push({ ...it, s: toMin(range[1]), e: toMin(range[2]), point: false, lane: 0, lanes: 1 });
+    else if (point) {
+      const s = toMin(point[1]);
+      timed.push({ ...it, s, e: s + 30, point: true, lane: 0, lanes: 1 });
+    } else untimed.push(it);
+  }
+  // 겹치는 일정은 나란히: 시작 순으로 빈 줄(lane)에 넣고, 서로 겹치는 묶음마다 줄 수를 맞춘다
+  timed.sort((a, b) => a.s - b.s || b.e - a.e);
+  let group: Placed[] = [];
+  let groupEnd = -1;
+  const flush = () => {
+    const n = Math.max(1, ...group.map((g) => g.lane + 1));
+    group.forEach((g) => (g.lanes = n));
+    group = [];
+  };
+  for (const t of timed) {
+    if (group.length && t.s >= groupEnd) flush();
+    const laneEnds: number[] = [];
+    group.forEach((g) => (laneEnds[g.lane] = Math.max(laneEnds[g.lane] ?? -1, g.e)));
+    let lane = 0;
+    while (laneEnds[lane] !== undefined && laneEnds[lane] > t.s) lane++;
+    t.lane = lane;
+    group.push(t);
+    groupEnd = Math.max(groupEnd, t.e);
+  }
+  if (group.length) flush();
+  return { timed, untimed };
+}
+
+const hhmm = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+
+/** 학생 주간 일정표: 왼쪽 시간 눈금 + 월~일 7칸, 일정은 시간 길이만큼 막대로 */
 export function WeeklyRoutineCard({ routine }: { routine: WeeklyRoutine }) {
+  const days = routine.days.map(split);
+  const hours = Array.from({ length: END_H - START_H + 1 }, (_, i) => START_H + i);
+  const hasUntimed = days.some((d) => d.untimed.length > 0);
+
   return (
     <section className="rounded-2xl bg-white border border-ink/5 shadow-sm no-print">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/5 px-5 py-3.5">
@@ -41,41 +96,112 @@ export function WeeklyRoutineCard({ routine }: { routine: WeeklyRoutine }) {
         </div>
       </div>
 
-      <div className="p-5">
-        {/* 월~일 */}
-        <div className="grid grid-cols-1 sm:grid-cols-7 gap-2">
-          {routine.days.map((items, i) => {
-            const weekend = i >= 5;
-            return (
+      <div className="p-5 overflow-x-auto">
+        <div className="min-w-[680px]">
+          {/* 요일 머리 */}
+          <div className="grid grid-cols-[44px_repeat(7,1fr)] gap-x-1.5 pb-2">
+            <div />
+            {DAYS.map((d, i) => (
               <div
-                key={i}
-                className="rounded-xl border border-ink/[0.07] p-2 min-h-[120px]"
+                key={d}
+                className={`text-center text-xs font-bold ${
+                  i === 6 ? "text-rose" : i === 5 ? "text-indigo" : "text-ink/70"
+                }`}
               >
-                <div className="flex items-center justify-between px-1 pb-1.5">
-                  <span
-                    className={`text-xs font-bold ${
-                      i === 6 ? "text-rose" : i === 5 ? "text-indigo" : "text-ink/70"
-                    }`}
-                  >
-                    {DAYS[i]}
-                  </span>
+                {d}
+              </div>
+            ))}
+          </div>
+
+          {/* 시간표 */}
+          <div className="grid grid-cols-[44px_repeat(7,1fr)] gap-x-1.5">
+            {/* 시간 눈금 */}
+            <div className="relative" style={{ height: GRID_H }}>
+              {hours.map((h) => (
+                <div
+                  key={h}
+                  className="absolute right-1.5 -translate-y-1/2 text-[11px] tabular-nums text-ink/45"
+                  style={{ top: (h - START_H) * HOUR_PX }}
+                >
+                  {h}:00
                 </div>
-                <div className="space-y-1">
-                  {items.length === 0 && (
-                    <p className="px-1 pt-1 text-[11px] text-ink/40">{weekend ? "집" : "-"}</p>
-                  )}
-                  {items.map((it, j) => (
-                    <div key={j} className={`relative rounded-md pl-2.5 pr-1.5 py-1.5 ${KIND[it.kind].chip}`}>
-                      <span className={`absolute left-0 top-1 bottom-1 w-[3px] rounded-full ${KIND[it.kind].bar}`} />
-                      {it.time && <div className="text-[10px] opacity-70 leading-tight">{it.time}</div>}
-                      <div className="text-xs font-semibold leading-snug">{it.label}</div>
-                      {it.note && <div className="text-[10px] opacity-70 leading-snug mt-0.5">{it.note}</div>}
+              ))}
+            </div>
+
+            {days.map((d, i) => (
+              <div key={i} className="relative rounded-lg bg-ink/[0.015]" style={{ height: GRID_H }}>
+                {/* 시간 줄 */}
+                {hours.map((h) => (
+                  <div
+                    key={h}
+                    className={`absolute inset-x-0 border-t ${h % 2 === 0 ? "border-ink/[0.08]" : "border-ink/[0.04]"}`}
+                    style={{ top: (h - START_H) * HOUR_PX }}
+                  />
+                ))}
+
+                {d.timed.map((t, j) => {
+                  const top = ((t.s - START_H * 60) / 60) * HOUR_PX;
+                  const height = Math.max(((Math.min(t.e, END_H * 60) - t.s) / 60) * HOUR_PX, 16);
+                  // 겹치면 먼저 시작한(긴) 일정은 넓게 두고, 겹친 일정은 오른쪽 위에 얹는다
+                  const leftPct = t.lane * 42;
+                  const tall = height >= 38;
+                  const timeText = t.point ? hhmm(t.s) : `${hhmm(t.s)}~${hhmm(t.e)}`;
+                  return (
+                    <div
+                      key={j}
+                      title={`${timeText} ${t.label}`}
+                      className={`absolute overflow-hidden rounded-md border px-1.5 ${KIND[t.kind].block} ${t.lane > 0 ? "shadow-sm" : ""} ${
+                        t.point ? "border-dashed" : ""
+                      } ${tall ? "py-1" : "flex items-center"}`}
+                      style={{
+                        top: top + 1,
+                        height: height - 2,
+                        left: `calc(${leftPct}% + 2px)`,
+                        width: `calc(${100 - leftPct}% - 4px)`,
+                        zIndex: 1 + t.lane,
+                      }}
+                    >
+                      {tall ? (
+                        <>
+                          <div className="text-[11px] font-bold tabular-nums leading-tight whitespace-nowrap">{timeText}</div>
+                          <div className="text-[11px] leading-snug mt-0.5 truncate">{t.label}</div>
+                        </>
+                      ) : (
+                        <div className="truncate text-[10.5px] leading-none">
+                          <span className="font-bold tabular-nums">{hhmm(t.s)}</span> {t.label}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+
+                {i === 5 && d.timed.length === 0 && d.untimed.length === 0 && (
+                  <div className="absolute inset-x-0 top-3 text-center text-[11px] text-ink/40">집</div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* 시간이 정해지지 않은 일정 (점심 전화, 귀가 등) */}
+          {hasUntimed && (
+            <div className="grid grid-cols-[44px_repeat(7,1fr)] gap-x-1.5 mt-2 pt-2 border-t border-ink/[0.07]">
+              <div className="text-right pr-1.5 text-[10px] leading-tight text-ink/45 pt-1">
+                시간
+                <br />
+                미정
+              </div>
+              {days.map((d, i) => (
+                <div key={i} className="space-y-1">
+                  {d.untimed.map((u, j) => (
+                    <div key={j} className={`rounded-md border px-1.5 py-1 text-[11px] leading-snug ${KIND[u.kind].block}`}>
+                      {u.time && <span className="font-bold">{u.time} </span>}
+                      {u.label}
                     </div>
                   ))}
                 </div>
-              </div>
-            );
-          })}
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </section>
