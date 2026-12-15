@@ -17,6 +17,8 @@ import type { ConsultingSubmission, ConsultingNote, ConsultingFormType } from "@
 import { ConsultWorkspace } from "./consult-workspace";
 import { MidtermPanel } from "./midterm-panel";
 import { MoveWeekButton } from "./move-week-button";
+import { WeeklyRoutineCard } from "./weekly-routine";
+import { getWeeklyRoutine } from "@/lib/consulting/routines";
 
 export const dynamic = "force-dynamic";
 
@@ -92,6 +94,8 @@ export default async function ConsultPage({
   const state = weekStateFromWeek(cumWeek);
   const expectedType: ConsultingFormType =
     state.kind === "form" ? state.formType : "weekly";
+
+  const routine = getWeeklyRoutine(id);
 
   return (
     <div className="space-y-6">
@@ -169,6 +173,9 @@ export default async function ConsultPage({
           <code className="text-xs">20261013_midterm_results.sql</code>) 적용 후 사용할 수 있습니다.
         </div>
       )}
+
+      {/* 학생 주간 일정표 (등록된 학생만) */}
+      {routine && <WeeklyRoutineCard routine={routine} />}
 
       <ConsultWorkspace
         key={cumWeek}

@@ -104,7 +104,7 @@ export function MoveWeekButton({
         title={nothingToMove ? "이 주차에는 옮길 내용이 없습니다." : "이 주차 내용을 다른 주차로 옮기기"}
         className="ml-2 px-4 py-2 rounded-lg text-sm font-semibold text-ink/60 hover:bg-indigo/5 disabled:text-ink/25 disabled:hover:bg-transparent disabled:cursor-not-allowed"
       >
-        주차 이동
+        내용 이동
       </button>
 
       {open && (
