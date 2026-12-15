@@ -12,6 +12,10 @@ import { weekStateForStudent } from "@/lib/consulting/week";
 import { ConsultingSection } from "./consulting-section";
 import { WeeklyRoutineCard } from "./consult/weekly-routine";
 import { getWeeklyRoutine } from "@/lib/consulting/routines";
+import { calendarEnabledFor, loadStudentEvents } from "@/lib/schedule/store";
+import type { ScheduleEvent } from "@/lib/schedule/types";
+import { MiniCalendar } from "./mini-calendar";
+import { WidePage } from "./wide-page";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +42,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
     { data: restartRows },
     reviewSets,
     consulting,
+    calendarEvents,
   ] = await Promise.all([
     // 사이클 목록, weekly/monthly reports에 존재하는 모든 cycle_number
     supabase.from("coaching_weekly_reports").select("cycle_number, week_number").eq("student_id", id),
@@ -68,6 +73,10 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
         };
       }
     })(),
+    // 오른쪽 작은 달력용 이 학생 일정 (달력을 쓰는 멘토만, 실패해도 페이지는 그대로)
+    calendarEnabledFor(session.mentorId, session.role === "admin")
+      ? loadStudentEvents(id).catch(() => [] as ScheduleEvent[])
+      : Promise.resolve(null),
   ]);
 
   const overrides: Record<number, { start_date: string | null; end_date: string | null; memo: string | null }> = {};
@@ -104,6 +113,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
   const consultingReady = consulting.ready;
 
   const routine = getWeeklyRoutine(id);
+  const hasSide = !!calendarEvents || !!routine;
 
   const weekState = weekStateForStudent(start, anchors);
   const consultingCurrent =
@@ -127,6 +137,10 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
         )}
       </div>
 
+      {/* 2단: 왼쪽은 기존 내용, 오른쪽은 달력 + 주간 일정 (보여줄 게 있을 때만) */}
+      {hasSide && <WidePage />}
+      <div className={hasSide ? "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_540px] gap-6 items-start" : ""}>
+      <div className="space-y-8 min-w-0">
       <section className="rounded-2xl bg-white border border-ink/5 p-6 shadow-sm">
         <h2 className="text-base font-bold text-ink mb-4">학생 정보</h2>
         {/* [수정 2-3] 고등학교 / 학생 전화번호 / 첫 코칭 시작일 순 */}
@@ -137,9 +151,6 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
           {isAdmin && <Info label="학부모 연락처" value={student.parent_phone} />}
         </div>
       </section>
-
-      {/* 학생 주간 일정표 (등록된 학생만, 항상 펼침) */}
-      {routine && <WeeklyRoutineCard routine={routine} alwaysOpen />}
 
       {/* 복습, 이 학생용 출제/기록 */}
       <section className="space-y-3">
@@ -233,6 +244,15 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
           />
         </section>
       )}
+      </div>
+
+      {hasSide && (
+        <aside className="space-y-6 min-w-0">
+          {calendarEvents && <MiniCalendar events={calendarEvents} />}
+          {routine && <WeeklyRoutineCard routine={routine} alwaysOpen compact />}
+        </aside>
+      )}
+      </div>
     </div>
   );
 }

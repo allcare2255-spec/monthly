@@ -72,7 +72,17 @@ function split(items: RoutineItem[]) {
 const hhmm = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
 
 /** 학생 주간 일정표: 왼쪽 시간 눈금 + 월~일 7칸, 일정은 시간 길이만큼 막대로 */
-export function WeeklyRoutineCard({ routine, alwaysOpen = false }: { routine: WeeklyRoutine; alwaysOpen?: boolean }) {
+export function WeeklyRoutineCard({
+  routine,
+  alwaysOpen = false,
+  compact = false,
+}: {
+  routine: WeeklyRoutine;
+  alwaysOpen?: boolean;
+  /** 좁은 칸(학생 화면 오른쪽)용: 최소 폭 없이, 시간 눈금을 짧게 */
+  compact?: boolean;
+}) {
+  const cols = compact ? "grid-cols-[30px_repeat(7,minmax(0,1fr))] gap-x-1" : "grid-cols-[44px_repeat(7,1fr)] gap-x-1.5";
   const days = routine.days.map(split);
   const hours = Array.from({ length: END_H - START_H + 1 }, (_, i) => START_H + i);
   const hasUntimed = days.some((d) => d.untimed.length > 0);
@@ -96,10 +106,10 @@ export function WeeklyRoutineCard({ routine, alwaysOpen = false }: { routine: We
     </span>
   );
   const body = (
-        <div className="p-5 overflow-x-auto">
-          <div className="min-w-[680px]">
+        <div className={compact ? "p-3" : "p-5 overflow-x-auto"}>
+          <div className={compact ? "" : "min-w-[680px]"}>
             {/* 요일 머리 */}
-            <div className="grid grid-cols-[44px_repeat(7,1fr)] gap-x-1.5 pb-2">
+            <div className={`grid ${cols} pb-2`}>
               <div />
               {DAYS.map((d, i) => (
                 <div
@@ -114,7 +124,7 @@ export function WeeklyRoutineCard({ routine, alwaysOpen = false }: { routine: We
             </div>
 
             {/* 시간표 */}
-            <div className="grid grid-cols-[44px_repeat(7,1fr)] gap-x-1.5">
+            <div className={`grid ${cols}`}>
               {/* 시간 눈금 */}
               <div className="relative" style={{ height: GRID_H }}>
                 {hours.map((h) => (
@@ -123,7 +133,7 @@ export function WeeklyRoutineCard({ routine, alwaysOpen = false }: { routine: We
                     className="absolute right-1.5 -translate-y-1/2 text-[11px] tabular-nums text-ink/45"
                     style={{ top: (h - START_H) * HOUR_PX }}
                   >
-                    {h}:00
+                    {compact ? h : `${h}:00`}
                   </div>
                 ))}
               </div>
@@ -143,7 +153,7 @@ export function WeeklyRoutineCard({ routine, alwaysOpen = false }: { routine: We
                     const top = ((t.s - START_H * 60) / 60) * HOUR_PX;
                     const height = Math.max(((Math.min(t.e, END_H * 60) - t.s) / 60) * HOUR_PX, 16);
                     // 겹치면 먼저 시작한(긴) 일정은 넓게 두고, 겹친 일정은 오른쪽 위에 얹는다
-                    const leftPct = t.lane * 42;
+                    const leftPct = t.lane * (compact ? 28 : 42);
                     const tall = height >= 38;
                     const timeText = t.point ? hhmm(t.s) : `${hhmm(t.s)}~${hhmm(t.e)}`;
                     return (
@@ -163,7 +173,16 @@ export function WeeklyRoutineCard({ routine, alwaysOpen = false }: { routine: We
                       >
                         {tall ? (
                           <>
-                            <div className="text-[11px] font-bold tabular-nums leading-tight whitespace-nowrap">{timeText}</div>
+                            <div className="text-[11px] font-bold tabular-nums leading-tight whitespace-nowrap">
+                            {compact && !t.point ? (
+                              <>
+                                {hhmm(t.s)}
+                                <br />~{hhmm(t.e)}
+                              </>
+                            ) : (
+                              timeText
+                            )}
+                          </div>
                             <div className="text-[11px] leading-snug mt-0.5 truncate">{t.label}</div>
                           </>
                         ) : (
@@ -184,7 +203,7 @@ export function WeeklyRoutineCard({ routine, alwaysOpen = false }: { routine: We
 
             {/* 시간이 정해지지 않은 일정 (점심 전화, 귀가 등) */}
             {hasUntimed && (
-              <div className="grid grid-cols-[44px_repeat(7,1fr)] gap-x-1.5 mt-2 pt-2 border-t border-ink/[0.07]">
+              <div className={`grid ${cols} mt-2 pt-2 border-t border-ink/[0.07]`}>
                 <div className="text-right pr-1.5 text-[10px] leading-tight text-ink/45 pt-1">
                   시간
                   <br />

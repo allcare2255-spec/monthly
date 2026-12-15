@@ -153,6 +153,13 @@ body.consult-page main {
   max-width: 1500px;
 }
 
+/* 학생 화면 2단 (오른쪽 달력·주간 일정): 넓은 화면에서 폭을 넓혀 왼쪽은 예전 폭 그대로 */
+body.wide-page header > div,
+body.wide-page nav > div,
+body.wide-page main {
+  max-width: 1600px;
+}
+
 /* ───────────────────────────────────────
    컨설팅 내용 정리, 리치 텍스트(노션식) 본문
    .rich-content 는 에디터와 PDF 미리보기가 함께 쓴다.
