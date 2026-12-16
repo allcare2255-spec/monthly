@@ -156,7 +156,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
     ...(hasSide
       ? [
           ...(calendarEvents ? [{ key: "calendar", label: "달력" }] : []),
-          { key: "routine", label: "고정 일정" },
+          { key: "routine", label: "시간표" },
           { key: "books", label: "교과서·문제집" },
           { key: "lectures", label: "인강" },
           { key: "checks", label: "확인 필요" },

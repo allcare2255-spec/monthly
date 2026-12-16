@@ -72,7 +72,7 @@ function split(items: RoutineItem[]) {
 
 const hhmm = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
 
-/** 학생 고정 일정표: 왼쪽 시간 눈금 + 월~일 7칸, 일정은 시간 길이만큼 막대로 */
+/** 학생 시간표: 왼쪽 시간 눈금 + 월~일 7칸, 일정은 시간 길이만큼 막대로 */
 export function WeeklyRoutineCard({
   routine,
   alwaysOpen = false,
@@ -93,7 +93,7 @@ export function WeeklyRoutineCard({
 
   const titleBlock = (
     <div className="flex items-baseline gap-2">
-      <h2 className="text-base font-bold text-ink">고정 일정</h2>
+      <h2 className="text-base font-bold text-ink">시간표</h2>
       <span className="text-xs text-ink/50">
         {routine.asOf} 기준{routine.period ? ` · ${routine.period}` : ""}
       </span>
