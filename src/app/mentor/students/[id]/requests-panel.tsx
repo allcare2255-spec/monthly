@@ -47,6 +47,18 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
     return j.requests as StudentRequest[];
   }
 
+  // 멘토 메모만 지울 수 있다 (학부모·학생 요청은 남김)
+  async function remove(r: StudentRequest) {
+    if (r.source !== "mentor") return;
+    if (!window.confirm(`이 멘토 메모를 지울까요?\n\n${r.text}`)) return;
+    setError(null);
+    try {
+      setItems(await post({ action: "delete", id: r.id }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "지우지 못했습니다");
+    }
+  }
+
   async function save() {
     if (!draft) return;
     if (!draft.text.trim()) return setError("내용을 적어주세요");
@@ -211,6 +223,15 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
                 >
                   수정
                 </button>
+                {r.source === "mentor" && (
+                  <button
+                    type="button"
+                    onClick={() => remove(r)}
+                    className="text-[11px] text-ink/50 hover:text-rose"
+                  >
+                    삭제
+                  </button>
+                )}
               </span>
              </div>
              {r.detail && open.has(r.id) && (

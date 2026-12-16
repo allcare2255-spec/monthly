@@ -75,6 +75,28 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
     }
   }
 
+  // 인강 표의 기록 칸: 수정 화면으로 바꾸지 않고 그 자리에서 고쳐 바로 저장
+  async function saveNote(rowIndex: number, note: string) {
+    const prev = rows;
+    if (((prev[rowIndex] as Lecture).note ?? "") === note) return;
+    const next = (rows as Lecture[]).map((r, i) => (i === rowIndex ? { ...r, note } : r));
+    setRows(next);
+    setError(null);
+    try {
+      const res = await fetch("/api/materials", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ studentId, materials: { lectures: next } }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.error || "저장하지 못했습니다");
+      setRows(j.materials.lectures);
+    } catch (e) {
+      setRows(prev);
+      setError(e instanceof Error ? e.message : "저장하지 못했습니다");
+    }
+  }
+
   // 표지 사진 고르는 창: 어느 과목의 어느 책인지
   const [picking, setPicking] = useState<{ subject: string; book: string; has: boolean } | null>(null);
   function onPhotoSaved(books: BookRow[]) {
@@ -212,7 +234,9 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
                 <tr key={i} className="border-b border-ink/[0.04] last:border-0">
                   <td className={`${td} w-[72px] font-semibold whitespace-nowrap`}>{r.subject}</td>
                   <td className={td}>{textOf(part, r)}</td>
-                  <td className={`${td} text-ink/60`}>{(r as Lecture).note}</td>
+                  <td className={`${td} text-ink/60 py-1`}>
+                    <NoteCell value={(r as Lecture).note ?? ""} onSave={(v) => saveNote(i, v)} />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -224,6 +248,64 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
         <CoverPicker studentId={studentId} target={picking} onClose={() => setPicking(null)} onSaved={onPhotoSaved} />
       )}
     </section>
+  );
+}
+
+/** 표 안의 기록 한 칸: 누르면 그 자리에서 입력칸이 되고, Enter나 다른 곳을 누르면 저장, Esc는 취소 */
+function NoteCell({ value, onSave }: { value: string; onSave: (v: string) => void }) {
+  const [text, setText] = useState<string | null>(null);
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [text]);
+  useEffect(() => {
+    if (text !== null && ref.current) {
+      ref.current.focus();
+      const n = ref.current.value.length;
+      ref.current.setSelectionRange(n, n);
+    }
+    // 처음 열 때만 커서를 끝으로
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text === null]);
+
+  if (text === null) {
+    return (
+      <button
+        type="button"
+        onClick={() => setText(value)}
+        title="눌러서 기록 고치기"
+        className="block w-full min-h-[28px] rounded-md px-2 py-1 -mx-2 text-left hover:bg-indigo/5 cursor-text"
+      >
+        {value || <span className="text-ink/30">기록 추가</span>}
+      </button>
+    );
+  }
+  const done = (save: boolean) => {
+    const v = (text ?? "").trim();
+    setText(null);
+    if (save) onSave(v);
+  };
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={() => done(true)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+          e.preventDefault();
+          done(true);
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          done(false);
+        }
+      }}
+      className="block w-full resize-none overflow-hidden rounded-md border border-indigo/50 bg-white px-2 py-1 -mx-2 text-[13px] leading-snug text-ink focus:outline-none"
+    />
   );
 }
 
