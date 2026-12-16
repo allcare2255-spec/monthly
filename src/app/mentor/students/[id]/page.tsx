@@ -14,6 +14,8 @@ import { loadDailyRules, loadWeeklyRoutine, normalizeRules } from "@/lib/consult
 import { RoutinePanel } from "./routine-panel";
 import { DailyRulesPanel } from "./daily-rules-panel";
 import { RequestsPanel } from "./requests-panel";
+import { MaterialsPanel } from "./materials-panel";
+import { loadMaterials, normalizeMaterials } from "@/lib/consulting/materials-store";
 import { loadRequests } from "@/lib/consulting/requests-store";
 import { MoreToggle } from "./more-toggle";
 import { calendarEnabledFor, loadStudentEvents } from "@/lib/schedule/store";
@@ -50,6 +52,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
     routine,
     dailyRules,
     requests,
+    materials,
   ] = await Promise.all([
     // 사이클 목록, weekly/monthly reports에 존재하는 모든 cycle_number
     supabase.from("coaching_weekly_reports").select("cycle_number, week_number").eq("student_id", id),
@@ -90,6 +93,8 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
     loadDailyRules(id).catch(() => normalizeRules(null)),
     // 요청 사항 (주간 일정 아래)
     loadRequests(id).catch(() => []),
+    // 인강·교재 (주간 일정과 요청 사항 사이)
+    loadMaterials(id).catch(() => normalizeMaterials(null)),
   ]);
 
   const overrides: Record<number, { start_date: string | null; end_date: string | null; memo: string | null }> = {};
@@ -258,6 +263,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
         <aside className="space-y-6 min-w-0">
           {calendarEvents && <MiniCalendar studentId={id} events={calendarEvents} />}
           <RoutinePanel studentId={id} initial={routine} />
+          <MaterialsPanel studentId={id} initial={materials} />
           <RequestsPanel studentId={id} initial={requests} />
         </aside>
       )}

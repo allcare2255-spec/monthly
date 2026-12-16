@@ -1,0 +1,45 @@
+import "server-only";
+import { getServiceClient } from "@/lib/supabase";
+import type { BookRow, Lecture, StudyMaterials } from "./materials";
+
+// 달력·주간 일정과 같은 비공개 버킷에, 학생마다 파일 하나로 저장한다.
+const BUCKET = "student-schedules";
+const pathOf = (studentId: string) => `materials/${studentId}.json`;
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+export function normalizeMaterials(v: unknown): StudyMaterials {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const lectures = (Array.isArray(o.lectures) ? o.lectures : [])
+    .map((x) => {
+      const r = (x || {}) as Record<string, unknown>;
+      return { subject: str(r.subject, 20), course: str(r.course, 100), note: str(r.note, 200) } as Lecture;
+    })
+    .filter((r) => r.subject || r.course)
+    .slice(0, 30);
+  const books = (Array.isArray(o.books) ? o.books : [])
+    .map((x) => {
+      const r = (x || {}) as Record<string, unknown>;
+      return { subject: str(r.subject, 20), books: str(r.books, 200) } as BookRow;
+    })
+    .filter((r) => r.subject || r.books)
+    .slice(0, 30);
+  return { lectures, books };
+}
+
+export async function loadMaterials(studentId: string): Promise<StudyMaterials> {
+  const { data, error } = await getServiceClient().storage.from(BUCKET).download(pathOf(studentId));
+  if (error || !data) return normalizeMaterials(null);
+  try {
+    return normalizeMaterials(JSON.parse(await data.text()));
+  } catch {
+    return normalizeMaterials(null);
+  }
+}
+
+export async function saveMaterials(studentId: string, m: StudyMaterials) {
+  const body = new Blob([JSON.stringify(m)], { type: "application/json" });
+  const { error } = await getServiceClient()
+    .storage.from(BUCKET)
+    .upload(pathOf(studentId), body, { upsert: true, contentType: "application/json", cacheControl: "0" });
+  if (error) throw new Error(error.message);
+}
