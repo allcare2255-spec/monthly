@@ -169,16 +169,21 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
         </button>
       </div>
 
-      <div className="px-5 pb-4 space-y-1.5">
+      <div className="px-5 pb-4">
         {draft && !draft.id && form}
         {items.length === 0 && !draft && <p className="text-sm text-ink/40 py-1">아직 적은 요청이 없습니다.</p>}
+        <div className="divide-y divide-ink/[0.07]">
         {sorted(items).map((r) =>
           draft?.id === r.id ? (
-            <div key={r.id}>{form}</div>
+            <div key={r.id} className="py-2">{form}</div>
           ) : (
-            <div key={r.id} className="group rounded-lg px-1.5 py-1.5 hover:bg-ink/[0.03]">
-             <div className="flex items-start gap-2">
-              <span className="shrink-0 w-[72px]">
+            <div
+              key={r.id}
+              onClick={() => r.detail && toggleOpen(r.id)}
+              className={`group -mx-2 rounded-lg px-2 py-3 hover:bg-ink/[0.025] ${r.detail ? "cursor-pointer" : ""}`}
+            >
+             <div className="flex items-start gap-3">
+              <span className="shrink-0 w-[72px] pt-[1px]">
                 <span
                   className={`inline-block rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none whitespace-nowrap ${requestSourceOf(r.source).chip}`}
                 >
@@ -187,25 +192,31 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
               </span>
               {/* 날짜 또는 '신청 전 상담' 같은 말: 한 줄로, 진하게 */}
               <span
-                className="shrink-0 w-[84px] mt-[1px] truncate whitespace-nowrap text-[12px] font-medium leading-snug text-ink/70 tabular-nums"
+                className="shrink-0 w-[84px] pt-[1px] truncate whitespace-nowrap text-[13px] font-semibold leading-relaxed text-ink/75 tabular-nums"
                 title={r.date ? md(r.date) : r.dateNote}
               >
                 {r.date ? md(r.date) : r.dateNote}
               </span>
-              <span className="flex-1 min-w-0 text-[13px] text-ink/85 leading-snug">{r.text}</span>
-              {/* 펼치기: 오른쪽 끝 칸, 진회색 */}
-              <span className="shrink-0 w-[52px] text-right">
+              <span className="flex-1 min-w-0 text-[14px] font-medium text-ink leading-relaxed">
+                {r.text}
+                {/* 펼치기: 내용 바로 뒤에 붙인다 */}
                 {r.detail && (
                   <button
                     type="button"
-                    onClick={() => toggleOpen(r.id)}
-                    className="whitespace-nowrap text-[11px] font-semibold text-ink/55 hover:text-ink"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleOpen(r.id);
+                    }}
+                    className="ml-2 whitespace-nowrap rounded-md bg-ink/[0.05] px-1.5 py-0.5 align-[1px] text-[11px] font-semibold text-ink/60 hover:bg-ink/10 hover:text-ink"
                   >
                     {open.has(r.id) ? "접기 ▲" : "펼치기 ▼"}
                   </button>
                 )}
               </span>
-              <span className="shrink-0 flex gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition">
+              <span
+                onClick={(e) => e.stopPropagation()}
+                className="shrink-0 flex gap-2 pt-[2px] opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition"
+              >
                 <button
                   type="button"
                   onClick={() => {
@@ -219,7 +230,7 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
                       detail: r.detail ?? "",
                     });
                   }}
-                  className="text-[11px] text-ink/50 hover:text-indigo"
+                  className="text-[12px] text-ink/50 hover:text-indigo"
                 >
                   수정
                 </button>
@@ -227,7 +238,7 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
                   <button
                     type="button"
                     onClick={() => remove(r)}
-                    className="text-[11px] text-ink/50 hover:text-rose"
+                    className="text-[12px] text-ink/50 hover:text-rose"
                   >
                     삭제
                   </button>
@@ -235,13 +246,26 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
               </span>
              </div>
              {r.detail && open.has(r.id) && (
-               <div className="mt-1.5 ml-[172px] mr-[86px] whitespace-pre-wrap rounded-lg bg-ink/[0.03] px-3 py-2 text-xs text-ink/75 leading-relaxed">
-                 {r.detail}
+               // 본문 칸과 같은 왼쪽 선에서 시작, 너무 길게 퍼지지 않게 폭 제한, 빈 줄은 하나로
+               <div
+                 onClick={(e) => e.stopPropagation()}
+                 className="mt-2.5 ml-0 sm:ml-[180px] max-w-[880px] cursor-auto space-y-2 rounded-lg bg-ink/[0.035] px-4 py-3 text-[15px] text-ink/85 leading-[1.75]"
+               >
+                 {r.detail
+                   .split(/\n\s*\n+/)
+                   .map((p) => p.trim())
+                   .filter(Boolean)
+                   .map((p, pi) => (
+                     <p key={pi} className="whitespace-pre-wrap">
+                       {p}
+                     </p>
+                   ))}
                </div>
              )}
             </div>
           ),
         )}
+        </div>
         {error && <p className="text-xs text-rose">{error}</p>}
       </div>
     </section>
