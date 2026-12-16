@@ -26,6 +26,15 @@ export const subjectOrder = (s: string) => {
   return i < 0 ? MATERIAL_SUBJECTS.length : i;
 };
 
+/** 책 진행 상태 (노션 태그 색) */
+export const BOOK_STATUSES = [
+  { key: "planned", label: "예정", cls: "bg-[#E3E2E0] text-[#32302C]" },
+  { key: "doing", label: "진행 중", cls: "bg-[#D3E5EF] text-[#183347]" },
+  { key: "done", label: "완료", cls: "bg-[#DBEDDB] text-[#1C3829]" },
+  { key: "stopped", label: "중단", cls: "bg-[#FFE2DD] text-[#5D1715]" },
+] as const;
+export type BookStatus = (typeof BOOK_STATUSES)[number]["key"];
+
 export type Lecture = {
   subject: string;
   /** 강좌 (예: EBS 수학 강의 (함수 파트)) */
@@ -38,6 +47,8 @@ export type BookRow = {
   books: string;
   /** 서재에 표지로 보일 교과서 (textbooks.ts 의 이름, 예: "천재(김수학) 공통국어2"), 없으면 빈 값 */
   textbook?: string;
+  /** 책 이름(교과서는 "교과서")별 진행 상태. 없으면 표시 안 함 */
+  status?: Record<string, BookStatus>;
 };
 
 export type StudyMaterials = {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MATERIAL_SUBJECTS, type BookRow, type Lecture } from "@/lib/consulting/materials";
+import { BOOK_STATUSES, MATERIAL_SUBJECTS, type BookRow, type BookStatus, type Lecture } from "@/lib/consulting/materials";
 import { TEXTBOOK_COVERS, coverUrl, splitTextbook } from "@/lib/consulting/textbooks";
 
 type Part = "lectures" | "books";
@@ -45,6 +45,33 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
       setError(e instanceof Error ? e.message : "저장하지 못했습니다");
     } finally {
       setSaving(false);
+    }
+  }
+
+  // 서재에서 책 상태를 바꾸면 바로 저장 (수정 버튼 없이)
+  async function setStatus(rowIndex: number, name: string, st: BookStatus | "") {
+    const prev = rows;
+    const next = (rows as BookRow[]).map((r, i) => {
+      if (i !== rowIndex) return r;
+      const status = { ...(r.status ?? {}) };
+      if (st) status[name] = st;
+      else delete status[name];
+      return { ...r, status };
+    });
+    setRows(next);
+    setError(null);
+    try {
+      const res = await fetch("/api/materials", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ studentId, materials: { books: next } }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.error || "저장하지 못했습니다");
+      setRows(j.materials.books);
+    } catch (e) {
+      setRows(prev);
+      setError(e instanceof Error ? e.message : "저장하지 못했습니다");
     }
   }
 
@@ -146,7 +173,7 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
         ) : rows.length === 0 ? (
           <p className="text-sm text-ink/40">{cfg.empty}</p>
         ) : part === "books" ? (
-          <Shelf rows={rows as BookRow[]} />
+          <Shelf rows={rows as BookRow[]} onStatus={setStatus} />
         ) : (
           <table className="w-full">
             <tbody>
@@ -208,7 +235,7 @@ function Cover({ b, subject }: { b: ShelfBook; subject: string }) {
 }
 
 /** 서재: 과목마다 한 줄 선반, 책을 한 권씩 꽂고 아래에 책 이름(굵게)과 출판사를 적는다 */
-function Shelf({ rows }: { rows: BookRow[] }) {
+function Shelf({ rows, onStatus }: { rows: BookRow[]; onStatus: (rowIndex: number, name: string, st: BookStatus | "") => void }) {
   return (
     <div className="space-y-5">
       {rows.map((r, i) => {
@@ -229,6 +256,7 @@ function Shelf({ rows }: { rows: BookRow[] }) {
                       <div className="mt-3 w-full px-0.5">
                         <div className="text-[12px] font-bold text-ink leading-snug break-keep line-clamp-2">{b.name}</div>
                         {pub && <div className="text-[11px] text-ink/50 truncate">{pub}</div>}
+                        <StatusTag value={r.status?.[b.name]} onChange={(st) => onStatus(i, b.name, st)} />
                       </div>
                     </div>
                   );
@@ -239,5 +267,34 @@ function Shelf({ rows }: { rows: BookRow[] }) {
         );
       })}
     </div>
+  );
+}
+
+/** 진행 상태 태그: 누르면 예정·진행 중·완료·중단 중에서 고른다 (비어 있으면 회색 "상태") */
+function StatusTag({ value, onChange }: { value?: BookStatus; onChange: (st: BookStatus | "") => void }) {
+  const cur = BOOK_STATUSES.find((s) => s.key === value);
+  return (
+    <label className="relative mt-1 inline-flex">
+      <span
+        className={`rounded-[4px] px-1.5 py-px text-[11px] ${
+          cur ? cur.cls : "border border-dashed border-ink/15 text-ink/35"
+        }`}
+      >
+        {cur ? cur.label : "상태"}
+      </span>
+      <select
+        value={value ?? ""}
+        onChange={(e) => onChange(e.target.value as BookStatus | "")}
+        aria-label="진행 상태"
+        className="absolute inset-0 cursor-pointer opacity-0"
+      >
+        <option value="">없음</option>
+        {BOOK_STATUSES.map((s) => (
+          <option key={s.key} value={s.key}>
+            {s.label}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

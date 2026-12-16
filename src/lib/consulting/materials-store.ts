@@ -1,12 +1,24 @@
 import "server-only";
 import { getServiceClient } from "@/lib/supabase";
-import { subjectOrder, toMaterialSubject, type BookRow, type Lecture, type StudyMaterials } from "./materials";
+import { BOOK_STATUSES, subjectOrder, toMaterialSubject, type BookRow, type Lecture, type StudyMaterials } from "./materials";
 import { TEXTBOOK_COVERS } from "./textbooks";
 
 // 달력·주간 일정과 같은 비공개 버킷에, 학생마다 파일 하나로 저장한다.
 const BUCKET = "student-schedules";
 const pathOf = (studentId: string) => `materials/${studentId}.json`;
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+const STATUS_KEYS = BOOK_STATUSES.map((s) => s.key as string);
+function normalizeStatus(v: unknown): BookRow["status"] {
+  const out: Record<string, string> = {};
+  if (v && typeof v === "object") {
+    for (const [k, s] of Object.entries(v as Record<string, unknown>).slice(0, 40)) {
+      const name = k.trim().slice(0, 100);
+      if (name && typeof s === "string" && STATUS_KEYS.includes(s)) out[name] = s;
+    }
+  }
+  return out as BookRow["status"];
+}
 
 export function normalizeMaterials(v: unknown): StudyMaterials {
   const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
@@ -26,6 +38,7 @@ export function normalizeMaterials(v: unknown): StudyMaterials {
         subject: toMaterialSubject(str(r.subject, 20)),
         books: str(r.books, 200),
         textbook: TEXTBOOK_COVERS.includes(textbook) ? textbook : "",
+        status: normalizeStatus(r.status),
       } as BookRow;
     })
     .filter((r) => r.subject || r.books || r.textbook)
