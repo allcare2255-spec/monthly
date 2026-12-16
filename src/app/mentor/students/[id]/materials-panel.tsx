@@ -276,7 +276,7 @@ function StatusTag({ value, onChange }: { value?: BookStatus; onChange: (st: Boo
   return (
     <label className="relative mt-1 inline-flex">
       <span
-        className={`rounded-[4px] px-1.5 py-px text-[11px] ${
+        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
           cur ? cur.cls : "border border-dashed border-ink/15 text-ink/35"
         }`}
       >

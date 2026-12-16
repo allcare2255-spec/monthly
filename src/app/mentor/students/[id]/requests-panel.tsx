@@ -73,8 +73,8 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
             key={s.key}
             type="button"
             onClick={() => draft && setDraft({ ...draft, source: s.key })}
-            className={`rounded-[4px] px-1.5 py-0.5 text-[12px] leading-[18px] ${
-              draft?.source === s.key ? s.chip + " ring-1 ring-ink/25" : "bg-ink/[0.04] text-ink/45"
+            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none ${
+              draft?.source === s.key ? s.chip + " ring-1 ring-current/30" : "bg-ink/[0.04] text-ink/40"
             }`}
           >
             {s.label}
@@ -166,9 +166,9 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
           ) : (
             <div key={r.id} className="group rounded-lg px-1.5 py-1.5 hover:bg-ink/[0.03]">
              <div className="flex items-start gap-2">
-              <span className="shrink-0 w-[66px]">
+              <span className="shrink-0 w-[72px]">
                 <span
-                  className={`inline-block rounded-[4px] px-1.5 text-[12px] leading-[20px] whitespace-nowrap ${requestSourceOf(r.source).chip}`}
+                  className={`inline-block rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none whitespace-nowrap ${requestSourceOf(r.source).chip}`}
                 >
                   {requestSourceOf(r.source).label}
                 </span>
@@ -209,7 +209,7 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
               </span>
              </div>
              {r.detail && open.has(r.id) && (
-               <div className="mt-1.5 ml-[130px] whitespace-pre-wrap rounded-lg bg-ink/[0.03] px-3 py-2 text-xs text-ink/75 leading-relaxed">
+               <div className="mt-1.5 ml-[136px] whitespace-pre-wrap rounded-lg bg-ink/[0.03] px-3 py-2 text-xs text-ink/75 leading-relaxed">
                  {r.detail}
                </div>
              )}

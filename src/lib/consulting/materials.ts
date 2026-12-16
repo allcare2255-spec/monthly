@@ -26,12 +26,12 @@ export const subjectOrder = (s: string) => {
   return i < 0 ? MATERIAL_SUBJECTS.length : i;
 };
 
-/** 책 진행 상태 (노션 태그 색) */
+/** 책 진행 상태 (대시보드 배지 색) */
 export const BOOK_STATUSES = [
-  { key: "planned", label: "예정", cls: "bg-[#E3E2E0] text-[#32302C]" },
-  { key: "doing", label: "진행 중", cls: "bg-[#D3E5EF] text-[#183347]" },
-  { key: "done", label: "완료", cls: "bg-[#DBEDDB] text-[#1C3829]" },
-  { key: "stopped", label: "중단", cls: "bg-[#FFE2DD] text-[#5D1715]" },
+  { key: "planned", label: "예정", cls: "bg-ink/[0.06] text-ink/55" },
+  { key: "doing", label: "진행 중", cls: "bg-sunset/15 text-[#C2410C]" },
+  { key: "done", label: "완료", cls: "bg-indigo/10 text-indigo" },
+  { key: "stopped", label: "중단", cls: "bg-rose/10 text-rose" },
 ] as const;
 export type BookStatus = (typeof BOOK_STATUSES)[number]["key"];
 

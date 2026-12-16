@@ -5,11 +5,11 @@
 
 // 태그 색은 노션 태그처럼: 테두리 없이 옅은 바탕 + 진한 글씨, 모서리는 살짝만 둥글게
 export const REQUEST_SOURCES = [
-  { key: "parent", label: "학부모님", chip: "bg-[#FFE2DD] text-[#5D1715]" },
-  { key: "student", label: "학생", chip: "bg-[#D3E5EF] text-[#183347]" },
-  { key: "manager", label: "매니저", chip: "bg-[#FDECC8] text-[#402C1B]" },
-  { key: "ceo", label: "대표님", chip: "bg-[#E8DEEE] text-[#412454]" },
-  { key: "mentor", label: "멘토 메모", chip: "bg-[#DBEDDB] text-[#1C3829]" },
+  { key: "parent", label: "학부모님", chip: "bg-rose/10 text-rose" },
+  { key: "student", label: "학생", chip: "bg-indigo/10 text-indigo" },
+  { key: "manager", label: "매니저", chip: "bg-sunset/15 text-[#C2410C]" },
+  { key: "ceo", label: "대표님", chip: "bg-fuchsia/10 text-fuchsia" },
+  { key: "mentor", label: "멘토 메모", chip: "bg-ink/[0.06] text-ink/55" },
 ] as const;
 
 export type RequestSource = (typeof REQUEST_SOURCES)[number]["key"];
