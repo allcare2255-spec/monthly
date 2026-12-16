@@ -151,7 +151,8 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
       <section className="rounded-2xl bg-white border border-ink/5 p-6 shadow-sm">
         <h2 className="text-base font-bold text-ink mb-4">학생 정보</h2>
         {/* [수정 2-3] 고등학교 / 학생 전화번호 / 첫 코칭 시작일 순 */}
-        <div className="grid grid-cols-2 gap-4 text-sm">
+        {/* 학교·전화번호·코칭 시작일 한 줄 (관리자는 학부모 연락처까지 네 칸) */}
+        <div className={`grid ${isAdmin ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"} gap-4 text-sm`}>
           <Info label="학교" value={student.high_school} />
           <Info label="학생 전화번호" value={student.phone} />
           <Info label="코칭 시작일" value={student.coaching_start_date} />
