@@ -75,11 +75,9 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
     }
   }
 
-  // 인강 표의 기록 칸: 수정 화면으로 바꾸지 않고 그 자리에서 고쳐 바로 저장
-  async function saveNote(rowIndex: number, note: string) {
+  // 인강 표: 수정 화면 없이 그 자리에서 고치고(과목·강좌·기록), 끌어서 순서 바꾸고, 줄 추가·삭제 후 바로 저장
+  async function saveLectures(next: Lecture[]) {
     const prev = rows;
-    if (((prev[rowIndex] as Lecture).note ?? "") === note) return;
-    const next = (rows as Lecture[]).map((r, i) => (i === rowIndex ? { ...r, note } : r));
     setRows(next);
     setError(null);
     try {
@@ -107,7 +105,6 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
   const btn = "rounded-lg border border-ink/10 px-2.5 py-1 text-xs font-semibold";
   const input =
     "h-8 w-full rounded-md border border-ink/15 bg-white px-2 text-xs text-ink placeholder:text-ink/35 focus:outline-none focus:border-indigo";
-  const td = "py-2 pr-3 align-top text-[13px] text-ink/85 leading-snug";
 
   return (
     <section className={`rounded-2xl bg-white border shadow-sm ${draft ? "border-indigo/30" : "border-ink/5"}`}>
@@ -122,7 +119,7 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
               {saving ? "저장 중…" : "저장"}
             </button>
           </div>
-        ) : (
+        ) : part === "lectures" ? null : (
           <button
             type="button"
             onClick={() => {
@@ -211,36 +208,17 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
               {cfg.add}
             </button>
           </div>
+        ) : part === "lectures" ? (
+          <LectureTable rows={rows as Lecture[]} onSave={saveLectures} />
         ) : rows.length === 0 ? (
           <p className="text-sm text-ink/40">{cfg.empty}</p>
-        ) : part === "books" ? (
+        ) : (
           <Shelf
             rows={rows as BookRow[]}
             studentId={studentId}
             onStatus={setStatus}
             onPickCover={(subject, book, has) => setPicking({ subject, book, has })}
           />
-        ) : (
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-ink/[0.06]">
-                <th className="py-1.5 pr-3 text-left text-[11px] font-semibold text-ink/45 w-[72px]">과목</th>
-                <th className="py-1.5 pr-3 text-left text-[11px] font-semibold text-ink/45">강좌</th>
-                <th className="py-1.5 pr-3 text-left text-[11px] font-semibold text-ink/45">기록</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, i) => (
-                <tr key={i} className="border-b border-ink/[0.04] last:border-0">
-                  <td className={`${td} w-[72px] font-semibold whitespace-nowrap`}>{r.subject}</td>
-                  <td className={td}>{textOf(part, r)}</td>
-                  <td className={`${td} text-ink/60 py-1`}>
-                    <NoteCell value={(r as Lecture).note ?? ""} onSave={(v) => saveNote(i, v)} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         )}
         {error && <p className="pt-2 text-xs text-rose">{error}</p>}
       </div>
@@ -251,9 +229,195 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
   );
 }
 
-/** 표 안의 기록 한 칸: 누르면 그 자리에서 입력칸이 되고, Enter나 다른 곳을 누르면 저장, Esc는 취소 */
-function NoteCell({ value, onSave }: { value: string; onSave: (v: string) => void }) {
-  const [text, setText] = useState<string | null>(null);
+/**
+ * 인강 표: 수정 화면 없이 바로 고친다.
+ * - 과목: 눌러서 고르기 / 강좌·기록: 눌러서 그 자리에서 입력
+ * - 왼쪽 손잡이(⋮⋮)를 끌어 순서 바꾸기, 오른쪽 ×로 줄 삭제, 아래 '+ 인강 추가'
+ */
+function LectureTable({ rows, onSave }: { rows: Lecture[]; onSave: (next: Lecture[]) => void }) {
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [dragOver, setDragOver] = useState<number | null>(null);
+  // 새로 추가한 줄: 강좌를 적기 전까지는 저장하지 않고 화면에만 둔다
+  const [adding, setAdding] = useState<Lecture | null>(null);
+
+  const update = (i: number, patch: Partial<Lecture>) => {
+    const cur = rows[i];
+    if (Object.entries(patch).every(([k, v]) => (cur as Record<string, unknown>)[k] === v)) return;
+    onSave(rows.map((r, ri) => (ri === i ? { ...r, ...patch } : r)));
+  };
+  const move = (from: number, to: number) => {
+    if (from === to) return;
+    const next = rows.slice();
+    const [it] = next.splice(from, 1);
+    next.splice(to, 0, it);
+    onSave(next);
+  };
+  const removeRow = (i: number) => {
+    const r = rows[i];
+    if (!window.confirm(`이 인강을 지울까요?\n\n${[r.subject, r.course].filter(Boolean).join(" · ")}`)) return;
+    onSave(rows.filter((_, ri) => ri !== i));
+  };
+
+  const th = "py-1.5 pr-3 text-left text-[11px] font-semibold text-ink/45";
+  const td = "py-1 pr-3 align-top text-[13px] leading-snug";
+
+  return (
+    <div>
+      <table className="w-full">
+        <thead>
+          <tr className="border-b border-ink/[0.06]">
+            <th className="w-[22px]" />
+            <th className={`${th} w-[84px]`}>과목</th>
+            <th className={`${th} w-[32%]`}>강좌</th>
+            <th className={th}>기록</th>
+            <th className="w-[26px]" />
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr
+              key={`${i}-${r.course}`}
+              onDragOver={(e) => {
+                if (dragFrom === null) return;
+                e.preventDefault();
+                setDragOver(i);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (dragFrom !== null) move(dragFrom, i);
+                setDragFrom(null);
+                setDragOver(null);
+              }}
+              className={`group border-b border-ink/[0.04] last:border-0 ${dragFrom === i ? "opacity-40" : ""} ${
+                dragOver === i && dragFrom !== null && dragFrom !== i
+                  ? dragFrom < i
+                    ? "shadow-[inset_0_-2px_0_#0ea5e9]"
+                    : "shadow-[inset_0_2px_0_#0ea5e9]"
+                  : ""
+              }`}
+            >
+              <td className="py-1 align-top">
+                <span
+                  draggable
+                  onDragStart={(e) => {
+                    setDragFrom(i);
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", String(i));
+                  }}
+                  onDragEnd={() => {
+                    setDragFrom(null);
+                    setDragOver(null);
+                  }}
+                  title="끌어서 순서 바꾸기"
+                  className="mt-[3px] grid h-6 w-5 cursor-grab place-items-center rounded text-[13px] leading-none text-ink/25 hover:bg-ink/5 hover:text-ink/60 active:cursor-grabbing"
+                >
+                  ⋮⋮
+                </span>
+              </td>
+              <td className={`${td} w-[84px]`}>
+                <select
+                  value={r.subject}
+                  onChange={(e) => update(i, { subject: e.target.value as Lecture["subject"] })}
+                  title="눌러서 과목 바꾸기"
+                  className={`-mx-1 w-full cursor-pointer appearance-none rounded-md bg-transparent px-1 py-1 text-[13px] font-semibold hover:bg-indigo/5 focus:outline-none focus:ring-1 focus:ring-indigo/50 ${
+                    r.subject ? "text-ink" : "text-ink/30"
+                  }`}
+                >
+                  <option value="">과목</option>
+                  {MATERIAL_SUBJECTS.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </td>
+              <td className={`${td} text-ink/85`}>
+                <EditCell value={r.course} placeholder="강좌 적기" title="눌러서 강좌 고치기" onSave={(v) => v && update(i, { course: v })} />
+              </td>
+              <td className={`${td} text-ink/60`}>
+                <EditCell value={r.note ?? ""} placeholder="기록 추가" title="눌러서 기록 고치기" onSave={(v) => update(i, { note: v })} />
+              </td>
+              <td className="py-1 align-top text-right">
+                <button
+                  type="button"
+                  onClick={() => removeRow(i)}
+                  aria-label="이 인강 삭제"
+                  className="mt-[3px] h-6 w-6 rounded text-ink/30 opacity-0 transition hover:bg-rose/10 hover:text-rose group-hover:opacity-100 focus:opacity-100"
+                >
+                  ×
+                </button>
+              </td>
+            </tr>
+          ))}
+          {adding && (
+            <tr className="border-t border-ink/[0.04]">
+              <td />
+              <td className={`${td} w-[84px]`}>
+                <select
+                  value={adding.subject}
+                  onChange={(e) => setAdding({ ...adding, subject: e.target.value as Lecture["subject"] })}
+                  className={`-mx-1 w-full rounded-md border border-ink/15 bg-white px-1 py-1 text-[13px] font-semibold focus:outline-none focus:border-indigo ${
+                    adding.subject ? "text-ink" : "text-ink/35"
+                  }`}
+                >
+                  <option value="">과목</option>
+                  {MATERIAL_SUBJECTS.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </td>
+              <td className={td} colSpan={2}>
+                <EditCell
+                  value=""
+                  startOpen
+                  placeholder="강좌를 적고 Enter (예: EBS 수학 강의 함수 파트)"
+                  title=""
+                  onSave={(v) => {
+                    const a = adding;
+                    setAdding(null);
+                    if (v) onSave([...rows, { ...a, course: v }]);
+                  }}
+                  onCancel={() => setAdding(null)}
+                />
+              </td>
+              <td />
+            </tr>
+          )}
+        </tbody>
+      </table>
+      {rows.length === 0 && !adding && <p className="py-2 text-sm text-ink/40">듣는 인강이 없습니다.</p>}
+      {!adding && (
+        <button
+          type="button"
+          onClick={() => setAdding({ subject: "" as Lecture["subject"], course: "", note: "" })}
+          className="mt-2 text-[12px] font-semibold text-indigo hover:underline"
+        >
+          + 인강 추가
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** 표 안의 한 칸: 누르면 그 자리에서 입력칸이 되고, Enter나 다른 곳을 누르면 저장, Esc는 취소 */
+function EditCell({
+  value,
+  onSave,
+  onCancel,
+  placeholder,
+  title,
+  startOpen,
+}: {
+  value: string;
+  onSave: (v: string) => void;
+  onCancel?: () => void;
+  placeholder: string;
+  title: string;
+  startOpen?: boolean;
+}) {
+  const [text, setText] = useState<string | null>(startOpen ? value : null);
   const ref = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -276,23 +440,27 @@ function NoteCell({ value, onSave }: { value: string; onSave: (v: string) => voi
       <button
         type="button"
         onClick={() => setText(value)}
-        title="눌러서 기록 고치기"
+        title={title}
         className="block w-full min-h-[28px] rounded-md px-2 py-1 -mx-2 text-left hover:bg-indigo/5 cursor-text"
       >
-        {value || <span className="text-ink/30">기록 추가</span>}
+        {value || <span className="text-ink/30">{placeholder}</span>}
       </button>
     );
   }
   const done = (save: boolean) => {
     const v = (text ?? "").trim();
+    // 새 줄(startOpen)에서 아무것도 안 적고 다른 곳(과목 고르기 등)을 누르면 그대로 둔다
+    if (save && startOpen && !v) return;
     setText(null);
     if (save) onSave(v);
+    else onCancel?.();
   };
   return (
     <textarea
       ref={ref}
       rows={1}
       value={text}
+      placeholder={placeholder}
       onChange={(e) => setText(e.target.value)}
       onBlur={() => done(true)}
       onKeyDown={(e) => {
@@ -304,7 +472,7 @@ function NoteCell({ value, onSave }: { value: string; onSave: (v: string) => voi
           done(false);
         }
       }}
-      className="block w-full resize-none overflow-hidden rounded-md border border-indigo/50 bg-white px-2 py-1 -mx-2 text-[13px] leading-snug text-ink focus:outline-none"
+      className="block w-full resize-none overflow-hidden rounded-md border border-indigo/50 bg-white px-2 py-1 -mx-2 text-[13px] leading-snug text-ink placeholder:text-ink/35 focus:outline-none"
     />
   );
 }
