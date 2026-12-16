@@ -270,11 +270,16 @@ function Shelf({ rows, onStatus }: { rows: BookRow[]; onStatus: (rowIndex: numbe
               <div className="relative flex items-start gap-2 px-1 min-w-max">
                 {list.map((b, bi) => {
                   const pub = b.cover ? splitTextbook(b.cover).publisher : null;
+                  // 완료·중단한 책은 흐리게 (표지 흑백, 이름 회색)
+                  const st = r.status?.[b.name];
+                  const off = st === "done" || st === "stopped";
                   return (
                     <div key={bi} className="w-[100px] flex flex-col items-center text-center" title={b.cover ?? b.name}>
-                      <Cover b={b} subject={r.subject} />
+                      <div className={`transition ${off ? "grayscale opacity-45" : ""}`}>
+                        <Cover b={b} subject={r.subject} />
+                      </div>
                       <div className="mt-3 w-full px-0.5">
-                        <div className="text-[12px] font-bold text-ink leading-snug break-keep line-clamp-2">{b.name}</div>
+                        <div className={`text-[12px] font-bold leading-snug break-keep line-clamp-2 ${off ? "text-ink/35" : "text-ink"}`}>{b.name}</div>
                         {pub && <div className="text-[11px] text-ink/50 truncate">{pub}</div>}
                         <StatusTag value={r.status?.[b.name]} onChange={(st) => onStatus(i, b.name, st)} />
                       </div>
