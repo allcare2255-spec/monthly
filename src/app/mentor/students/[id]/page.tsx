@@ -147,7 +147,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
   // 이름 옆 카테고리 (보이는 칸만)
   const sectionTabs: SectionTab[] = [
     { key: "info", label: "학생 정보" },
-    { key: "rules", label: "생활 시간" },
+    { key: "rules", label: "인증 시간" },
     { key: "review", label: "복습 테스트" },
     { key: "consult", label: "컨설팅 제출" },
     { key: "coaching", label: "코칭 진행" },
