@@ -37,12 +37,16 @@ function issueDate(title: string, createdAt: string) {
   return { key, label: `${mo}월 ${d}일 (${dow})`, cleanTitle };
 }
 
-export function ReviewList({ rows }: { rows: ReviewRow[] }) {
+/**
+ * 복습 목록 (출제일별 표). 전체 학생 테스트 화면과 학생 화면이 같이 쓴다.
+ * 학생 화면(oneStudent)에서는 학생 칸·학생 고르기를 빼고, 링크에 ?from=student 를 붙인다.
+ */
+export function ReviewList({ rows, oneStudent = false, pageSize = PAGE }: { rows: ReviewRow[]; oneStudent?: boolean; pageSize?: number }) {
   const [q, setQ] = useState("");
   const [student, setStudent] = useState("");
   const [subject, setSubject] = useState("");
   const [status, setStatus] = useState<ReviewStatus | "">("");
-  const [limit, setLimit] = useState(PAGE);
+  const [limit, setLimit] = useState(pageSize);
 
   const items = useMemo(
     () =>
@@ -83,7 +87,8 @@ export function ReviewList({ rows }: { rows: ReviewRow[] }) {
     else groups.push({ key: r.key, label: r.label, rows: [r] });
   }
 
-  const resetLimit = () => setLimit(PAGE);
+  const resetLimit = () => setLimit(pageSize);
+  const cols = oneStudent ? "md:grid-cols-[1fr_120px_110px]" : "md:grid-cols-[1fr_110px_120px_110px]";
   const selectCls =
     "h-10 appearance-none rounded-lg border border-ink/15 bg-white pl-3 pr-9 text-sm text-ink/80 cursor-pointer hover:border-ink/30 focus:outline-none focus:border-indigo";
 
@@ -99,11 +104,13 @@ export function ReviewList({ rows }: { rows: ReviewRow[] }) {
           <input
             value={q}
             onChange={(e) => { setQ(e.target.value); resetLimit(); }}
-            placeholder="제목, 학생, 과목으로 찾기"
+            placeholder={oneStudent ? "제목, 과목으로 찾기" : "제목, 학생, 과목으로 찾기"}
             className="h-10 w-full rounded-lg border border-ink/15 bg-white pl-9 pr-3 text-sm text-ink placeholder:text-ink/40 hover:border-ink/30 focus:outline-none focus:border-indigo"
           />
         </div>
-        <Select value={student} onChange={(v) => { setStudent(v); resetLimit(); }} className={selectCls} all="학생 전체" options={students} />
+        {!oneStudent && (
+          <Select value={student} onChange={(v) => { setStudent(v); resetLimit(); }} className={selectCls} all="학생 전체" options={students} />
+        )}
         <Select value={subject} onChange={(v) => { setSubject(v); resetLimit(); }} className={selectCls} all="과목 전체" options={subjects} />
       </div>
 
@@ -128,9 +135,9 @@ export function ReviewList({ rows }: { rows: ReviewRow[] }) {
 
       {/* 목록 */}
       <div className="rounded-lg bg-white border border-ink/10 overflow-hidden">
-        <div className="hidden md:grid grid-cols-[1fr_110px_120px_110px] gap-4 px-5 py-2.5 border-b border-ink/10 bg-indigo/[0.04] text-xs font-medium text-ink/55">
+        <div className={`hidden md:grid ${cols} gap-4 px-5 py-2.5 border-b border-ink/10 bg-indigo/[0.04] text-xs font-medium text-ink/55`}>
           <div>제목</div>
-          <div>학생</div>
+          {!oneStudent && <div>학생</div>}
           <div>과목</div>
           <div>상태</div>
         </div>
@@ -149,12 +156,12 @@ export function ReviewList({ rows }: { rows: ReviewRow[] }) {
             {g.rows.map((r) => (
               <Link
                 key={r.id}
-                href={`/mentor/review/${r.id}`}
-                className="block md:grid md:grid-cols-[1fr_110px_120px_110px] md:items-center gap-4 px-5 py-3 border-b border-ink/[0.06] hover:bg-ink/[0.02] transition"
+                href={oneStudent ? `/mentor/review/${r.id}?from=student` : `/mentor/review/${r.id}`}
+                className={`block md:grid ${cols} md:items-center gap-4 px-5 py-3 border-b border-ink/[0.06] hover:bg-ink/[0.02] transition`}
               >
                 <div className="text-[15px] font-medium text-ink truncate" title={r.title}>{r.cleanTitle}</div>
                 <div className="mt-1.5 md:mt-0 flex flex-wrap items-center gap-1.5 md:contents">
-                  <div className="text-sm text-ink/70 truncate">{r.studentName ?? "-"}</div>
+                  {!oneStudent && <div className="text-sm text-ink/70 truncate">{r.studentName ?? "-"}</div>}
                   <div className="text-sm text-ink/55 truncate">{r.subject ?? "-"}</div>
                   <div className="text-xs"><ReviewStatusBadge status={r.status} quiet /></div>
                 </div>
@@ -167,7 +174,7 @@ export function ReviewList({ rows }: { rows: ReviewRow[] }) {
       {filtered.length > limit && (
         <button
           type="button"
-          onClick={() => setLimit((n) => n + PAGE)}
+          onClick={() => setLimit((n) => n + pageSize)}
           className="w-full rounded-lg border border-ink/15 bg-white py-2.5 text-sm text-ink/70 hover:border-ink/30"
         >
           더 보기 ({filtered.length - limit}개 남음)
