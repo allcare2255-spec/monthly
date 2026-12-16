@@ -5,7 +5,7 @@ import { loadRequests, normalizeRequest, saveRequests } from "@/lib/consulting/r
 
 export const dynamic = "force-dynamic";
 
-/** 학생 요청 사항 추가·수정·삭제: 관리자, 또는 그 학생 담당 멘토 */
+/** 학생 요청 사항 추가·수정 (삭제는 없음): 관리자, 또는 그 학생 담당 멘토 */
 export async function POST(req: Request) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "로그인이 필요합니다" }, { status: 401 });
@@ -26,12 +26,7 @@ export async function POST(req: Request) {
 
   try {
     const list = await loadRequests(studentId);
-    if (body?.action === "delete") {
-      const id = String(body?.id || "");
-      const next = list.filter((r) => r.id !== id);
-      await saveRequests(studentId, next);
-      return NextResponse.json({ ok: true, requests: next });
-    }
+    // 요청 사항은 지우지 않는다 (추가·수정만)
     if (body?.action === "upsert") {
       const item = normalizeRequest(body?.request);
       if (!item) return NextResponse.json({ error: "내용을 적어주세요" }, { status: 400 });

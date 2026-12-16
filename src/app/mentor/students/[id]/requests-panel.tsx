@@ -62,20 +62,6 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
     }
   }
 
-  async function remove(r: StudentRequest) {
-    if (!confirm(`'${r.text}' 줄을 지울까요?`)) return;
-    setSaving(true);
-    setError(null);
-    try {
-      setItems(await post({ action: "delete", id: r.id }));
-      if (draft?.id === r.id) setDraft(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "지우지 못했습니다");
-    } finally {
-      setSaving(false);
-    }
-  }
-
   const input =
     "h-8 rounded-md border border-ink/15 bg-white px-2 text-xs text-ink placeholder:text-ink/35 focus:outline-none focus:border-indigo";
 
@@ -219,14 +205,6 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
                   className="text-[11px] text-ink/50 hover:text-indigo"
                 >
                   수정
-                </button>
-                <button
-                  type="button"
-                  onClick={() => remove(r)}
-                  className="h-5 w-5 rounded text-ink/40 hover:bg-rose/10 hover:text-rose"
-                  aria-label="이 줄 삭제"
-                >
-                  ×
                 </button>
               </span>
              </div>
