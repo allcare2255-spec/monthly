@@ -89,55 +89,56 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
     }
   }
 
-  const input =
-    "h-8 rounded-md border border-ink/15 bg-white px-2 text-xs text-ink placeholder:text-ink/35 focus:outline-none focus:border-indigo";
-
-  const form = (
-    <div className="rounded-xl border border-indigo/30 bg-indigo/[0.03] p-2.5 space-y-2">
-      <div className="flex flex-wrap gap-1">
-        {REQUEST_SOURCES.map((s) => (
-          <button
-            key={s.key}
-            type="button"
-            onClick={() => draft && setDraft({ ...draft, source: s.key })}
-            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none ${
-              draft?.source === s.key ? s.chip + " ring-1 ring-current/30" : "bg-ink/[0.04] text-ink/40"
-            }`}
-          >
-            {s.label}
-          </button>
-        ))}
-      </div>
-      <div className="grid grid-cols-[128px_minmax(0,1fr)] gap-1.5">
+  // 수정할 때도 보기 줄과 같은 자리·같은 글자 크기로 (출처 칩 → 날짜 → 한 줄 요약, 아래에 펼친 내용 자리)
+  const field = "rounded-md bg-white ring-1 ring-ink/15 focus:outline-none focus:ring-indigo placeholder:text-ink/30";
+  const src = draft ? requestSourceOf(draft.source) : null;
+  const form = draft && (
+    <div className="-mx-2 rounded-lg bg-indigo/[0.03] px-2 py-3 ring-1 ring-indigo/25">
+      <div className="flex items-start gap-3">
+        {/* 출처: 칩 모양 그대로, 누르면 고르기 */}
+        <span className="shrink-0 w-[72px] pt-[1px]">
+          <label className="relative inline-block">
+            <span
+              className={`inline-block rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none whitespace-nowrap ${src?.chip}`}
+            >
+              {src?.label} ▾
+            </span>
+            <select
+              value={draft.source}
+              onChange={(e) => setDraft({ ...draft, source: e.target.value as RequestSource })}
+              aria-label="누가 요청했는지"
+              className="absolute inset-0 cursor-pointer opacity-0"
+            >
+              {REQUEST_SOURCES.map((s) => (
+                <option key={s.key} value={s.key}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </span>
         {/* 날짜는 글자로 직접: 12/1, 여러 번이면 11/23, 12/1, 모르면 신청 전 상담 같은 말 */}
         <input
-          value={draft?.dateNote ?? ""}
-          onChange={(e) => draft && setDraft({ ...draft, dateNote: e.target.value })}
-          placeholder="날짜 (예: 11/23, 12/1)"
+          value={draft.dateNote}
+          onChange={(e) => setDraft({ ...draft, dateNote: e.target.value })}
+          placeholder="12/1"
+          title="12/1처럼 적고, 여러 번이면 11/23, 12/1. 모르면 '신청 전 상담'처럼 적거나 비워 둬요"
           maxLength={20}
-          className={`${input} w-full px-2`}
+          className={`${field} shrink-0 w-[84px] -my-0.5 px-1.5 py-0.5 text-[13px] font-semibold leading-relaxed text-ink/75 tabular-nums`}
           aria-label="날짜"
         />
         <input
-          value={draft?.text ?? ""}
-          onChange={(e) => draft && setDraft({ ...draft, text: e.target.value })}
+          value={draft.text}
+          onChange={(e) => setDraft({ ...draft, text: e.target.value })}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.nativeEvent.isComposing) save();
+            if (e.key === "Escape") setDraft(null);
           }}
           placeholder="한 줄 요약"
-          className={input}
+          className={`${field} flex-1 min-w-0 -my-0.5 px-2 py-0.5 text-[14px] font-medium leading-relaxed text-ink`}
           autoFocus
         />
-      </div>
-      <textarea
-        value={draft?.detail ?? ""}
-        onChange={(e) => draft && setDraft({ ...draft, detail: e.target.value })}
-        placeholder="세부 내용 (선택, 원문 그대로 붙여넣어도 돼요). 펼치기를 누르면 보여요."
-        className="w-full min-h-[64px] rounded-md border border-ink/15 bg-white px-2 py-1.5 text-xs text-ink placeholder:text-ink/35 focus:outline-none focus:border-indigo"
-      />
-      <div className="flex items-center justify-between">
-        <span className="text-[10px] text-ink/40">날짜는 12/1처럼 적고, 여러 번이면 쉼표로 이어 적어요. 모르면 &quot;신청 전 상담&quot;처럼 적거나 비워둬도 돼요.</span>
-        <div className="flex gap-1.5">
+        <span className="shrink-0 flex gap-2 pt-[2px]">
           <button
             type="button"
             onClick={() => {
@@ -145,15 +146,23 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
               setError(null);
             }}
             disabled={saving}
-            className="rounded-lg border border-ink/10 px-2.5 py-1 text-xs font-semibold text-ink/60 hover:bg-ink/5"
+            className="text-[12px] text-ink/50 hover:text-ink"
           >
             취소
           </button>
-          <button type="button" onClick={save} disabled={saving} className="btn-gradient rounded-lg px-3 py-1 text-xs font-semibold">
+          <button type="button" onClick={save} disabled={saving} className="text-[12px] font-semibold text-indigo hover:underline">
             {saving ? "저장 중…" : "저장"}
           </button>
-        </div>
+        </span>
       </div>
+      {/* 펼친 내용 자리 그대로 */}
+      <textarea
+        value={draft.detail}
+        onChange={(e) => setDraft({ ...draft, detail: e.target.value })}
+        placeholder="세부 내용 (선택, 원문 그대로 붙여넣어도 돼요). 펼치기를 누르면 보여요."
+        rows={Math.min(14, Math.max(3, draft.detail.split("\n").length + Math.ceil(draft.detail.length / 90)))}
+        className={`${field} mt-2.5 ml-0 sm:ml-[180px] block w-[calc(100%-0px)] sm:w-[calc(100%-180px)] max-w-[880px] resize-y bg-white px-4 py-3 text-[15px] leading-[1.75] text-ink/85`}
+      />
     </div>
   );
 
@@ -175,12 +184,12 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
       <div className="rounded-2xl bg-white border border-ink/5 shadow-sm">
 
       <div className="px-5 py-4">
-        {draft && !draft.id && form}
+        {draft && !draft.id && <div className="pb-2">{form}</div>}
         {items.length === 0 && !draft && <p className="text-sm text-ink/40 py-1">아직 적은 요청이 없습니다.</p>}
         <div className="divide-y divide-ink/[0.07]">
         {sorted(items).map((r) =>
           draft?.id === r.id ? (
-            <div key={r.id} className="py-2">{form}</div>
+            <div key={r.id} className="py-1">{form}</div>
           ) : (
             <div
               key={r.id}
