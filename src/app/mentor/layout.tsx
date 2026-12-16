@@ -20,8 +20,8 @@ export default async function MentorLayout({ children }: { children: React.React
               { href: "/admin/students", label: "학생 관리" },
             ]
           : [
-              { href: "/mentor", label: "학생 목록" },
-              { href: "/mentor/review", label: "복습 테스트" },
+              { href: "/mentor", label: "전체 학생 목록" },
+              { href: "/mentor/review", label: "전체 학생 테스트" },
               ...(calendarEnabledFor(session.mentorId, false)
                 ? [{ href: "/mentor/calendar", label: "전체 학생 달력" }]
                 : []),
