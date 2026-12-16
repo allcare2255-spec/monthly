@@ -39,7 +39,6 @@ export function normalizeMaterials(v: unknown): StudyMaterials {
       return { subject: toMaterialSubject(str(r.subject, 20)), course: str(r.course, 100), note: str(r.note, 200) } as Lecture;
     })
     .filter((r) => r.subject || r.course)
-    .sort((a, b) => subjectOrder(a.subject) - subjectOrder(b.subject))
     .slice(0, 30);
   const books = (Array.isArray(o.books) ? o.books : [])
     .map((x) => {

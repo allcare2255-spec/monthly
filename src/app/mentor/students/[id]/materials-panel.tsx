@@ -7,88 +7,30 @@ import { TEXTBOOK_COVERS, coverUrl, splitTextbook } from "@/lib/consulting/textb
 type Part = "lectures" | "books";
 type Row = Lecture | BookRow;
 
-const CONFIG: Record<Part, { title: string; empty: string; add: string; placeholder: string }> = {
-  lectures: { title: "인강", empty: "듣는 인강이 없습니다.", add: "+ 인강 추가", placeholder: "강좌 (예: EBS 수학 강의 (함수 파트))" },
-  books: { title: "교과서·문제집", empty: "적은 교재가 없습니다.", add: "+ 과목 추가", placeholder: "교재 (쉼표로 여럿, 예: 교과서, 쎈)" },
-};
+const TITLE: Record<Part, string> = { lectures: "인강", books: "교과서·문제집" };
 
-// 두 표가 같은 모양(과목 + 내용 한 칸)이라 하나로 그린다. 인강은 course, 교재는 books 칸
-const textOf = (part: Part, r: Row) => (part === "lectures" ? (r as Lecture).course : (r as BookRow).books);
-const withText = (part: Part, r: Row, v: string): Row =>
-  part === "lectures" ? { ...(r as Lecture), course: v } : { ...(r as BookRow), books: v };
-const blank = (part: Part): Row => (part === "lectures" ? { subject: "", course: "", note: "" } : { subject: "", books: "", textbook: "" });
-
-/** 학생 화면 오른쪽, 고정 일정과 요청 사항 사이: 교과서·문제집 칸 / 인강 칸 (각각 따로 수정) */
+/**
+ * 학생 화면 오른쪽: 교과서·문제집 칸 / 인강 칸.
+ * 따로 수정 화면 없이 서재·표에서 바로 고치고, 고칠 때마다 바로 저장한다.
+ */
 export function MaterialsPanel({ studentId, part, initial }: { studentId: string; part: Part; initial: Row[] }) {
-  const cfg = CONFIG[part];
   const [rows, setRows] = useState<Row[]>(initial);
-  const [draft, setDraft] = useState<Row[] | null>(null);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function save() {
-    if (!draft) return;
-    setSaving(true);
+  // 이 칸 부분만 보낸다 (다른 칸 내용은 서버에서 그대로 둔다). 먼저 화면에 반영하고, 실패하면 되돌린다
+  async function persist(next: Row[]) {
+    const prev = rows;
+    setRows(next);
     setError(null);
     try {
-      // 이 칸 부분만 보낸다. 다른 칸 내용은 서버에서 그대로 둔다
       const res = await fetch("/api/materials", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ studentId, materials: { [part]: draft } }),
+        body: JSON.stringify({ studentId, materials: { [part]: next } }),
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error || "저장하지 못했습니다");
       setRows(j.materials[part]);
-      setDraft(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "저장하지 못했습니다");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  // 서재에서 책 상태를 바꾸면 바로 저장 (수정 버튼 없이)
-  async function setStatus(rowIndex: number, name: string, st: BookStatus | "") {
-    const prev = rows;
-    const next = (rows as BookRow[]).map((r, i) => {
-      if (i !== rowIndex) return r;
-      const status = { ...(r.status ?? {}) };
-      if (st) status[name] = st;
-      else delete status[name];
-      return { ...r, status };
-    });
-    setRows(next);
-    setError(null);
-    try {
-      const res = await fetch("/api/materials", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ studentId, materials: { books: next } }),
-      });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j.error || "저장하지 못했습니다");
-      setRows(j.materials.books);
-    } catch (e) {
-      setRows(prev);
-      setError(e instanceof Error ? e.message : "저장하지 못했습니다");
-    }
-  }
-
-  // 인강 표: 수정 화면 없이 그 자리에서 고치고(과목·강좌·기록), 끌어서 순서 바꾸고, 줄 추가·삭제 후 바로 저장
-  async function saveLectures(next: Lecture[]) {
-    const prev = rows;
-    setRows(next);
-    setError(null);
-    try {
-      const res = await fetch("/api/materials", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ studentId, materials: { lectures: next } }),
-      });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j.error || "저장하지 못했습니다");
-      setRows(j.materials.lectures);
     } catch (e) {
       setRows(prev);
       setError(e instanceof Error ? e.message : "저장하지 못했습니다");
@@ -101,129 +43,40 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
     setRows(books);
     setPicking(null);
   }
-
-  const btn = "rounded-lg border border-ink/10 px-2.5 py-1 text-xs font-semibold";
-  const input =
-    "h-8 w-full rounded-md border border-ink/15 bg-white px-2 text-xs text-ink placeholder:text-ink/35 focus:outline-none focus:border-indigo";
+  const pickingRow = picking ? (rows as BookRow[]).find((r) => r.subject === picking.subject) : undefined;
 
   return (
-    <section className={`rounded-2xl bg-white border shadow-sm ${draft ? "border-indigo/30" : "border-ink/5"}`}>
+    <section className="rounded-2xl bg-white border border-ink/5 shadow-sm">
       <div className="flex items-center justify-between gap-2 px-5 py-3.5">
-        <h2 className="text-base font-bold text-ink">{cfg.title}</h2>
-        {draft ? (
-          <div className="flex items-center gap-1.5">
-            <button type="button" onClick={() => setDraft(null)} disabled={saving} className={`${btn} text-ink/60 hover:bg-ink/5`}>
-              취소
-            </button>
-            <button type="button" onClick={save} disabled={saving} className="btn-gradient rounded-lg px-3 py-1 text-xs font-semibold">
-              {saving ? "저장 중…" : "저장"}
-            </button>
-          </div>
-        ) : part === "lectures" ? null : (
-          <button
-            type="button"
-            onClick={() => {
-              setError(null);
-              setDraft(rows.map((r) => ({ ...r })));
-            }}
-            className={`${btn} text-indigo hover:bg-indigo/5`}
-          >
-            수정
-          </button>
-        )}
+        <h2 className="text-base font-bold text-ink">{TITLE[part]}</h2>
       </div>
 
       <div className="px-5 pb-4">
-        {draft ? (
-          <div className="space-y-1.5">
-            {part === "books" && (
-              <datalist id={`textbook-list-${studentId}`}>
-                {TEXTBOOK_COVERS.map((n) => (
-                  <option key={n} value={n} />
-                ))}
-              </datalist>
-            )}
-            {draft.map((r, i) => (
-              <div key={i} className="rounded-lg border border-ink/[0.06] p-1.5 space-y-1">
-              <div className="grid grid-cols-[72px_minmax(0,1fr)_22px] gap-1 items-center">
-                <select
-                  value={r.subject}
-                  onChange={(e) => setDraft(draft.map((x, xi) => (xi === i ? { ...x, subject: e.target.value } : x)))}
-                  className={`${input} px-1 ${r.subject ? "" : "text-ink/35"}`}
-                >
-                  <option value="">과목</option>
-                  {MATERIAL_SUBJECTS.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  value={textOf(part, r)}
-                  onChange={(e) => setDraft(draft.map((x, xi) => (xi === i ? withText(part, x, e.target.value) : x)))}
-                  placeholder={cfg.placeholder}
-                  className={input}
-                />
-                <button
-                  type="button"
-                  onClick={() => setDraft(draft.filter((_, xi) => xi !== i))}
-                  className="h-6 w-6 rounded text-ink/40 hover:bg-rose/10 hover:text-rose"
-                  aria-label="이 줄 삭제"
-                >
-                  ×
-                </button>
-              </div>
-              {part === "lectures" && (
-                <div className="grid grid-cols-[72px_minmax(0,1fr)_22px] gap-1 items-center">
-                  <span className="text-[11px] text-ink/45 pl-1">기록</span>
-                  <input
-                    value={(r as Lecture).note ?? ""}
-                    onChange={(e) => setDraft(draft.map((x, xi) => (xi === i ? { ...(x as Lecture), note: e.target.value } : x)))}
-                    placeholder="기록 (선택, 예: 개념이 막힐 때만 듣기로 함)"
-                    className={input}
-                  />
-                  <span />
-                </div>
-              )}
-              {part === "books" && (
-                <div className="grid grid-cols-[72px_minmax(0,1fr)_22px] gap-1 items-center">
-                  <span className="text-[11px] text-ink/45 pl-1">표지 교과서</span>
-                  <input
-                    list={`textbook-list-${studentId}`}
-                    value={(r as BookRow).textbook ?? ""}
-                    onChange={(e) => setDraft(draft.map((x, xi) => (xi === i ? { ...(x as BookRow), textbook: e.target.value } : x)))}
-                    placeholder="출판사나 과목을 쳐서 고르기 (예: 천재 공통국어2)"
-                    className={input}
-                  />
-                  <span />
-                </div>
-              )}
-              </div>
-            ))}
-            <button
-              type="button"
-              onClick={() => setDraft([...draft, blank(part)])}
-              className="text-[11px] font-semibold text-indigo hover:underline"
-            >
-              {cfg.add}
-            </button>
-          </div>
-        ) : part === "lectures" ? (
-          <LectureTable rows={rows as Lecture[]} onSave={saveLectures} />
-        ) : rows.length === 0 ? (
-          <p className="text-sm text-ink/40">{cfg.empty}</p>
+        {part === "lectures" ? (
+          <LectureTable rows={rows as Lecture[]} onSave={(next) => void persist(next)} />
         ) : (
           <Shelf
             rows={rows as BookRow[]}
             studentId={studentId}
-            onStatus={setStatus}
+            onSave={(next) => void persist(next)}
             onPickCover={(subject, book, has) => setPicking({ subject, book, has })}
           />
         )}
         {error && <p className="pt-2 text-xs text-rose">{error}</p>}
       </div>
       {picking && (
-        <CoverPicker studentId={studentId} target={picking} onClose={() => setPicking(null)} onSaved={onPhotoSaved} />
+        <CoverPicker
+          studentId={studentId}
+          target={picking}
+          textbook={picking.book === "교과서" ? (pickingRow?.textbook ?? "") : null}
+          onTextbook={(v) => {
+            const next = (rows as BookRow[]).map((r) => (r.subject === picking.subject ? { ...r, textbook: v } : r));
+            setPicking(null);
+            void persist(next);
+          }}
+          onClose={() => setPicking(null)}
+          onSaved={onPhotoSaved}
+        />
       )}
     </section>
   );
@@ -532,66 +385,317 @@ function Cover({ b, subject, studentId }: { b: ShelfBook; subject: string; stude
   );
 }
 
-/** 서재: 과목마다 한 줄 선반, 책을 한 권씩 꽂고 아래에 책 이름(굵게)과 출판사를 적는다 */
+/** 책 이름 목록 (쉼표로 이어 저장) */
+const namesOf = (r: BookRow) =>
+  r.books
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+/** 책 이름에는 쉼표를 못 쓴다 (쉼표로 이어 저장하므로) */
+const cleanName = (v: string) => v.replace(/[,\n]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+/** 이름 기준으로 붙은 상태·사진을 다른 이름으로 옮기거나 뺀다 */
+function moveKey<T>(m: Record<string, T> | undefined, from: string, to: string | null) {
+  const out = { ...(m ?? {}) };
+  if (from in out) {
+    if (to) out[to] = out[from];
+    delete out[from];
+  }
+  return out;
+}
+
+/**
+ * 서재: 과목마다 선반 하나, 책을 한 권씩 꽂는다. 수정 화면 없이 여기서 바로 고친다.
+ * - 선반 끝 빈 책(+)을 누르면 책 모양 그대로 제목을 적어 추가
+ * - 책 이름을 누르면 이름 고치기, 표지에 마우스를 올리면 ×로 빼기
+ * - 표지를 누르면 사진 넣기 (교과서는 표지 교과서 고르기도)
+ * - 맨 끝 '+ 과목 추가'로 과목 선반을 새로 만든다
+ */
 function Shelf({
   rows,
   studentId,
-  onStatus,
+  onSave,
   onPickCover,
 }: {
   rows: BookRow[];
   studentId: string;
-  onStatus: (rowIndex: number, name: string, st: BookStatus | "") => void;
+  onSave: (next: BookRow[]) => void;
   onPickCover: (subject: string, book: string, has: boolean) => void;
 }) {
+  const [addingSubject, setAddingSubject] = useState(false);
+  // 방금 만든 과목은 빈 책 칸을 바로 열어 둔다
+  const [openAdd, setOpenAdd] = useState<string | null>(null);
+
+  const patch = (i: number, fn: (r: BookRow) => BookRow) => onSave(rows.map((r, ri) => (ri === i ? fn(r) : r)));
+
+  function addBook(i: number, raw: string) {
+    const name = cleanName(raw);
+    const r = rows[i];
+    if (!name || namesOf(r).includes(name) || (name === "교과서" && r.textbook)) return;
+    patch(i, (x) => ({ ...x, books: [...namesOf(x), name].join(", ") }));
+  }
+  function renameBook(i: number, from: string, raw: string) {
+    const to = cleanName(raw);
+    const r = rows[i];
+    if (!to || to === from || namesOf(r).includes(to)) return;
+    patch(i, (x) => ({
+      ...x,
+      books: namesOf(x)
+        .map((n) => (n === from ? to : n))
+        .join(", "),
+      status: moveKey(x.status, from, to),
+      photos: moveKey(x.photos, from, to),
+    }));
+  }
+  function removeBook(i: number, name: string) {
+    const r = rows[i];
+    if (!window.confirm(`서재에서 이 책을 뺄까요?\n\n${r.subject} · ${name}`)) return;
+    patch(i, (x) => ({
+      ...x,
+      books: namesOf(x)
+        .filter((n) => n !== name)
+        .join(", "),
+      textbook: name === "교과서" ? "" : x.textbook,
+      status: moveKey(x.status, name, null),
+      photos: moveKey(x.photos, name, null),
+    }));
+  }
+  function removeSubject(i: number) {
+    const r = rows[i];
+    const n = booksOf(r).length;
+    if (n && !window.confirm(`${r.subject} 선반을 통째로 뺄까요? (책 ${n}권)`)) return;
+    onSave(rows.filter((_, ri) => ri !== i));
+  }
+  const usedSubjects = new Set(rows.map((r) => r.subject));
+  const freeSubjects = MATERIAL_SUBJECTS.filter((s) => !usedSubjects.has(s));
+
   return (
     // 과목 묶음을 옆으로 나란히, 사이는 책 한 권 폭만큼 (자리가 모자라면 다음 줄로)
-    <div className="flex flex-wrap gap-x-[100px] gap-y-6">
+    <div className="flex flex-wrap items-start gap-x-[100px] gap-y-6">
       {rows.map((r, i) => {
         const books = booksOf(r);
-        const list = books.length ? books : [{ name: r.subject || "교재", cover: null }];
         return (
-          <div key={i} className="min-w-0">
-            <div className="mb-2 text-[13px] font-bold text-ink">{r.subject}</div>
+          <div key={`${r.subject}-${i}`} className="group/sub min-w-0">
+            <div className="mb-2 flex items-center gap-1.5">
+              <span className="text-[13px] font-bold text-ink">{r.subject || "과목"}</span>
+              <button
+                type="button"
+                onClick={() => removeSubject(i)}
+                title="이 과목 선반 빼기"
+                className="rounded px-1 text-[11px] text-ink/30 opacity-0 transition hover:bg-rose/10 hover:text-rose group-hover/sub:opacity-100 focus:opacity-100"
+              >
+                ×
+              </button>
+            </div>
             <div className="relative">
               {/* 선반: 표지 바로 아래, 이 과목 책들 폭만큼 */}
               <div className="absolute left-0 right-0 top-[112px] h-[5px] rounded-full bg-gradient-to-b from-[#f4f5f8] to-[#e6e8ee] shadow-[0_3px_4px_-1px_rgba(11,16,32,0.08)]" />
               <div className="relative flex flex-wrap items-start gap-2 px-1">
-                {list.map((b, bi) => {
+                {books.map((b, bi) => {
                   const pub = b.cover ? splitTextbook(b.cover).publisher : null;
                   // 완료·중단한 책은 흐리게 (표지 흑백, 이름 회색)
                   const st = r.status?.[b.name];
                   const off = st === "done" || st === "stopped";
                   return (
-                    <div key={bi} className="w-[100px] flex flex-col items-center text-center" title={b.cover ?? b.name}>
-                      {/* 표지를 누르면 사진 넣기 (붙여넣기·파일) */}
-                      <button
-                        type="button"
-                        onClick={() => onPickCover(r.subject, b.name, !!b.photo)}
-                        className={`group/cv relative transition ${off ? "grayscale opacity-45" : ""}`}
-                        aria-label={`${b.name} 표지 사진 넣기`}
-                      >
-                        <Cover b={b} subject={r.subject} studentId={studentId} />
-                        <span className="absolute inset-0 flex items-end justify-center rounded-[3px] bg-ink/0 pb-1.5 opacity-0 transition group-hover/cv:bg-ink/25 group-hover/cv:opacity-100">
-                          <span className="rounded-full bg-white/95 px-2 py-0.5 text-[10.5px] font-semibold text-ink shadow-sm">
-                            사진 넣기
+                    <div key={`${b.name}-${bi}`} className="group/bk w-[100px] flex flex-col items-center text-center" title={b.cover ?? b.name}>
+                      <div className="relative">
+                        {/* 표지를 누르면 사진 넣기 (붙여넣기·파일) */}
+                        <button
+                          type="button"
+                          onClick={() => onPickCover(r.subject, b.name, !!b.photo)}
+                          className={`group/cv relative block transition ${off ? "grayscale opacity-45" : ""}`}
+                          aria-label={`${b.name} 표지 사진 넣기`}
+                        >
+                          <Cover b={b} subject={r.subject} studentId={studentId} />
+                          <span className="absolute inset-0 flex items-end justify-center rounded-[3px] bg-ink/0 pb-1.5 opacity-0 transition group-hover/cv:bg-ink/25 group-hover/cv:opacity-100">
+                            <span className="rounded-full bg-white/95 px-2 py-0.5 text-[10.5px] font-semibold text-ink shadow-sm">
+                              {b.name === "교과서" ? "표지 바꾸기" : "사진 넣기"}
+                            </span>
                           </span>
-                        </span>
-                      </button>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeBook(i, b.name)}
+                          aria-label={`${b.name} 빼기`}
+                          className="absolute -right-2 -top-2 grid h-5 w-5 place-items-center rounded-full bg-white text-[12px] leading-none text-ink/45 opacity-0 shadow ring-1 ring-ink/10 transition hover:bg-rose hover:text-white group-hover/bk:opacity-100 focus:opacity-100"
+                        >
+                          ×
+                        </button>
+                      </div>
                       <div className="mt-3 w-full px-0.5">
-                        <div className={`text-[12px] font-bold leading-snug break-keep line-clamp-2 ${off ? "text-ink/35" : "text-ink"}`}>{b.name}</div>
+                        {b.name === "교과서" ? (
+                          <div className={`text-[12px] font-bold leading-snug ${off ? "text-ink/35" : "text-ink"}`}>교과서</div>
+                        ) : (
+                          <BookName value={b.name} dim={off} onSave={(v) => renameBook(i, b.name, v)} />
+                        )}
                         {pub && <div className="text-[11px] text-ink/50 truncate">{pub}</div>}
-                        <StatusTag value={r.status?.[b.name]} onChange={(st) => onStatus(i, b.name, st)} />
+                        <StatusTag
+                          value={r.status?.[b.name]}
+                          onChange={(stv) =>
+                            patch(i, (x) => {
+                              const status = { ...(x.status ?? {}) };
+                              if (stv) status[b.name] = stv;
+                              else delete status[b.name];
+                              return { ...x, status };
+                            })
+                          }
+                        />
                       </div>
                     </div>
                   );
                 })}
+                <AddBookSlot
+                  startOpen={openAdd === r.subject}
+                  onAdd={(v) => addBook(i, v)}
+                  onClose={() => setOpenAdd(null)}
+                />
               </div>
             </div>
           </div>
         );
       })}
+
+      {/* 과목 추가: 아직 선반이 없는 과목 중에서 고른다 */}
+      {freeSubjects.length > 0 && (
+        <div className="min-w-0">
+          <div className="mb-2 h-[19.5px]" />
+          {addingSubject ? (
+            <select
+              autoFocus
+              defaultValue=""
+              onBlur={() => setAddingSubject(false)}
+              onChange={(e) => {
+                const s = e.target.value;
+                setAddingSubject(false);
+                if (!s) return;
+                setOpenAdd(s);
+                onSave([...rows, { subject: s, books: "", textbook: "" }]);
+              }}
+              className="h-9 rounded-lg border border-indigo/50 bg-white px-2 text-[13px] font-semibold text-ink focus:outline-none"
+            >
+              <option value="">과목 고르기</option>
+              {freeSubjects.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setAddingSubject(true)}
+              className="rounded-lg border border-dashed border-ink/20 px-3 py-2 text-[12px] font-semibold text-ink/50 hover:border-indigo hover:text-indigo"
+            >
+              + 과목 추가
+            </button>
+          )}
+        </div>
+      )}
     </div>
+  );
+}
+
+/** 선반 끝의 빈 책: 누르면 책 모양 그대로 제목 입력칸이 된다. Enter·바깥 클릭이면 추가, Esc는 취소 */
+function AddBookSlot({ startOpen, onAdd, onClose }: { startOpen: boolean; onAdd: (v: string) => void; onClose: () => void }) {
+  const [text, setText] = useState<string | null>(startOpen ? "" : null);
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (startOpen) setText("");
+  }, [startOpen]);
+  useEffect(() => {
+    if (text !== null) ref.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text === null]);
+
+  const box = `${COVER_W} ${COVER_H} rounded-[3px]`;
+  const done = (save: boolean) => {
+    const v = (text ?? "").trim();
+    setText(null);
+    onClose();
+    if (save && v) onAdd(v);
+  };
+  return (
+    <div className="w-[100px] flex flex-col items-center">
+      {text === null ? (
+        <button
+          type="button"
+          onClick={() => setText("")}
+          title="책 추가"
+          className={`${box} flex flex-col items-center justify-center gap-1 border-2 border-dashed border-ink/15 bg-white text-ink/35 transition hover:border-indigo hover:bg-indigo/5 hover:text-indigo`}
+        >
+          <span className="text-2xl leading-none">+</span>
+          <span className="text-[11px] font-semibold">책 추가</span>
+        </button>
+      ) : (
+        <div className={`${box} ${PLAIN.bg} border-l-[5px] ${PLAIN.spine} shadow-[0_4px_10px_rgba(11,16,32,0.12)] ring-2 ring-indigo/60`}>
+          <textarea
+            ref={ref}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onBlur={() => done(true)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                done(true);
+              } else if (e.key === "Escape") {
+                e.preventDefault();
+                done(false);
+              }
+            }}
+            placeholder="책 제목 적고 Enter"
+            className="h-full w-full resize-none bg-transparent px-1.5 py-2 text-[12px] font-bold leading-tight text-ink placeholder:font-medium placeholder:text-ink/35 focus:outline-none"
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** 책 이름: 누르면 그 자리에서 고치기 */
+function BookName({ value, dim, onSave }: { value: string; dim: boolean; onSave: (v: string) => void }) {
+  const [text, setText] = useState<string | null>(null);
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (text !== null && ref.current) {
+      ref.current.focus();
+      ref.current.select();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text === null]);
+  if (text === null) {
+    return (
+      <button
+        type="button"
+        onClick={() => setText(value)}
+        title="눌러서 이름 고치기"
+        className={`w-full rounded px-0.5 text-[12px] font-bold leading-snug break-keep line-clamp-2 hover:bg-indigo/5 cursor-text ${dim ? "text-ink/35" : "text-ink"}`}
+      >
+        {value}
+      </button>
+    );
+  }
+  const done = (save: boolean) => {
+    const v = text.trim();
+    setText(null);
+    if (save && v) onSave(v);
+  };
+  return (
+    <textarea
+      ref={ref}
+      rows={2}
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={() => done(true)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+          e.preventDefault();
+          done(true);
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          done(false);
+        }
+      }}
+      className="block w-full resize-none rounded border border-indigo/50 bg-white px-1 py-0.5 text-center text-[12px] font-bold leading-snug text-ink focus:outline-none"
+    />
   );
 }
 
@@ -640,15 +744,21 @@ async function shrink(file: Blob): Promise<Blob> {
 function CoverPicker({
   studentId,
   target,
+  textbook,
+  onTextbook,
   onClose,
   onSaved,
 }: {
   studentId: string;
   target: { subject: string; book: string; has: boolean };
+  /** 교과서일 때만: 지금 표지로 쓰는 교과서 이름 (아니면 null) */
+  textbook: string | null;
+  onTextbook: (v: string) => void;
   onClose: () => void;
   onSaved: (books: BookRow[]) => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const [tb, setTb] = useState(textbook ?? "");
   const [err, setErr] = useState<string | null>(null);
   const [over, setOver] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -755,6 +865,37 @@ function CoverPicker({
           />
         </div>
         {err && <p className="mt-2 text-xs text-rose">{err}</p>}
+        {textbook !== null && !busy && (
+          // 교과서: 사진 대신 출판사 교과서 표지를 고를 수도 있다
+          <div className="mt-4 border-t border-ink/[0.06] pt-3">
+            <p className="text-xs font-semibold text-ink/70">또는 교과서 표지 고르기</p>
+            <datalist id={`textbook-list-${studentId}`}>
+              {TEXTBOOK_COVERS.map((n) => (
+                <option key={n} value={n} />
+              ))}
+            </datalist>
+            <div className="mt-1.5 flex gap-1.5">
+              <input
+                list={`textbook-list-${studentId}`}
+                value={tb}
+                onChange={(e) => setTb(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing && (tb === "" || TEXTBOOK_COVERS.includes(tb))) onTextbook(tb);
+                }}
+                placeholder="출판사나 과목을 쳐서 고르기 (예: 천재 공통국어2)"
+                className="h-8 min-w-0 flex-1 rounded-md border border-ink/15 bg-white px-2 text-xs text-ink placeholder:text-ink/35 focus:outline-none focus:border-indigo"
+              />
+              <button
+                type="button"
+                disabled={tb === (textbook ?? "") || (tb !== "" && !TEXTBOOK_COVERS.includes(tb))}
+                onClick={() => onTextbook(tb)}
+                className="rounded-md bg-indigo px-2.5 text-xs font-semibold text-white disabled:opacity-40"
+              >
+                쓰기
+              </button>
+            </div>
+          </div>
+        )}
         {target.has && !busy && (
           <button
             type="button"

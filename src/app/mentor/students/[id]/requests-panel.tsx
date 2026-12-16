@@ -103,16 +103,15 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
             aria-label="요청한 날짜 (비워도 됨)"
             title="요청한 날짜 (비워도 됨)"
           />
-          {!draft?.date && (
-            <input
-              value={draft?.dateNote ?? ""}
-              onChange={(e) => draft && setDraft({ ...draft, dateNote: e.target.value })}
-              placeholder="날짜 대신 (예: 신청 전 상담)"
-              maxLength={20}
-              className={`${input} w-full px-1.5 text-[11px]`}
-              aria-label="날짜 대신 적을 말"
-            />
-          )}
+          {/* 날짜가 없으면 날짜 대신 적을 말, 날짜가 있어도 여러 번 요청했으면 날짜들을 이어 적는다 */}
+          <input
+            value={draft?.dateNote ?? ""}
+            onChange={(e) => draft && setDraft({ ...draft, dateNote: e.target.value })}
+            placeholder={draft?.date ? "여러 번이면 (예: 11/23, 12/1)" : "날짜 대신 (예: 신청 전 상담)"}
+            maxLength={20}
+            className={`${input} w-full px-1.5 text-[11px]`}
+            aria-label="날짜 자리에 보일 말"
+          />
         </div>
         <input
           value={draft?.text ?? ""}
@@ -193,9 +192,9 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
               {/* 날짜 또는 '신청 전 상담' 같은 말: 한 줄로, 진하게 */}
               <span
                 className="shrink-0 w-[84px] pt-[1px] truncate whitespace-nowrap text-[13px] font-semibold leading-relaxed text-ink/75 tabular-nums"
-                title={r.date ? md(r.date) : r.dateNote}
+                title={r.dateNote || md(r.date)}
               >
-                {r.date ? md(r.date) : r.dateNote}
+                {r.dateNote || md(r.date)}
               </span>
               <span className="flex-1 min-w-0 text-[14px] font-medium text-ink leading-relaxed">
                 {r.text}
