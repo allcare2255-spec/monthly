@@ -5,9 +5,9 @@ import type { DailyRules } from "@/lib/consulting/routines-store";
 
 type TimeKey = "wakeWeekday" | "wakeWeekend" | "submitBy";
 const ROWS: { key: TimeKey; label: string; hint: string }[] = [
-  { key: "wakeWeekday", label: "기상 (평일)", hint: "월~금" },
-  { key: "wakeWeekend", label: "기상 (주말)", hint: "토·일" },
-  { key: "submitBy", label: "과제 제출", hint: "플래너·사진 마감" },
+  { key: "wakeWeekday", label: "평일 기상 인증", hint: "월~금" },
+  { key: "wakeWeekend", label: "주말 기상 인증", hint: "토·일" },
+  { key: "submitBy", label: "저녁 과제 제출", hint: "플래너·사진 마감" },
 ];
 
 /** "23:20" → "밤 11:20" 처럼 읽기 쉽게 */
@@ -103,7 +103,7 @@ export function DailyRulesPanel({ studentId, initial }: { studentId: string; ini
           </div>
         ))}
         <div className="rounded-xl bg-ink/[0.03] px-3 py-2.5">
-          <div className="text-[11px] font-semibold text-ink/55">질문 시간</div>
+          <div className="text-[11px] font-semibold text-ink/55">모르는 문제 질문 시간</div>
           {editing ? (
             <div className="mt-1 space-y-1">
               <input
