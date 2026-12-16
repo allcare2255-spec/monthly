@@ -26,7 +26,7 @@ function todayMD() {
   return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
 }
 
-/** 학생 화면 오른쪽 주간 일정: 보기 + 수정 + 새로 만들기 */
+/** 학생 화면 오른쪽 고정 일정: 보기 + 수정 + 새로 만들기 */
 export function RoutinePanel({ studentId, initial }: { studentId: string; initial: WeeklyRoutine | null }) {
   const [routine, setRoutine] = useState<WeeklyRoutine | null>(initial);
   const [editing, setEditing] = useState(false);
@@ -75,7 +75,7 @@ export function RoutinePanel({ studentId, initial }: { studentId: string; initia
   }
 
   async function removeAll() {
-    if (!confirm("이 학생의 주간 일정을 모두 지울까요?")) return;
+    if (!confirm("이 학생의 고정 일정을 모두 지울까요?")) return;
     setSaving(true);
     try {
       await post(null);
@@ -110,9 +110,9 @@ export function RoutinePanel({ studentId, initial }: { studentId: string; initia
       return (
         <section className="rounded-2xl bg-white border border-ink/5 shadow-sm">
           <div className="flex items-center justify-between gap-2 px-5 py-3.5">
-            <h2 className="text-base font-bold text-ink">주간 일정</h2>
+            <h2 className="text-base font-bold text-ink">고정 일정</h2>
             <button type="button" onClick={startEdit} className={`${btn} text-indigo hover:bg-indigo/5`}>
-              + 주간 일정 만들기
+              + 고정 일정 만들기
             </button>
           </div>
         </section>
@@ -136,7 +136,7 @@ export function RoutinePanel({ studentId, initial }: { studentId: string; initia
   return (
     <section className="rounded-2xl bg-white border border-indigo/30 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/5 px-5 py-3.5">
-        <h2 className="text-base font-bold text-ink">주간 일정 수정</h2>
+        <h2 className="text-base font-bold text-ink">고정 일정 수정</h2>
         <div className="flex items-center gap-1.5">
           <button type="button" onClick={() => setEditing(false)} disabled={saving} className={`${btn} text-ink/60 hover:bg-ink/5`}>
             취소
@@ -228,7 +228,7 @@ export function RoutinePanel({ studentId, initial }: { studentId: string; initia
         {routine && (
           <div className="pt-1 text-right">
             <button type="button" onClick={removeAll} disabled={saving} className="text-[11px] text-ink/45 hover:text-rose">
-              주간 일정 전체 삭제
+              고정 일정 전체 삭제
             </button>
           </div>
         )}
