@@ -87,8 +87,8 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
             key={s.key}
             type="button"
             onClick={() => draft && setDraft({ ...draft, source: s.key })}
-            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-              draft?.source === s.key ? s.chip + " ring-1 ring-ink/20" : "border-ink/10 text-ink/45"
+            className={`rounded-[4px] px-1.5 py-0.5 text-[12px] leading-[18px] ${
+              draft?.source === s.key ? s.chip + " ring-1 ring-ink/25" : "bg-ink/[0.04] text-ink/45"
             }`}
           >
             {s.label}
@@ -168,10 +168,12 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
           ) : (
             <div key={r.id} className="group rounded-lg px-1.5 py-1.5 hover:bg-ink/[0.03]">
              <div className="flex items-start gap-2">
-              <span
-                className={`shrink-0 mt-px w-[60px] text-center rounded-full border px-1.5 py-0.5 text-[10.5px] font-semibold ${requestSourceOf(r.source).chip}`}
-              >
-                {requestSourceOf(r.source).label}
+              <span className="shrink-0 w-[66px]">
+                <span
+                  className={`inline-block rounded-[4px] px-1.5 text-[12px] leading-[20px] whitespace-nowrap ${requestSourceOf(r.source).chip}`}
+                >
+                  {requestSourceOf(r.source).label}
+                </span>
               </span>
               <span className="shrink-0 w-9 mt-0.5 text-[11px] text-ink/45 tabular-nums">{md(r.date)}</span>
               <span className="flex-1 min-w-0 text-[13px] text-ink/85 leading-snug">
@@ -208,7 +210,7 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
               </span>
              </div>
              {r.detail && open.has(r.id) && (
-               <div className="mt-1.5 ml-[110px] whitespace-pre-wrap rounded-lg bg-ink/[0.03] px-3 py-2 text-xs text-ink/75 leading-relaxed">
+               <div className="mt-1.5 ml-[118px] whitespace-pre-wrap rounded-lg bg-ink/[0.03] px-3 py-2 text-xs text-ink/75 leading-relaxed">
                  {r.detail}
                </div>
              )}

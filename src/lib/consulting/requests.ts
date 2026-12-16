@@ -3,12 +3,13 @@
  * 클라이언트·서버 공용 타입과 상수. 저장은 requests-store.ts
  */
 
+// 태그 색은 노션 태그처럼: 테두리 없이 옅은 바탕 + 진한 글씨, 모서리는 살짝만 둥글게
 export const REQUEST_SOURCES = [
-  { key: "parent", label: "학부모", chip: "bg-rose-50 text-rose-700 border-rose-200" },
-  { key: "student", label: "학생", chip: "bg-sky-50 text-sky-700 border-sky-200" },
-  { key: "manager", label: "매니저", chip: "bg-amber-50 text-amber-800 border-amber-200" },
-  { key: "ceo", label: "대표님", chip: "bg-violet-50 text-violet-700 border-violet-200" },
-  { key: "mentor", label: "멘토 메모", chip: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  { key: "parent", label: "학부모님", chip: "bg-[#FFE2DD] text-[#5D1715]" },
+  { key: "student", label: "학생", chip: "bg-[#D3E5EF] text-[#183347]" },
+  { key: "manager", label: "매니저", chip: "bg-[#FDECC8] text-[#402C1B]" },
+  { key: "ceo", label: "대표님", chip: "bg-[#E8DEEE] text-[#412454]" },
+  { key: "mentor", label: "멘토 메모", chip: "bg-[#DBEDDB] text-[#1C3829]" },
 ] as const;
 
 export type RequestSource = (typeof REQUEST_SOURCES)[number]["key"];
