@@ -1,6 +1,7 @@
 import "server-only";
 import { getServiceClient } from "@/lib/supabase";
 import type { BookRow, Lecture, StudyMaterials } from "./materials";
+import { TEXTBOOK_COVERS } from "./textbooks";
 
 // 달력·주간 일정과 같은 비공개 버킷에, 학생마다 파일 하나로 저장한다.
 const BUCKET = "student-schedules";
@@ -19,9 +20,14 @@ export function normalizeMaterials(v: unknown): StudyMaterials {
   const books = (Array.isArray(o.books) ? o.books : [])
     .map((x) => {
       const r = (x || {}) as Record<string, unknown>;
-      return { subject: str(r.subject, 20), books: str(r.books, 200) } as BookRow;
+      const textbook = str(r.textbook, 60);
+      return {
+        subject: str(r.subject, 20),
+        books: str(r.books, 200),
+        textbook: TEXTBOOK_COVERS.includes(textbook) ? textbook : "",
+      } as BookRow;
     })
-    .filter((r) => r.subject || r.books)
+    .filter((r) => r.subject || r.books || r.textbook)
     .slice(0, 30);
   return { lectures, books };
 }

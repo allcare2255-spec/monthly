@@ -13,6 +13,8 @@ export type BookRow = {
   subject: string;
   /** 교재·문제집, 쉼표로 여럿 (예: 교과서, 쎈 공통수학2) */
   books: string;
+  /** 서재에 표지로 보일 교과서 (textbooks.ts 의 이름, 예: "천재(김수학) 공통국어2"), 없으면 빈 값 */
+  textbook?: string;
 };
 
 export type StudyMaterials = {

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { BookRow, Lecture } from "@/lib/consulting/materials";
+import { TEXTBOOK_COVERS, coverUrl, splitTextbook } from "@/lib/consulting/textbooks";
 
 type Part = "lectures" | "books";
 type Row = Lecture | BookRow;
@@ -15,7 +16,7 @@ const CONFIG: Record<Part, { title: string; empty: string; add: string; placehol
 const textOf = (part: Part, r: Row) => (part === "lectures" ? (r as Lecture).course : (r as BookRow).books);
 const withText = (part: Part, r: Row, v: string): Row =>
   part === "lectures" ? { ...(r as Lecture), course: v } : { ...(r as BookRow), books: v };
-const blank = (part: Part): Row => (part === "lectures" ? { subject: "", course: "" } : { subject: "", books: "" });
+const blank = (part: Part): Row => (part === "lectures" ? { subject: "", course: "" } : { subject: "", books: "", textbook: "" });
 
 /** 학생 화면 오른쪽, 주간 일정과 요청 사항 사이: 인강 칸 / 교재·문제집 칸 (각각 따로 수정) */
 export function MaterialsPanel({ studentId, part, initial }: { studentId: string; part: Part; initial: Row[] }) {
@@ -82,8 +83,16 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
       <div className="px-5 pb-4">
         {draft ? (
           <div className="space-y-1.5">
+            {part === "books" && (
+              <datalist id={`textbook-list-${studentId}`}>
+                {TEXTBOOK_COVERS.map((n) => (
+                  <option key={n} value={n} />
+                ))}
+              </datalist>
+            )}
             {draft.map((r, i) => (
-              <div key={i} className="grid grid-cols-[72px_minmax(0,1fr)_22px] gap-1 items-center">
+              <div key={i} className={part === "books" ? "rounded-lg border border-ink/[0.06] p-1.5 space-y-1" : ""}>
+              <div className="grid grid-cols-[72px_minmax(0,1fr)_22px] gap-1 items-center">
                 <input
                   value={r.subject}
                   onChange={(e) => setDraft(draft.map((x, xi) => (xi === i ? { ...x, subject: e.target.value } : x)))}
@@ -105,6 +114,20 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
                   ×
                 </button>
               </div>
+              {part === "books" && (
+                <div className="grid grid-cols-[72px_minmax(0,1fr)_22px] gap-1 items-center">
+                  <span className="text-[11px] text-ink/45 pl-1">표지 교과서</span>
+                  <input
+                    list={`textbook-list-${studentId}`}
+                    value={(r as BookRow).textbook ?? ""}
+                    onChange={(e) => setDraft(draft.map((x, xi) => (xi === i ? { ...(x as BookRow), textbook: e.target.value } : x)))}
+                    placeholder="출판사나 과목을 쳐서 고르기 (예: 천재 공통국어2)"
+                    className={input}
+                  />
+                  <span />
+                </div>
+              )}
+              </div>
             ))}
             <button
               type="button"
@@ -116,6 +139,8 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
           </div>
         ) : rows.length === 0 ? (
           <p className="text-sm text-ink/40">{cfg.empty}</p>
+        ) : part === "books" ? (
+          <Shelf rows={rows as BookRow[]} />
         ) : (
           <table className="w-full">
             <tbody>
@@ -131,5 +156,50 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
         {error && <p className="pt-2 text-xs text-rose">{error}</p>}
       </div>
     </section>
+  );
+}
+
+// 책 등 색 (표지가 없는 과목)
+const SPINES = ["bg-[#E8DEEE]", "bg-[#D3E5EF]", "bg-[#DBEDDB]", "bg-[#FDECC8]", "bg-[#FFE2DD]", "bg-[#E3E2E0]"];
+
+/** 서재: 과목마다 교과서 표지를 꽂고, 아래에 함께 보는 교재를 적는다. 줄마다 아래에 선반 */
+function Shelf({ rows }: { rows: BookRow[] }) {
+  const known = (n?: string) => !!n && TEXTBOOK_COVERS.includes(n);
+  return (
+    <div className="grid grid-cols-3 sm:grid-cols-4 2xl:grid-cols-5 gap-y-5">
+      {rows.map((r, i) => {
+        const tb = known(r.textbook) ? splitTextbook(r.textbook!) : null;
+        return (
+          <div key={i} className="min-w-0">
+            {/* 책 + 선반 (선반은 칸 폭 전체라 한 줄이 이어져 보인다) */}
+            <div className="px-2.5 pb-0">
+              <div className="mx-auto w-full max-w-[110px] aspect-[3/4] flex items-end">
+                {tb ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={coverUrl(r.textbook!)}
+                    alt={`${r.subject} 교과서 ${tb.publisher}`}
+                    loading="lazy"
+                    className="w-full h-full object-cover rounded-[3px] rounded-l-[2px] shadow-[2px_3px_8px_rgba(11,16,32,0.18)] ring-1 ring-black/5"
+                  />
+                ) : (
+                  <div
+                    className={`w-full h-full rounded-[3px] ${SPINES[i % SPINES.length]} shadow-[2px_3px_8px_rgba(11,16,32,0.12)] flex items-center justify-center p-2`}
+                  >
+                    <span className="text-center text-[13px] font-bold text-ink/60 leading-tight break-keep">{r.subject}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="h-2 bg-gradient-to-b from-[#e7dccb] to-[#d6c7ae] shadow-[0_2px_3px_rgba(0,0,0,0.08)]" />
+            <div className="px-2 pt-2 text-center">
+              <div className="text-[13px] font-bold text-ink">{r.subject}</div>
+              {tb && <div className="text-[11px] text-ink/50 truncate" title={tb.publisher}>{tb.publisher}</div>}
+              {r.books && <div className="mt-0.5 text-[11px] text-ink/65 leading-snug break-keep">{r.books}</div>}
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 }
