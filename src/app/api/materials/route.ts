@@ -32,6 +32,7 @@ export async function POST(req: Request) {
     materials = normalizeMaterials({
       lectures: "lectures" in sent ? sent.lectures : current.lectures,
       books: "books" in sent ? sent.books : current.books,
+      bookTrash: "bookTrash" in sent ? sent.bookTrash : current.bookTrash,
     });
     await saveMaterials(studentId, materials);
   } catch (e) {

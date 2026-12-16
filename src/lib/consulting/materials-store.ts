@@ -1,6 +1,6 @@
 import "server-only";
 import { getServiceClient } from "@/lib/supabase";
-import { BOOK_STATUSES, PHOTO_FILE_RE, subjectOrder, toMaterialSubject, type BookRow, type Lecture, type StudyMaterials } from "./materials";
+import { BOOK_KINDS, BOOK_STATUSES, PHOTO_FILE_RE, subjectOrder, toMaterialSubject, type BookRow, type Lecture, type StudyMaterials, type TrashedBook } from "./materials";
 import { TEXTBOOK_COVERS } from "./textbooks";
 
 // 달력·주간 일정과 같은 비공개 버킷에, 학생마다 파일 하나로 저장한다.
@@ -18,6 +18,18 @@ function normalizeStatus(v: unknown): BookRow["status"] {
     }
   }
   return out as BookRow["status"];
+}
+
+const KIND_KEYS = BOOK_KINDS.map((s) => s.key as string);
+function normalizeKind(v: unknown): BookRow["kind"] {
+  const out: Record<string, string> = {};
+  if (v && typeof v === "object") {
+    for (const [k, s] of Object.entries(v as Record<string, unknown>).slice(0, 40)) {
+      const name = k.trim().slice(0, 100);
+      if (name && typeof s === "string" && KIND_KEYS.includes(s)) out[name] = s;
+    }
+  }
+  return out as BookRow["kind"];
 }
 
 function normalizePhotos(v: unknown): Record<string, string> {
@@ -50,13 +62,34 @@ export function normalizeMaterials(v: unknown): StudyMaterials {
         books: str(r.books, 200),
         textbook: TEXTBOOK_COVERS.includes(textbook) ? textbook : "",
         status: normalizeStatus(r.status),
+        kind: normalizeKind(r.kind),
         photos: normalizePhotos(r.photos),
       } as BookRow;
     })
     .filter((r) => r.subject || r.books || r.textbook)
     .sort((a, b) => subjectOrder(a.subject) - subjectOrder(b.subject))
     .slice(0, 30);
-  return { lectures, books };
+  const bookTrash = (Array.isArray(o.bookTrash) ? o.bookTrash : [])
+    .map((x) => {
+      const r = (x || {}) as Record<string, unknown>;
+      const textbook = str(r.textbook, 60);
+      const status = typeof r.status === "string" && STATUS_KEYS.includes(r.status) ? r.status : undefined;
+      const kind = typeof r.kind === "string" && KIND_KEYS.includes(r.kind) ? r.kind : undefined;
+      const photo = typeof r.photo === "string" && PHOTO_FILE_RE.test(r.photo) ? r.photo : undefined;
+      return {
+        id: str(r.id, 60) || Math.random().toString(36).slice(2, 12),
+        subject: toMaterialSubject(str(r.subject, 20)),
+        name: str(r.name, 100),
+        ...(TEXTBOOK_COVERS.includes(textbook) ? { textbook } : {}),
+        ...(status ? { status } : {}),
+        ...(kind ? { kind } : {}),
+        ...(photo ? { photo } : {}),
+        at: str(r.at, 40) || new Date().toISOString(),
+      } as TrashedBook;
+    })
+    .filter((r) => r.name)
+    .slice(0, 100);
+  return { lectures, books, bookTrash };
 }
 
 export async function loadMaterials(studentId: string): Promise<StudyMaterials> {

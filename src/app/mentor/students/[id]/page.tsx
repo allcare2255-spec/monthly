@@ -344,7 +344,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
             <RoutinePanel studentId={id} initial={routine} />
           </div>
           <div data-sec="books">
-            <MaterialsPanel studentId={id} part="books" initial={materials.books} />
+            <MaterialsPanel studentId={id} part="books" initial={materials.books} initialTrash={materials.bookTrash} />
           </div>
           <div data-sec="lectures">
             <MaterialsPanel studentId={id} part="lectures" initial={materials.lectures} />

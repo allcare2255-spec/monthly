@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BOOK_STATUSES, MATERIAL_SUBJECTS, photoUrl, type BookRow, type BookStatus, type Lecture } from "@/lib/consulting/materials";
+import { BOOK_KINDS, BOOK_STATUSES, MATERIAL_SUBJECTS, bookKindOf, photoUrl, type BookKind, type BookRow, type BookStatus, type Lecture, type TrashedBook } from "@/lib/consulting/materials";
 import { TEXTBOOK_COVERS, coverUrl, splitTextbook } from "@/lib/consulting/textbooks";
 
 type Part = "lectures" | "books";
@@ -13,28 +13,72 @@ const TITLE: Record<Part, string> = { lectures: "인강", books: "교과서·문
  * 학생 화면 오른쪽: 교과서·문제집 칸 / 인강 칸.
  * 따로 수정 화면 없이 서재·표에서 바로 고치고, 고칠 때마다 바로 저장한다.
  */
-export function MaterialsPanel({ studentId, part, initial }: { studentId: string; part: Part; initial: Row[] }) {
+export function MaterialsPanel({
+  studentId,
+  part,
+  initial,
+  initialTrash = [],
+}: {
+  studentId: string;
+  part: Part;
+  initial: Row[];
+  /** 교과서·문제집 휴지통 (books 칸만) */
+  initialTrash?: TrashedBook[];
+}) {
   const [rows, setRows] = useState<Row[]>(initial);
+  const [trash, setTrash] = useState<TrashedBook[]>(initialTrash);
+  const [showTrash, setShowTrash] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // 이 칸 부분만 보낸다 (다른 칸 내용은 서버에서 그대로 둔다). 먼저 화면에 반영하고, 실패하면 되돌린다
-  async function persist(next: Row[]) {
+  // 책을 빼거나 되살릴 때는 휴지통도 같이 보낸다
+  async function persist(next: Row[], nextTrash?: TrashedBook[]) {
     const prev = rows;
+    const prevTrash = trash;
     setRows(next);
+    if (nextTrash) setTrash(nextTrash);
     setError(null);
     try {
       const res = await fetch("/api/materials", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ studentId, materials: { [part]: next } }),
+        body: JSON.stringify({ studentId, materials: { [part]: next, ...(nextTrash ? { bookTrash: nextTrash } : {}) } }),
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error || "저장하지 못했습니다");
       setRows(j.materials[part]);
+      if (part === "books") setTrash(j.materials.bookTrash ?? []);
     } catch (e) {
       setRows(prev);
+      setTrash(prevTrash);
       setError(e instanceof Error ? e.message : "저장하지 못했습니다");
     }
+  }
+
+  /** 휴지통의 책을 원래 과목 선반으로 되돌린다 (선반이 없으면 새로 만든다) */
+  function restore(t: TrashedBook) {
+    const books = rows as BookRow[];
+    const idx = books.findIndex((r) => r.subject === t.subject);
+    const row: BookRow = idx >= 0 ? books[idx] : { subject: t.subject, books: "", textbook: "" };
+    const isText = t.name === "교과서";
+    if (namesOf(row).includes(t.name) || (isText && row.textbook)) {
+      window.alert(`${t.subject} 선반에 같은 이름의 책이 이미 있어요. 그 책 이름을 바꾼 뒤 복원해 주세요.`);
+      return;
+    }
+    const nextRow: BookRow = {
+      ...row,
+      books: [...namesOf(row), t.name].join(", "),
+      textbook: isText && t.textbook ? t.textbook : row.textbook,
+      status: { ...(row.status ?? {}), ...(t.status ? { [t.name]: t.status } : {}) },
+      kind: { ...(row.kind ?? {}), ...(t.kind ? { [t.name]: t.kind } : {}) },
+      photos: { ...(row.photos ?? {}), ...(t.photo ? { [t.name]: t.photo } : {}) },
+    };
+    const next = idx >= 0 ? books.map((r, i) => (i === idx ? nextRow : r)) : [...books, nextRow];
+    void persist(next, trash.filter((x) => x.id !== t.id));
+  }
+  function purge(t: TrashedBook) {
+    if (!window.confirm(`휴지통에서 영구삭제할까요?\n\n${t.subject} · ${t.name}\n\n영구삭제하면 복원할 수 없어요.`)) return;
+    void persist(rows, trash.filter((x) => x.id !== t.id));
   }
 
   // 표지 사진 고르는 창: 어느 과목의 어느 책인지
@@ -49,17 +93,31 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-bold text-ink">{TITLE[part]}</h2>
+        {part === "books" && (
+          <button
+            type="button"
+            onClick={() => setShowTrash((v) => !v)}
+            className={`rounded-full px-3 py-1 text-[11px] font-semibold border transition ${
+              showTrash ? "bg-ink/80 text-white border-ink/80" : "bg-white text-ink/55 border-ink/10 hover:text-ink"
+            }`}
+          >
+            🗑 휴지통 {trash.length > 0 && `(${trash.length})`}
+          </button>
+        )}
       </div>
       <div className="rounded-2xl bg-white border border-ink/5 shadow-sm">
 
       <div className="px-5 py-4">
-        {part === "lectures" ? (
+        {part === "books" && showTrash ? (
+          <TrashList items={trash} onRestore={restore} onPurge={purge} />
+        ) : part === "lectures" ? (
           <LectureTable rows={rows as Lecture[]} onSave={(next) => void persist(next)} />
         ) : (
           <Shelf
             rows={rows as BookRow[]}
             studentId={studentId}
-            onSave={(next) => void persist(next)}
+            onSave={(next, nextTrash) => void persist(next, nextTrash)}
+            trash={trash}
             onPickCover={(subject, book, has) => setPicking({ subject, book, has })}
           />
         )}
@@ -420,11 +478,13 @@ function Shelf({
   rows,
   studentId,
   onSave,
+  trash,
   onPickCover,
 }: {
   rows: BookRow[];
   studentId: string;
-  onSave: (next: BookRow[]) => void;
+  onSave: (next: BookRow[], nextTrash?: TrashedBook[]) => void;
+  trash: TrashedBook[];
   onPickCover: (subject: string, book: string, has: boolean) => void;
 }) {
   const [addingSubject, setAddingSubject] = useState(false);
@@ -449,27 +509,47 @@ function Shelf({
         .map((n) => (n === from ? to : n))
         .join(", "),
       status: moveKey(x.status, from, to),
+      kind: moveKey(x.kind, from, to),
       photos: moveKey(x.photos, from, to),
     }));
   }
+  /** 뺀 책을 휴지통에 담을 모양으로 (상태·구분·사진을 함께 보관) */
+  const toTrash = (r: BookRow, name: string): TrashedBook => ({
+    id: Math.random().toString(36).slice(2, 12),
+    subject: r.subject,
+    name,
+    ...(name === "교과서" && r.textbook ? { textbook: r.textbook } : {}),
+    ...(r.status?.[name] ? { status: r.status[name] } : {}),
+    ...(r.kind?.[name] ? { kind: r.kind[name] } : {}),
+    ...(r.photos?.[name] ? { photo: r.photos[name] } : {}),
+    at: new Date().toISOString(),
+  });
   function removeBook(i: number, name: string) {
     const r = rows[i];
-    if (!window.confirm(`서재에서 이 책을 뺄까요?\n\n${r.subject} · ${name}`)) return;
-    patch(i, (x) => ({
-      ...x,
-      books: namesOf(x)
+    if (!window.confirm(`이 책을 휴지통으로 옮길까요?\n\n${r.subject} · ${name}\n\n휴지통에서 언제든 복원할 수 있어요.`)) return;
+    const nextRow: BookRow = {
+      ...r,
+      books: namesOf(r)
         .filter((n) => n !== name)
         .join(", "),
-      textbook: name === "교과서" ? "" : x.textbook,
-      status: moveKey(x.status, name, null),
-      photos: moveKey(x.photos, name, null),
-    }));
+      textbook: name === "교과서" ? "" : r.textbook,
+      status: moveKey(r.status, name, null),
+      kind: moveKey(r.kind, name, null),
+      photos: moveKey(r.photos, name, null),
+    };
+    onSave(
+      rows.map((x, ri) => (ri === i ? nextRow : x)),
+      [toTrash(r, name), ...trash],
+    );
   }
   function removeSubject(i: number) {
     const r = rows[i];
-    const n = booksOf(r).length;
-    if (n && !window.confirm(`${r.subject} 선반을 통째로 뺄까요? (책 ${n}권)`)) return;
-    onSave(rows.filter((_, ri) => ri !== i));
+    const list = booksOf(r);
+    if (list.length && !window.confirm(`${r.subject} 선반을 통째로 뺄까요? (책 ${list.length}권)\n\n책은 휴지통으로 옮겨지고, 언제든 복원할 수 있어요.`)) return;
+    onSave(
+      rows.filter((_, ri) => ri !== i),
+      list.length ? [...list.map((b) => toTrash(r, b.name)), ...trash] : undefined,
+    );
   }
   const usedSubjects = new Set(rows.map((r) => r.subject));
   const freeSubjects = MATERIAL_SUBJECTS.filter((s) => !usedSubjects.has(s));
@@ -494,7 +574,7 @@ function Shelf({
             </div>
             <div className="relative">
               {/* 선반: 표지 바로 아래, 이 과목 책들 폭만큼 */}
-              <div className="absolute left-0 right-0 top-[112px] h-[5px] rounded-full bg-gradient-to-b from-[#f4f5f8] to-[#e6e8ee] shadow-[0_3px_4px_-1px_rgba(11,16,32,0.08)]" />
+              <div className="absolute left-0 right-0 top-[136px] h-[5px] rounded-full bg-gradient-to-b from-[#f4f5f8] to-[#e6e8ee] shadow-[0_3px_4px_-1px_rgba(11,16,32,0.08)]" />
               <div className="relative flex flex-wrap items-start gap-2 px-1">
                 {books.map((b, bi) => {
                   const pub = b.cover ? splitTextbook(b.cover).publisher : null;
@@ -503,6 +583,11 @@ function Shelf({
                   const off = st === "done" || st === "stopped";
                   return (
                     <div key={`${b.name}-${bi}`} className="group/bk w-[100px] flex flex-col items-center text-center" title={b.cover ?? b.name}>
+                      {/* 책 구분 (학교·학원·자습): 누르면 바꾸기 */}
+                      <KindTag
+                        value={bookKindOf(r, b.name)}
+                        onChange={(k) => patch(i, (x) => ({ ...x, kind: { ...(x.kind ?? {}), [b.name]: k } }))}
+                      />
                       <div className="relative">
                         {/* 표지를 누르면 사진 넣기 (붙여넣기·파일) */}
                         <button
@@ -549,11 +634,13 @@ function Shelf({
                     </div>
                   );
                 })}
+                <div className="pt-6">
                 <AddBookSlot
                   startOpen={openAdd === r.subject}
                   onAdd={(v) => addBook(i, v)}
                   onClose={() => setOpenAdd(null)}
                 />
+                </div>
               </div>
             </div>
           </div>
@@ -702,6 +789,76 @@ function BookName({ value, dim, onSave }: { value: string; dim: boolean; onSave:
       }}
       className="block w-full resize-none rounded border border-indigo/50 bg-white px-1 py-0.5 text-center text-[12px] font-bold leading-snug text-ink focus:outline-none"
     />
+  );
+}
+
+/** 교과서·문제집 휴지통: 뺀 책 목록, 복원·영구삭제 */
+function TrashList({
+  items,
+  onRestore,
+  onPurge,
+}: {
+  items: TrashedBook[];
+  onRestore: (t: TrashedBook) => void;
+  onPurge: (t: TrashedBook) => void;
+}) {
+  if (items.length === 0) return <p className="py-6 text-center text-sm text-ink/45">휴지통이 비어 있습니다.</p>;
+  const when = (iso: string) => {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? "" : `${d.getMonth() + 1}/${d.getDate()} 뺌`;
+  };
+  return (
+    <div>
+      <p className="pb-2 text-[11px] text-ink/45">뺀 책은 서재에 보이지 않아요. 복원하면 원래 과목 선반에 상태·구분·사진과 함께 돌아가요.</p>
+      <ul className="divide-y divide-ink/[0.06]">
+        {items.map((t) => (
+          <li key={t.id} className="flex items-center gap-3 py-2.5">
+            <span className="w-14 shrink-0 text-[13px] font-bold text-ink/70">{t.subject}</span>
+            <span className="min-w-0 flex-1 truncate text-[14px] text-ink">
+              {t.name}
+              {t.textbook && <span className="ml-1.5 text-[12px] text-ink/45">{splitTextbook(t.textbook).publisher}</span>}
+            </span>
+            <span className="shrink-0 text-[12px] text-ink/40">{when(t.at)}</span>
+            <button
+              type="button"
+              onClick={() => onRestore(t)}
+              className="shrink-0 rounded-lg px-2.5 py-1 text-[12px] font-semibold text-indigo hover:bg-indigo/5"
+            >
+              복원
+            </button>
+            <button
+              type="button"
+              onClick={() => onPurge(t)}
+              className="shrink-0 rounded-lg px-2.5 py-1 text-[12px] font-semibold text-rose/80 hover:bg-rose/5"
+            >
+              영구삭제
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** 책 구분 태그 (표지 위): 누르면 학교·학원·자습 중에서 고른다 */
+function KindTag({ value, onChange }: { value: BookKind; onChange: (k: BookKind) => void }) {
+  const cur = BOOK_KINDS.find((s) => s.key === value) ?? BOOK_KINDS[2];
+  return (
+    <label className="relative mb-1.5 inline-flex h-[18px]">
+      <span className={`rounded px-1.5 text-[11px] font-bold leading-[18px] ${cur.cls}`}>{cur.label}</span>
+      <select
+        value={cur.key}
+        onChange={(e) => onChange(e.target.value as BookKind)}
+        aria-label="책 구분"
+        className="absolute inset-0 cursor-pointer opacity-0"
+      >
+        {BOOK_KINDS.map((s) => (
+          <option key={s.key} value={s.key}>
+            {s.label}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 
