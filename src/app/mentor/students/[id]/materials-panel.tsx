@@ -225,7 +225,7 @@ function LectureTable({ rows, onSave }: { rows: Lecture[]; onSave: (next: Lectur
                 <EditCell
                   value=""
                   startOpen
-                  placeholder="강좌를 적고 Enter (예: EBS 수학 강의 함수 파트)"
+                  placeholder="강의명을 적고 Enter"
                   title=""
                   onSave={(v) => {
                     const a = adding;
