@@ -147,6 +147,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
   // 이름 옆 카테고리 (보이는 칸만)
   const sectionTabs: SectionTab[] = [
     { key: "info", label: "학생 정보" },
+    { key: "rules", label: "기상·제출·질문 시간" },
     { key: "review", label: "복습 테스트" },
     { key: "consult", label: "컨설팅 제출" },
     { key: "coaching", label: "코칭 진행" },
@@ -186,7 +187,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
       {/* 2단: 왼쪽은 기존 내용, 오른쪽은 달력 + 주간 일정 (보여줄 게 있을 때만) */}
       {hasSide && <WidePage />}
       <div data-cols className={hasSide ? "grid grid-cols-1 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-6 items-start" : ""}>
-      <div className="space-y-8 min-w-0" data-col="info review consult coaching">
+      <div className="space-y-8 min-w-0" data-col="info rules review consult coaching">
       <section data-sec="info" className="rounded-2xl bg-white border border-ink/5 p-6 shadow-sm">
         <h2 className="text-base font-bold text-ink mb-4">학생 정보</h2>
         {/* [수정 2-3] 고등학교 / 학생 전화번호 / 첫 코칭 시작일 순 */}
@@ -197,8 +198,12 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
           <Info label="코칭 시작일" value={student.coaching_start_date} />
           {isAdmin && <Info label="학부모 연락처" value={student.parent_phone} />}
         </div>
-        <DailyRulesPanel studentId={id} initial={dailyRules} />
       </section>
+
+      {/* 기상·과제 제출·질문 시간 (학생 정보와 따로) */}
+      <div data-sec="rules">
+        <DailyRulesPanel studentId={id} initial={dailyRules} />
+      </div>
 
       {/* 복습, 이 학생용 출제/기록 */}
       <section data-sec="review" className="space-y-3">
