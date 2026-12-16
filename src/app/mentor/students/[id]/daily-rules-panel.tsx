@@ -19,7 +19,7 @@ function pretty(t: string) {
   return `${ampm} ${h12}:${String(m).padStart(2, "0")}`;
 }
 
-/** 학생 화면 오른쪽, 주간 일정 아래: 아침 기상 시간과 저녁 과제 제출 시간 */
+/** 학생 정보 칸 안: 기상·과제 제출·질문 시간 */
 export function DailyRulesPanel({ studentId, initial }: { studentId: string; initial: DailyRules }) {
   const [rules, setRules] = useState<DailyRules>(initial);
   const [draft, setDraft] = useState<DailyRules>(initial);
@@ -50,9 +50,9 @@ export function DailyRulesPanel({ studentId, initial }: { studentId: string; ini
   const btn = "rounded-lg border border-ink/10 px-2.5 py-1 text-xs font-semibold";
 
   return (
-    <section className={`rounded-2xl bg-white border shadow-sm ${editing ? "border-indigo/30" : "border-ink/5"}`}>
-      <div className="flex items-center justify-between gap-2 px-5 py-3.5">
-        <h2 className="text-base font-bold text-ink">기상·과제 제출·질문 시간</h2>
+    <div className="mt-5 border-t border-ink/5 pt-4">
+      <div className="flex items-center justify-between gap-2 mb-2.5">
+        <h3 className="text-xs font-semibold text-ink/55">기상·과제 제출·질문 시간</h3>
         {editing ? (
           <div className="flex items-center gap-1.5">
             <button
@@ -82,7 +82,7 @@ export function DailyRulesPanel({ studentId, initial }: { studentId: string; ini
         )}
       </div>
 
-      <div className="px-5 pb-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {ROWS.map((r) => (
           <div key={r.key} className="rounded-xl bg-ink/[0.03] px-3 py-2.5">
             <div className="text-[11px] font-semibold text-ink/55">{r.label}</div>
@@ -132,7 +132,7 @@ export function DailyRulesPanel({ studentId, initial }: { studentId: string; ini
           <div className="text-[10px] text-ink/40 mt-0.5">시작 ~ 끝</div>
         </div>
       </div>
-      {error && <p className="px-5 pb-3 text-xs text-rose">{error}</p>}
-    </section>
+      {error && <p className="pt-2 text-xs text-rose">{error}</p>}
+    </div>
   );
 }

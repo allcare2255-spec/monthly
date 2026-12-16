@@ -157,6 +157,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
           <Info label="코칭 시작일" value={student.coaching_start_date} />
           {isAdmin && <Info label="학부모 연락처" value={student.parent_phone} />}
         </div>
+        <DailyRulesPanel studentId={id} initial={dailyRules} />
       </section>
 
       {/* 복습, 이 학생용 출제/기록 */}
@@ -251,7 +252,6 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
         <aside className="space-y-6 min-w-0">
           {calendarEvents && <MiniCalendar studentId={id} events={calendarEvents} />}
           <RoutinePanel studentId={id} initial={routine} />
-          <DailyRulesPanel studentId={id} initial={dailyRules} />
         </aside>
       )}
       </div>
