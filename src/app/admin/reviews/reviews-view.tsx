@@ -10,10 +10,11 @@ import { fmtDuration } from "@/lib/review/format";
 const STATUSES: ReviewStatus[] = ["링크 공유 전", "문제 풀이 중", "진행 완료"];
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 
+/** 출제일 YYYY-MM-DD 를 12/14(월) 로 */
 function dateLabel(d: string) {
   const [y, m, day] = d.split("-").map(Number);
   const w = WEEK[new Date(Date.UTC(y, m - 1, day)).getUTCDay()];
-  return `${m}월 ${day}일 (${w})`;
+  return `${m}/${day}(${w})`;
 }
 
 function when(iso: string | null) {
@@ -45,20 +46,11 @@ export function ReviewsView({ rows }: { rows: ReviewOverviewRow[] }) {
     );
   }, [rows, q, status, mentor]);
 
-  const groups = useMemo(() => {
-    const m = new Map<string, ReviewOverviewRow[]>();
-    for (const r of filtered) {
-      const list = m.get(r.issueDate) ?? [];
-      list.push(r);
-      m.set(r.issueDate, list);
-    }
-    return Array.from(m.entries())
-      .sort((a, b) => (a[0] < b[0] ? 1 : -1))
-      .map(([date, list]) => ({
-        date,
-        list: list.sort((a, b) => (a.studentName || "").localeCompare(b.studentName || "", "ko") || a.unit.localeCompare(b.unit, "ko")),
-      }));
-  }, [filtered]);
+  // 날짜로 묶지 않고 만든 순서(최신 먼저) 한 목록으로. 멘토 학생 화면과 같은 순서
+  const list = useMemo(
+    () => [...filtered].sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0)),
+    [filtered],
+  );
 
   const count = (s: ReviewStatus, list = filtered) => list.filter((r) => r.status === s).length;
 
@@ -68,7 +60,7 @@ export function ReviewsView({ rows }: { rows: ReviewOverviewRow[] }) {
         <div className="text-[11px] uppercase tracking-[0.25em] text-indigo font-semibold">Review</div>
         <h1 className="text-3xl font-extrabold text-gradient mt-1">복습 테스트 현황</h1>
         <p className="text-ink/55 mt-2 text-sm">
-          출제일별로 학생에게 낸 테스트와 진행상황을 봅니다. 풀이 시간은 테스트를 연 순간부터 제출까지입니다. 테스트 계정은 보이지 않습니다.
+          학생에게 낸 테스트를 만든 순서(최신 먼저)로 보고 진행상황을 봅니다. 풀이 시간은 테스트를 연 순간부터 제출까지입니다. 테스트 계정은 보이지 않습니다.
         </p>
       </div>
 
@@ -117,20 +109,12 @@ export function ReviewsView({ rows }: { rows: ReviewOverviewRow[] }) {
         </select>
       </div>
 
-      {groups.length === 0 && (
+      {list.length === 0 && (
         <p className="text-center text-ink/40 py-16 text-sm">조건에 맞는 테스트가 없습니다.</p>
       )}
 
-      {groups.map(({ date, list }) => (
-        <section key={date} className="space-y-2">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h2 className="text-base font-bold text-ink">{dateLabel(date)} 출제</h2>
-            <span className="text-xs text-ink/45">
-              {list.length}개 · 공유 전 {count("링크 공유 전", list)} · 풀이 중 {count("문제 풀이 중", list)} · 완료{" "}
-              {count("진행 완료", list)}
-            </span>
-          </div>
-
+      {list.length > 0 && (
+        <section className="space-y-2">
           <div className="rounded-2xl bg-white border border-ink/5 overflow-hidden divide-y divide-ink/5">
             {list.map((r) => (
               <Link
@@ -145,7 +129,8 @@ export function ReviewsView({ rows }: { rows: ReviewOverviewRow[] }) {
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-ink truncate">{r.unit}</div>
                   <div className="text-[11px] text-ink/40">
-                    {r.questionCount}문항 · {r.code}
+                    {dateLabel(r.issueDate)} 출제 · {r.questionCount}문항 · {r.code}
+                    {when(r.createdAt) && ` · ${when(r.createdAt)} 만듦`}
                   </div>
                 </div>
                 <div className="text-[11px]">
@@ -193,7 +178,7 @@ export function ReviewsView({ rows }: { rows: ReviewOverviewRow[] }) {
             ))}
           </div>
         </section>
-      ))}
+      )}
     </div>
   );
 }

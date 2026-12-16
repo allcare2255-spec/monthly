@@ -14,6 +14,8 @@ export interface ReviewOverviewRow {
   mentorName: string | null;
   /** 출제일 YYYY-MM-DD (제목 끝 (11/26) 기준, 없으면 만든 날) */
   issueDate: string;
+  /** 대시보드에 만든 시각 (목록은 이 순서, 최신 먼저) */
+  createdAt: string;
   questionCount: number;
   status: ReviewStatus;
   /** 처음부터 푼 횟수 / 오답만 다시 푼 횟수 */
@@ -100,6 +102,7 @@ export async function listReviewOverview(): Promise<ReviewOverviewRow[]> {
       studentName: s.student?.name ?? null,
       mentorName: s.mentor?.name ?? null,
       issueDate: issueDateOf(s.title, s.created_at),
+      createdAt: s.created_at,
       questionCount: Array.isArray(s.questions) ? s.questions.length : 0,
       status: list.length > 0 ? "진행 완료" : sharedIds.has(s.id) ? "문제 풀이 중" : "링크 공유 전",
       fullCount: full.length,
