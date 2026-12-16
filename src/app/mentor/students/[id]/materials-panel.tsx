@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { BOOK_STATUSES, MATERIAL_SUBJECTS, type BookRow, type BookStatus, type Lecture } from "@/lib/consulting/materials";
+import { useEffect, useRef, useState } from "react";
+import { BOOK_STATUSES, MATERIAL_SUBJECTS, photoUrl, type BookRow, type BookStatus, type Lecture } from "@/lib/consulting/materials";
 import { TEXTBOOK_COVERS, coverUrl, splitTextbook } from "@/lib/consulting/textbooks";
 
 type Part = "lectures" | "books";
@@ -73,6 +73,13 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
       setRows(prev);
       setError(e instanceof Error ? e.message : "저장하지 못했습니다");
     }
+  }
+
+  // 표지 사진 고르는 창: 어느 과목의 어느 책인지
+  const [picking, setPicking] = useState<{ subject: string; book: string; has: boolean } | null>(null);
+  function onPhotoSaved(books: BookRow[]) {
+    setRows(books);
+    setPicking(null);
   }
 
   const btn = "rounded-lg border border-ink/10 px-2.5 py-1 text-xs font-semibold";
@@ -185,7 +192,12 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
         ) : rows.length === 0 ? (
           <p className="text-sm text-ink/40">{cfg.empty}</p>
         ) : part === "books" ? (
-          <Shelf rows={rows as BookRow[]} onStatus={setStatus} />
+          <Shelf
+            rows={rows as BookRow[]}
+            studentId={studentId}
+            onStatus={setStatus}
+            onPickCover={(subject, book, has) => setPicking({ subject, book, has })}
+          />
         ) : (
           <table className="w-full">
             <thead>
@@ -208,6 +220,9 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
         )}
         {error && <p className="pt-2 text-xs text-rose">{error}</p>}
       </div>
+      {picking && (
+        <CoverPicker studentId={studentId} target={picking} onClose={() => setPicking(null)} onSaved={onPhotoSaved} />
+      )}
     </section>
   );
 }
@@ -215,7 +230,7 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
 // 사진 없는 책의 기본 표지: 튀지 않게 연회색 한 가지로 통일
 const PLAIN = { bg: "bg-[#F4F5F7]", spine: "border-ink/15", text: "text-ink/60" };
 
-type ShelfBook = { name: string; cover: string | null };
+type ShelfBook = { name: string; cover: string | null; photo?: string | null };
 
 /** 한 과목의 책들: 교과서(표지 있으면 표지) 먼저, 나머지는 적힌 순서대로 */
 function booksOf(r: BookRow): ShelfBook[] {
@@ -227,6 +242,8 @@ function booksOf(r: BookRow): ShelfBook[] {
   const out: ShelfBook[] = [];
   if (cover || names.includes("교과서")) out.push({ name: "교과서", cover });
   for (const n of names) if (n !== "교과서") out.push({ name: n, cover: null });
+  // 직접 올린 사진이 있으면 그것을 표지로
+  for (const b of out) b.photo = r.photos?.[b.name] ?? null;
   return out;
 }
 
@@ -234,8 +251,19 @@ function booksOf(r: BookRow): ShelfBook[] {
 const COVER_W = "w-[84px]";
 const COVER_H = "h-[112px]";
 
-function Cover({ b, subject }: { b: ShelfBook; subject: string }) {
+function Cover({ b, subject, studentId }: { b: ShelfBook; subject: string; studentId: string }) {
   const box = `${COVER_W} ${COVER_H} rounded-[3px] shadow-[0_4px_10px_rgba(11,16,32,0.12)]`;
+  if (b.photo) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={photoUrl(studentId, b.photo)}
+        alt={`${subject} ${b.name} 표지`}
+        loading="lazy"
+        className={`${box} object-cover ring-1 ring-black/[0.04]`}
+      />
+    );
+  }
   if (b.cover) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
@@ -255,7 +283,17 @@ function Cover({ b, subject }: { b: ShelfBook; subject: string }) {
 }
 
 /** 서재: 과목마다 한 줄 선반, 책을 한 권씩 꽂고 아래에 책 이름(굵게)과 출판사를 적는다 */
-function Shelf({ rows, onStatus }: { rows: BookRow[]; onStatus: (rowIndex: number, name: string, st: BookStatus | "") => void }) {
+function Shelf({
+  rows,
+  studentId,
+  onStatus,
+  onPickCover,
+}: {
+  rows: BookRow[];
+  studentId: string;
+  onStatus: (rowIndex: number, name: string, st: BookStatus | "") => void;
+  onPickCover: (subject: string, book: string, has: boolean) => void;
+}) {
   return (
     // 과목 묶음을 옆으로 나란히, 사이는 책 한 권 폭만큼 (자리가 모자라면 다음 줄로)
     <div className="flex flex-wrap gap-x-[100px] gap-y-6">
@@ -276,9 +314,20 @@ function Shelf({ rows, onStatus }: { rows: BookRow[]; onStatus: (rowIndex: numbe
                   const off = st === "done" || st === "stopped";
                   return (
                     <div key={bi} className="w-[100px] flex flex-col items-center text-center" title={b.cover ?? b.name}>
-                      <div className={`transition ${off ? "grayscale opacity-45" : ""}`}>
-                        <Cover b={b} subject={r.subject} />
-                      </div>
+                      {/* 표지를 누르면 사진 넣기 (붙여넣기·파일) */}
+                      <button
+                        type="button"
+                        onClick={() => onPickCover(r.subject, b.name, !!b.photo)}
+                        className={`group/cv relative transition ${off ? "grayscale opacity-45" : ""}`}
+                        aria-label={`${b.name} 표지 사진 넣기`}
+                      >
+                        <Cover b={b} subject={r.subject} studentId={studentId} />
+                        <span className="absolute inset-0 flex items-end justify-center rounded-[3px] bg-ink/0 pb-1.5 opacity-0 transition group-hover/cv:bg-ink/25 group-hover/cv:opacity-100">
+                          <span className="rounded-full bg-white/95 px-2 py-0.5 text-[10.5px] font-semibold text-ink shadow-sm">
+                            사진 넣기
+                          </span>
+                        </span>
+                      </button>
                       <div className="mt-3 w-full px-0.5">
                         <div className={`text-[12px] font-bold leading-snug break-keep line-clamp-2 ${off ? "text-ink/35" : "text-ink"}`}>{b.name}</div>
                         {pub && <div className="text-[11px] text-ink/50 truncate">{pub}</div>}
@@ -322,5 +371,150 @@ function StatusTag({ value, onChange }: { value?: BookStatus; onChange: (st: Boo
         ))}
       </select>
     </label>
+  );
+}
+
+/** 사진을 표지 크기에 맞게 줄여 webp로 (가로 최대 360px) */
+async function shrink(file: Blob): Promise<Blob> {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 360 / bmp.width);
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * scale);
+  c.height = Math.round(bmp.height * scale);
+  c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+  const out = await new Promise<Blob | null>((res) => c.toBlob(res, "image/webp", 0.85));
+  return out ?? file;
+}
+
+/** 표지 사진 넣기 창: Ctrl+V 붙여넣기, 끌어다 놓기, 파일 고르기 */
+function CoverPicker({
+  studentId,
+  target,
+  onClose,
+  onSaved,
+}: {
+  studentId: string;
+  target: { subject: string; book: string; has: boolean };
+  onClose: () => void;
+  onSaved: (books: BookRow[]) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [over, setOver] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  async function send(extra: (fd: FormData) => void | Promise<void>) {
+    setBusy(true);
+    setErr(null);
+    try {
+      const fd = new FormData();
+      fd.set("studentId", studentId);
+      fd.set("subject", target.subject);
+      fd.set("book", target.book);
+      await extra(fd);
+      const res = await fetch("/api/materials/cover", { method: "POST", body: fd });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.error || "저장하지 못했습니다");
+      onSaved(j.materials.books);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "저장하지 못했습니다");
+      setBusy(false);
+    }
+  }
+
+  function upload(file: File | Blob | null | undefined) {
+    if (!file || busy) return;
+    if (!file.type.startsWith("image/")) {
+      setErr("사진 파일만 넣을 수 있어요");
+      return;
+    }
+    void send(async (fd) => fd.set("file", await shrink(file), "cover.webp"));
+  }
+
+  // 창이 열려 있는 동안 Ctrl+V 로 사진 붙여넣기, Esc 로 닫기
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const item = [...(e.clipboardData?.items ?? [])].find((i) => i.type.startsWith("image/"));
+      if (item) {
+        e.preventDefault();
+        upload(item.getAsFile());
+      }
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("paste", onPaste);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("paste", onPaste);
+      window.removeEventListener("keydown", onKey);
+    };
+  });
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-4" onClick={onClose}>
+      <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-bold text-ink">표지 사진 넣기</h3>
+            <p className="mt-0.5 text-xs text-ink/55">
+              {target.subject} · {target.book}
+            </p>
+          </div>
+          <button type="button" onClick={onClose} className="text-xs text-ink/45 hover:text-ink">
+            닫기
+          </button>
+        </div>
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setOver(true);
+          }}
+          onDragLeave={() => setOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setOver(false);
+            upload(e.dataTransfer.files?.[0]);
+          }}
+          className={`mt-4 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center transition ${
+            over ? "border-indigo bg-indigo/5" : "border-ink/15 bg-ink/[0.02]"
+          }`}
+        >
+          {busy ? (
+            <p className="text-sm font-semibold text-indigo">올리는 중…</p>
+          ) : (
+            <>
+              <p className="text-sm font-semibold text-ink">
+                <kbd className="rounded border border-ink/15 bg-white px-1.5 py-0.5 text-xs">Ctrl</kbd> +{" "}
+                <kbd className="rounded border border-ink/15 bg-white px-1.5 py-0.5 text-xs">V</kbd> 로 붙여넣기
+              </p>
+              <p className="text-xs text-ink/50">또는 사진을 여기로 끌어다 놓기</p>
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className="mt-1 rounded-lg bg-indigo px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet"
+              >
+                파일 선택
+              </button>
+            </>
+          )}
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => upload(e.target.files?.[0])}
+          />
+        </div>
+        {err && <p className="mt-2 text-xs text-rose">{err}</p>}
+        {target.has && !busy && (
+          <button
+            type="button"
+            onClick={() => void send((fd) => fd.set("remove", "1"))}
+            className="mt-3 text-xs text-ink/50 hover:text-rose"
+          >
+            올린 사진 빼고 기본 표지로
+          </button>
+        )}
+      </div>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 import "server-only";
 import { getServiceClient } from "@/lib/supabase";
-import { BOOK_STATUSES, subjectOrder, toMaterialSubject, type BookRow, type Lecture, type StudyMaterials } from "./materials";
+import { BOOK_STATUSES, PHOTO_FILE_RE, subjectOrder, toMaterialSubject, type BookRow, type Lecture, type StudyMaterials } from "./materials";
 import { TEXTBOOK_COVERS } from "./textbooks";
 
 // 달력·주간 일정과 같은 비공개 버킷에, 학생마다 파일 하나로 저장한다.
@@ -18,6 +18,17 @@ function normalizeStatus(v: unknown): BookRow["status"] {
     }
   }
   return out as BookRow["status"];
+}
+
+function normalizePhotos(v: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (v && typeof v === "object") {
+    for (const [k, f] of Object.entries(v as Record<string, unknown>).slice(0, 40)) {
+      const name = k.trim().slice(0, 100);
+      if (name && typeof f === "string" && PHOTO_FILE_RE.test(f)) out[name] = f;
+    }
+  }
+  return out;
 }
 
 export function normalizeMaterials(v: unknown): StudyMaterials {
@@ -39,6 +50,7 @@ export function normalizeMaterials(v: unknown): StudyMaterials {
         books: str(r.books, 200),
         textbook: TEXTBOOK_COVERS.includes(textbook) ? textbook : "",
         status: normalizeStatus(r.status),
+        photos: normalizePhotos(r.photos),
       } as BookRow;
     })
     .filter((r) => r.subject || r.books || r.textbook)
@@ -56,6 +68,9 @@ export async function loadMaterials(studentId: string): Promise<StudyMaterials> 
     return normalizeMaterials(null);
   }
 }
+
+/** 직접 올린 표지 사진: 같은 버킷 covers/{학생}/{파일} */
+export const coverPathOf = (studentId: string, file: string) => `covers/${studentId}/${file}`;
 
 export async function saveMaterials(studentId: string, m: StudyMaterials) {
   const body = new Blob([JSON.stringify(m)], { type: "application/json" });

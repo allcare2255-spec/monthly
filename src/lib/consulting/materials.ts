@@ -51,7 +51,15 @@ export type BookRow = {
   textbook?: string;
   /** 책 이름(교과서는 "교과서")별 진행 상태. 없으면 표시 안 함 */
   status?: Record<string, BookStatus>;
+  /** 책 이름별로 직접 올린 표지 사진 파일 (예: "kd83jf02ab.webp"). 있으면 교과서 표지보다 먼저 쓴다 */
+  photos?: Record<string, string>;
 };
+
+/** 직접 올린 표지 파일 이름 모양 */
+export const PHOTO_FILE_RE = /^[a-z0-9]{8,40}\.(webp|jpg|png)$/;
+/** 직접 올린 표지 사진 주소 (권한 확인을 거쳐 비공개 버킷에서 꺼내 준다) */
+export const photoUrl = (studentId: string, file: string) =>
+  `/api/materials/cover?s=${encodeURIComponent(studentId)}&f=${encodeURIComponent(file)}`;
 
 export type StudyMaterials = {
   lectures: Lecture[];
