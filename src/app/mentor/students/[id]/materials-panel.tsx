@@ -257,8 +257,8 @@ function Cover({ b, subject }: { b: ShelfBook; subject: string }) {
 /** 서재: 과목마다 한 줄 선반, 책을 한 권씩 꽂고 아래에 책 이름(굵게)과 출판사를 적는다 */
 function Shelf({ rows, onStatus }: { rows: BookRow[]; onStatus: (rowIndex: number, name: string, st: BookStatus | "") => void }) {
   return (
-    // 과목 묶음을 옆으로 나란히 (자리가 모자라면 다음 줄로)
-    <div className="flex flex-wrap gap-x-10 gap-y-6">
+    // 과목 묶음을 옆으로 나란히, 사이는 책 한 권 폭만큼 (자리가 모자라면 다음 줄로)
+    <div className="flex flex-wrap gap-x-[100px] gap-y-6">
       {rows.map((r, i) => {
         const books = booksOf(r);
         const list = books.length ? books : [{ name: r.subject || "교재", cover: null }];
