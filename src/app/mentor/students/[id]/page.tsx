@@ -149,13 +149,13 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
   // 이름 옆 카테고리 (보이는 칸만)
   const sectionTabs: SectionTab[] = [
     // 학생 정보는 전체 보기에서만 (따로 버튼 없음)
-    { key: "rules", label: "인증 시간" },
+    { key: "consult", label: "컨설팅 제출" },
+    { key: "coaching", label: "코칭 진행" },
     { key: "review", label: "복습 테스트" },
     ...(hasSide
       ? [...(calendarEvents ? [{ key: "calendar", label: "달력" }] : []), { key: "routine", label: "시간표" }]
       : []),
-    { key: "consult", label: "컨설팅 제출" },
-    { key: "coaching", label: "코칭 진행" },
+    { key: "rules", label: "인증 시간" },
     ...(hasSide
       ? [
           { key: "books", label: "교과서·문제집" },
