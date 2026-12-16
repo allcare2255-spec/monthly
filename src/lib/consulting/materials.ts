@@ -37,10 +37,12 @@ export type BookStatus = (typeof BOOK_STATUSES)[number]["key"];
 
 export type Lecture = {
   subject: string;
-  /** 강좌 (예: EBS 수학 강의 (함수 파트)) */
+  /** 강의 (예: EBS 수학 강의 (함수 파트)) */
   course: string;
   /** 기록 (예: 개념이 막힐 때만 듣기로 함), 없으면 빈 값 */
   note?: string;
+  /** 진행 상태 (교재와 같은 예정·진행 중·완료·중단), 없으면 표시 안 함 */
+  status?: BookStatus;
 };
 
 export type BookRow = {

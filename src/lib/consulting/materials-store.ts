@@ -36,7 +36,8 @@ export function normalizeMaterials(v: unknown): StudyMaterials {
   const lectures = (Array.isArray(o.lectures) ? o.lectures : [])
     .map((x) => {
       const r = (x || {}) as Record<string, unknown>;
-      return { subject: toMaterialSubject(str(r.subject, 20)), course: str(r.course, 100), note: str(r.note, 200) } as Lecture;
+      const status = typeof r.status === "string" && STATUS_KEYS.includes(r.status) ? r.status : undefined;
+      return { subject: toMaterialSubject(str(r.subject, 20)), course: str(r.course, 100), note: str(r.note, 200), ...(status ? { status } : {}) } as Lecture;
     })
     .filter((r) => r.subject || r.course)
     .slice(0, 30);

@@ -84,13 +84,13 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
 
 /**
  * 인강 표: 수정 화면 없이 바로 고친다.
- * - 과목: 눌러서 고르기 / 강좌·기록: 눌러서 그 자리에서 입력
+ * - 과목: 눌러서 고르기 / 강의·기록: 눌러서 그 자리에서 입력 / 상태: 눌러서 고르기
  * - 왼쪽 손잡이(⋮⋮)를 끌어 순서 바꾸기, 오른쪽 ×로 줄 삭제, 아래 '+ 인강 추가'
  */
 function LectureTable({ rows, onSave }: { rows: Lecture[]; onSave: (next: Lecture[]) => void }) {
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
-  // 새로 추가한 줄: 강좌를 적기 전까지는 저장하지 않고 화면에만 둔다
+  // 새로 추가한 줄: 강의를 적기 전까지는 저장하지 않고 화면에만 둔다
   const [adding, setAdding] = useState<Lecture | null>(null);
 
   const update = (i: number, patch: Partial<Lecture>) => {
@@ -121,8 +121,9 @@ function LectureTable({ rows, onSave }: { rows: Lecture[]; onSave: (next: Lectur
           <tr className="border-b border-ink/[0.06]">
             <th className="w-[22px]" />
             <th className={`${th} w-[84px]`}>과목</th>
-            <th className={`${th} w-[32%]`}>강좌</th>
+            <th className={`${th} w-[32%]`}>강의</th>
             <th className={th}>기록</th>
+            <th className={`${th} w-[70px]`}>상태</th>
             <th className="w-[26px]" />
           </tr>
         </thead>
@@ -185,10 +186,13 @@ function LectureTable({ rows, onSave }: { rows: Lecture[]; onSave: (next: Lectur
                 </select>
               </td>
               <td className={`${td} text-ink/85`}>
-                <EditCell value={r.course} placeholder="강좌 적기" title="눌러서 강좌 고치기" onSave={(v) => v && update(i, { course: v })} />
+                <EditCell value={r.course} placeholder="강의 적기" title="눌러서 강의 고치기" onSave={(v) => v && update(i, { course: v })} />
               </td>
               <td className={`${td} text-ink/60`}>
                 <EditCell value={r.note ?? ""} placeholder="기록 추가" title="눌러서 기록 고치기" onSave={(v) => update(i, { note: v })} />
+              </td>
+              <td className="py-1 pr-3 align-top">
+                <StatusTag value={r.status} onChange={(st) => update(i, { status: st || undefined })} />
               </td>
               <td className="py-1 align-top text-right">
                 <button
@@ -221,7 +225,7 @@ function LectureTable({ rows, onSave }: { rows: Lecture[]; onSave: (next: Lectur
                   ))}
                 </select>
               </td>
-              <td className={td} colSpan={2}>
+              <td className={td} colSpan={3}>
                 <EditCell
                   value=""
                   startOpen
