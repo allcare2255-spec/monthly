@@ -64,6 +64,9 @@ export type DailyRules = {
   wakeWeekend: string;
   /** 저녁 과제(플래너·사진) 제출 마감 시간 "23:20" */
   submitBy: string;
+  /** 질문 받는 시간 "17:00" ~ "18:00" */
+  questionStart: string;
+  questionEnd: string;
 };
 
 const rulesPathOf = (studentId: string) => `rules/${studentId}.json`;
@@ -72,7 +75,13 @@ const time = (v: unknown) => (typeof v === "string" && TIME_RE.test(v.trim()) ? 
 
 export function normalizeRules(v: unknown): DailyRules {
   const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
-  return { wakeWeekday: time(o.wakeWeekday), wakeWeekend: time(o.wakeWeekend), submitBy: time(o.submitBy) };
+  return {
+    wakeWeekday: time(o.wakeWeekday),
+    wakeWeekend: time(o.wakeWeekend),
+    submitBy: time(o.submitBy),
+    questionStart: time(o.questionStart),
+    questionEnd: time(o.questionEnd),
+  };
 }
 
 export async function loadDailyRules(studentId: string): Promise<DailyRules> {

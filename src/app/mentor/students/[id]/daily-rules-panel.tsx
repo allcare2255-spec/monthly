@@ -3,7 +3,8 @@
 import { useState } from "react";
 import type { DailyRules } from "@/lib/consulting/routines-store";
 
-const ROWS: { key: keyof DailyRules; label: string; hint: string }[] = [
+type TimeKey = "wakeWeekday" | "wakeWeekend" | "submitBy";
+const ROWS: { key: TimeKey; label: string; hint: string }[] = [
   { key: "wakeWeekday", label: "기상 (평일)", hint: "월~금" },
   { key: "wakeWeekend", label: "기상 (주말)", hint: "토·일" },
   { key: "submitBy", label: "과제 제출", hint: "플래너·사진 마감" },
@@ -51,7 +52,7 @@ export function DailyRulesPanel({ studentId, initial }: { studentId: string; ini
   return (
     <section className={`rounded-2xl bg-white border shadow-sm ${editing ? "border-indigo/30" : "border-ink/5"}`}>
       <div className="flex items-center justify-between gap-2 px-5 py-3.5">
-        <h2 className="text-base font-bold text-ink">기상·과제 제출 시간</h2>
+        <h2 className="text-base font-bold text-ink">기상·과제 제출·질문 시간</h2>
         {editing ? (
           <div className="flex items-center gap-1.5">
             <button
@@ -81,7 +82,7 @@ export function DailyRulesPanel({ studentId, initial }: { studentId: string; ini
         )}
       </div>
 
-      <div className="px-5 pb-4 grid grid-cols-3 gap-2">
+      <div className="px-5 pb-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
         {ROWS.map((r) => (
           <div key={r.key} className="rounded-xl bg-ink/[0.03] px-3 py-2.5">
             <div className="text-[11px] font-semibold text-ink/55">{r.label}</div>
@@ -101,6 +102,35 @@ export function DailyRulesPanel({ studentId, initial }: { studentId: string; ini
             <div className="text-[10px] text-ink/40 mt-0.5">{r.hint}</div>
           </div>
         ))}
+        <div className="rounded-xl bg-ink/[0.03] px-3 py-2.5">
+          <div className="text-[11px] font-semibold text-ink/55">질문 시간</div>
+          {editing ? (
+            <div className="mt-1 space-y-1">
+              <input
+                type="time"
+                value={draft.questionStart}
+                onChange={(e) => setDraft({ ...draft, questionStart: e.target.value })}
+                className="h-8 w-full rounded-md border border-ink/15 bg-white px-1.5 text-sm text-ink focus:outline-none focus:border-indigo"
+                aria-label="질문 시간 시작"
+              />
+              <input
+                type="time"
+                value={draft.questionEnd}
+                onChange={(e) => setDraft({ ...draft, questionEnd: e.target.value })}
+                className="h-8 w-full rounded-md border border-ink/15 bg-white px-1.5 text-sm text-ink focus:outline-none focus:border-indigo"
+                aria-label="질문 시간 끝"
+              />
+            </div>
+          ) : rules.questionStart ? (
+            <div className="mt-0.5 text-base font-extrabold text-ink leading-tight">
+              {pretty(rules.questionStart)}
+              {rules.questionEnd && <span className="block text-sm">~ {pretty(rules.questionEnd)}</span>}
+            </div>
+          ) : (
+            <div className="mt-0.5 text-base font-extrabold text-ink/25">미정</div>
+          )}
+          <div className="text-[10px] text-ink/40 mt-0.5">시작 ~ 끝</div>
+        </div>
       </div>
       {error && <p className="px-5 pb-3 text-xs text-rose">{error}</p>}
     </section>
