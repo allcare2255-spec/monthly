@@ -50,12 +50,8 @@ export function CycleCards({
           지난 주
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-3.5 w-7 rounded-full bg-indigo" />
-          이번 주
-        </span>
-        <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-3.5 w-7 rounded-full border border-indigo/30 bg-indigo/10" />
-          다가올 주
+          이번 주·다가올 주
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-3.5 w-7 rounded-full border border-dashed border-ink/15 bg-white" />
@@ -207,17 +203,15 @@ function CycleCard({
   const isFuture = currentWeek < cycleFirstWeek;
 
   // 이미 지나간 주차(누적 주차 < 현재 주차)의 계획표·레포트 뱃지는 회색 처리
-  // 주차 칩 색: 지난 주는 회색, 이번 주는 진하게, 같은 월차의 다가올 주는 옅게, 아직 시작 전인 월차는 흐리게
+  // 주차 칩 색: 지난 주는 회색, 이번 주·다가올 주는 연한 색, 아직 시작 전인 월차는 흐리게
   const TONE = {
-    violet: { now: "bg-violet text-white border-violet hover:opacity-90", next: "bg-violet/10 text-violet border-violet/20 hover:bg-violet/20" },
-    indigo: { now: "bg-indigo text-white border-indigo hover:opacity-90", next: "bg-indigo/10 text-indigo border-indigo/20 hover:bg-indigo/20" },
+    violet: { next: "bg-violet/10 text-violet border-violet/20 hover:bg-violet/20" },
+    indigo: { next: "bg-indigo/10 text-indigo border-indigo/20 hover:bg-indigo/20" },
   } as const;
   const chipCls = (cum: number, tone: keyof typeof TONE = "indigo") =>
     cum < currentWeek
       ? "bg-ink/5 text-ink/40 border-ink/10 hover:bg-ink/10"
-      : cum === currentWeek
-        ? TONE[tone].now
-        : isFuture
+      : isFuture
           ? "bg-white text-ink/35 border-dashed border-ink/15 hover:bg-ink/5"
           : TONE[tone].next;
   const weekBadgeCls = (cum: number) => chipCls(cum, "indigo");
