@@ -95,11 +95,14 @@ export function WeeklyRoutineCard({
   const hasUntimed = days.some((d) => d.untimed.length > 0);
 
   const titleBlock = (
-    <div className="flex items-baseline gap-2">
-      <h2 className="text-base font-bold text-ink">시간표</h2>
-      <span className="text-xs text-ink/50">
-        {routine.asOf} 기준{routine.period ? ` · ${routine.period}` : ""}
-      </span>
+    <div>
+      <div className="flex items-baseline gap-2">
+        <h2 className="text-base font-bold text-ink">시간표</h2>
+        <span className="text-xs text-ink/50">
+          {routine.asOf} 기준{routine.period ? ` · ${routine.period}` : ""}
+        </span>
+      </div>
+      <p className="mt-1 text-[12px] text-ink/60">주간 고정 일정입니다. 일정 변경 시 자유롭게 수정해주셔도 됩니다.</p>
     </div>
   );
   const legend = (
