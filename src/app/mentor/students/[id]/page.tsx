@@ -14,9 +14,11 @@ import { loadDailyRules, loadWeeklyRoutine, normalizeRules } from "@/lib/consult
 import { RoutinePanel } from "./routine-panel";
 import { DailyRulesPanel } from "./daily-rules-panel";
 import { RequestsPanel } from "./requests-panel";
+import { ChecksPanel } from "./checks-panel";
 import { MaterialsPanel } from "./materials-panel";
 import { loadMaterials, normalizeMaterials } from "@/lib/consulting/materials-store";
 import { loadRequests } from "@/lib/consulting/requests-store";
+import { loadChecks } from "@/lib/consulting/checks-store";
 import { MoreToggle } from "./more-toggle";
 import { calendarEnabledFor, loadStudentEvents } from "@/lib/schedule/store";
 import type { ScheduleEvent } from "@/lib/schedule/types";
@@ -53,6 +55,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
     dailyRules,
     requests,
     materials,
+    checks,
   ] = await Promise.all([
     // 사이클 목록, weekly/monthly reports에 존재하는 모든 cycle_number
     supabase.from("coaching_weekly_reports").select("cycle_number, week_number").eq("student_id", id),
@@ -95,6 +98,8 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
     loadRequests(id).catch(() => []),
     // 인강·교재 (주간 일정과 요청 사항 사이)
     loadMaterials(id).catch(() => normalizeMaterials(null)),
+    // 확인 필요 (요청 사항 위)
+    loadChecks(id).catch(() => []),
   ]);
 
   const overrides: Record<number, { start_date: string | null; end_date: string | null; memo: string | null }> = {};
@@ -130,7 +135,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
   const trashedSubmissions = consulting.trashed;
   const consultingReady = consulting.ready;
 
-  const hasSide = !!calendarEvents || !!routine || requests.length > 0;
+  const hasSide = !!calendarEvents || !!routine || requests.length > 0 || checks.length > 0;
 
   const weekState = weekStateForStudent(start, anchors);
   const consultingCurrent =
@@ -265,6 +270,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
           <RoutinePanel studentId={id} initial={routine} />
           <MaterialsPanel studentId={id} part="books" initial={materials.books} />
           <MaterialsPanel studentId={id} part="lectures" initial={materials.lectures} />
+          <ChecksPanel studentId={id} initial={checks} />
           <RequestsPanel studentId={id} initial={requests} />
         </aside>
       )}

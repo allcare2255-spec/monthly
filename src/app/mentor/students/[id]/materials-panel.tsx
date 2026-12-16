@@ -16,7 +16,7 @@ const CONFIG: Record<Part, { title: string; empty: string; add: string; placehol
 const textOf = (part: Part, r: Row) => (part === "lectures" ? (r as Lecture).course : (r as BookRow).books);
 const withText = (part: Part, r: Row, v: string): Row =>
   part === "lectures" ? { ...(r as Lecture), course: v } : { ...(r as BookRow), books: v };
-const blank = (part: Part): Row => (part === "lectures" ? { subject: "", course: "" } : { subject: "", books: "", textbook: "" });
+const blank = (part: Part): Row => (part === "lectures" ? { subject: "", course: "", note: "" } : { subject: "", books: "", textbook: "" });
 
 /** 학생 화면 오른쪽, 고정 일정과 요청 사항 사이: 교과서·문제집 칸 / 인강 칸 (각각 따로 수정) */
 export function MaterialsPanel({ studentId, part, initial }: { studentId: string; part: Part; initial: Row[] }) {
@@ -118,7 +118,7 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
               </datalist>
             )}
             {draft.map((r, i) => (
-              <div key={i} className={part === "books" ? "rounded-lg border border-ink/[0.06] p-1.5 space-y-1" : ""}>
+              <div key={i} className="rounded-lg border border-ink/[0.06] p-1.5 space-y-1">
               <div className="grid grid-cols-[72px_minmax(0,1fr)_22px] gap-1 items-center">
                 <select
                   value={r.subject}
@@ -147,6 +147,18 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
                   ×
                 </button>
               </div>
+              {part === "lectures" && (
+                <div className="grid grid-cols-[72px_minmax(0,1fr)_22px] gap-1 items-center">
+                  <span className="text-[11px] text-ink/45 pl-1">기록</span>
+                  <input
+                    value={(r as Lecture).note ?? ""}
+                    onChange={(e) => setDraft(draft.map((x, xi) => (xi === i ? { ...(x as Lecture), note: e.target.value } : x)))}
+                    placeholder="기록 (선택, 예: 개념이 막힐 때만 듣기로 함)"
+                    className={input}
+                  />
+                  <span />
+                </div>
+              )}
               {part === "books" && (
                 <div className="grid grid-cols-[72px_minmax(0,1fr)_22px] gap-1 items-center">
                   <span className="text-[11px] text-ink/45 pl-1">표지 교과서</span>
@@ -176,11 +188,19 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
           <Shelf rows={rows as BookRow[]} onStatus={setStatus} />
         ) : (
           <table className="w-full">
+            <thead>
+              <tr className="border-b border-ink/[0.06]">
+                <th className="py-1.5 pr-3 text-left text-[11px] font-semibold text-ink/45 w-[72px]">과목</th>
+                <th className="py-1.5 pr-3 text-left text-[11px] font-semibold text-ink/45">강좌</th>
+                <th className="py-1.5 pr-3 text-left text-[11px] font-semibold text-ink/45">기록</th>
+              </tr>
+            </thead>
             <tbody>
               {rows.map((r, i) => (
                 <tr key={i} className="border-b border-ink/[0.04] last:border-0">
                   <td className={`${td} w-[72px] font-semibold whitespace-nowrap`}>{r.subject}</td>
                   <td className={td}>{textOf(part, r)}</td>
+                  <td className={`${td} text-ink/60`}>{(r as Lecture).note}</td>
                 </tr>
               ))}
             </tbody>
