@@ -43,6 +43,25 @@ export function CycleCards({
 
   return (
     <div className="space-y-4">
+      {/* 주차 칩 색 설명 */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-ink/60">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block h-3.5 w-7 rounded-full border border-ink/10 bg-ink/5" />
+          지난 주
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block h-3.5 w-7 rounded-full bg-indigo" />
+          이번 주
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block h-3.5 w-7 rounded-full border border-indigo/30 bg-indigo/10" />
+          다가올 주
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block h-3.5 w-7 rounded-full border border-dashed border-ink/15 bg-white" />
+          시작 전 (흐리게)
+        </span>
+      </div>
       {cycles.map((c) => (
         <CycleCard
           key={c.cycle}
@@ -185,12 +204,23 @@ function CycleCard({
   const isCurrent = currentWeek >= cycleFirstWeek && currentWeek <= cycleLastWeek;
   // 4주가 모두 지난 월차, 헤더 라벨과 월간 뱃지를 회색으로 (주차 뱃지와 동일한 기준)
   const isPast = currentWeek > cycleLastWeek;
+  const isFuture = currentWeek < cycleFirstWeek;
 
   // 이미 지나간 주차(누적 주차 < 현재 주차)의 계획표·레포트 뱃지는 회색 처리
-  const weekBadgeCls = (cum: number) =>
+  // 주차 칩 색: 지난 주는 회색, 이번 주는 진하게, 같은 월차의 다가올 주는 옅게, 아직 시작 전인 월차는 흐리게
+  const TONE = {
+    violet: { now: "bg-violet text-white border-violet hover:opacity-90", next: "bg-violet/10 text-violet border-violet/20 hover:bg-violet/20" },
+    indigo: { now: "bg-indigo text-white border-indigo hover:opacity-90", next: "bg-indigo/10 text-indigo border-indigo/20 hover:bg-indigo/20" },
+  } as const;
+  const chipCls = (cum: number, tone: keyof typeof TONE = "indigo") =>
     cum < currentWeek
       ? "bg-ink/5 text-ink/40 border-ink/10 hover:bg-ink/10"
-      : "bg-indigo/10 text-indigo border-indigo/20 hover:bg-indigo/20";
+      : cum === currentWeek
+        ? TONE[tone].now
+        : isFuture
+          ? "bg-white text-ink/35 border-dashed border-ink/15 hover:bg-ink/5"
+          : TONE[tone].next;
+  const weekBadgeCls = (cum: number) => chipCls(cum, "indigo");
 
   const shownStart = override?.start_date || defaultStart;
   const shownEnd = override?.end_date || defaultEnd;
@@ -396,11 +426,7 @@ function CycleCard({
             <Link
               key={w}
               href={`/mentor/students/${studentId}/consult?cycle=${cycle}&week=${w}`}
-              className={`text-[11px] rounded-full px-2.5 py-0.5 font-semibold border transition ${
-                cumulativeWeek(cycle, w) < currentWeek
-                  ? "bg-ink/5 text-ink/40 border-ink/10 hover:bg-ink/10"
-                  : "bg-violet/10 text-violet border-violet/20 hover:bg-violet/20"
-              }`}
+              className={`text-[11px] rounded-full px-2.5 py-0.5 font-semibold border transition ${chipCls(cumulativeWeek(cycle, w), "violet")}`}
             >
               {cumulativeWeek(cycle, w)}주차 컨설팅
             </Link>
@@ -434,7 +460,9 @@ function CycleCard({
             className={`text-[11px] rounded-full px-2.5 py-0.5 font-semibold border transition ${
               isPast
                 ? "bg-ink/5 text-ink/40 border-ink/10 hover:bg-ink/10"
-                : "bg-fuchsia/10 text-fuchsia border-fuchsia/20 hover:bg-fuchsia/20"
+                : isFuture
+                  ? "bg-white text-ink/35 border-dashed border-ink/15 hover:bg-ink/5"
+                  : "bg-fuchsia/10 text-fuchsia border-fuchsia/20 hover:bg-fuchsia/20"
             }`}
           >
             {cycle}개월차 월간

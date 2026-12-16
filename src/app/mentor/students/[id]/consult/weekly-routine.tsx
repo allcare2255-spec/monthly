@@ -7,7 +7,8 @@ const DAYS = ["월", "화", "수", "목", "금", "토", "일"];
 /** 기본 시작 시각. 이보다 이른 일정(7:30 등교 등)이 있으면 그 시각부터 그린다 */
 const DEFAULT_START_H = 8;
 const END_H = 24;
-const HOUR_PX = 34;
+const HOUR_PX_WIDE = 42;
+const HOUR_PX_COMPACT = 40;
 
 // 달력 화면의 분류 색과 같은 계열
 const KIND: Record<RoutineKind, { block: string; bar: string }> = {
@@ -32,19 +33,23 @@ const toMin = (hm: string) => {
   return h * 60 + (m || 0);
 };
 
-type Placed = RoutineItem & { s: number; e: number; point: boolean; lane: number; lanes: number };
+type Placed = RoutineItem & { s: number; e: number; point: boolean; open: boolean; lane: number; lanes: number };
 
-/** 시간 문자열로 나눈다: "08:00~17:30" 은 막대, "22:00" 은 시작 표시, 그 외("점심", "")는 시간 미정 */
+/** 시간 문자열로 나눈다: "08:00~17:30" 은 막대, "22:00" 은 시작 표시, "19:40~" 은 시작만 정해진 막대(1시간 길이로 그림), 그 외("점심", "")는 시간 미정 */
 function split(items: RoutineItem[]) {
   const timed: Placed[] = [];
   const untimed: RoutineItem[] = [];
   for (const it of items) {
     const range = it.time.match(/^(\d{1,2}:\d{2})\s*~\s*(\d{1,2}:\d{2})$/);
     const point = it.time.match(/^(\d{1,2}:\d{2})$/);
-    if (range) timed.push({ ...it, s: toMin(range[1]), e: toMin(range[2]), point: false, lane: 0, lanes: 1 });
+    const open = it.time.match(/^(\d{1,2}:\d{2})\s*~$/);
+    if (range) timed.push({ ...it, s: toMin(range[1]), e: toMin(range[2]), point: false, open: false, lane: 0, lanes: 1 });
     else if (point) {
       const s = toMin(point[1]);
-      timed.push({ ...it, s, e: s + 30, point: true, lane: 0, lanes: 1 });
+      timed.push({ ...it, s, e: s + 30, point: true, open: false, lane: 0, lanes: 1 });
+    } else if (open) {
+      const s = toMin(open[1]);
+      timed.push({ ...it, s, e: s + 60, point: false, open: true, lane: 0, lanes: 1 });
     } else untimed.push(it);
   }
   // 겹치는 일정은 나란히: 시작 순으로 빈 줄(lane)에 넣고, 서로 겹치는 묶음마다 줄 수를 맞춘다
@@ -86,6 +91,7 @@ export function WeeklyRoutineCard({
   /** 제목 줄 오른쪽 버튼 (학생 화면의 '수정') */
   action?: ReactNode;
 }) {
+  const HOUR_PX = compact ? HOUR_PX_COMPACT : HOUR_PX_WIDE;
   const cols = compact ? "grid-cols-[30px_repeat(7,minmax(0,1fr))] gap-x-1" : "grid-cols-[44px_repeat(7,1fr)] gap-x-1.5";
   const days = routine.days.map(split);
   const earliest = Math.min(...days.flatMap((d) => d.timed.map((t) => t.s)), DEFAULT_START_H * 60);
@@ -115,7 +121,7 @@ export function WeeklyRoutineCard({
     </span>
   );
   const body = (
-        <div className={compact ? "p-3" : "p-5 overflow-x-auto"}>
+        <div className={compact ? "@container p-3" : "p-5 overflow-x-auto"}>
           <div className={compact ? "" : "min-w-[680px]"}>
             {/* 요일 머리 */}
             <div className={`grid ${cols} pb-2`}>
@@ -123,7 +129,7 @@ export function WeeklyRoutineCard({
               {DAYS.map((d, i) => (
                 <div
                   key={d}
-                  className={`text-center text-xs font-bold ${
+                  className={`text-center ${compact ? "text-xs @3xl:text-sm" : "text-sm"} font-bold ${
                     i === 6 ? "text-rose" : i === 5 ? "text-indigo" : "text-ink/70"
                   }`}
                 >
@@ -139,7 +145,7 @@ export function WeeklyRoutineCard({
                 {hours.map((h) => (
                   <div
                     key={h}
-                    className="absolute right-1.5 -translate-y-1/2 text-[11px] tabular-nums text-ink/45"
+                    className={`absolute right-1.5 -translate-y-1/2 ${compact ? "text-[11px] @3xl:text-xs" : "text-xs"} tabular-nums text-ink/50`}
                     style={{ top: (h - START_H) * HOUR_PX }}
                   >
                     {compact ? h : `${h}:00`}
@@ -161,29 +167,31 @@ export function WeeklyRoutineCard({
                   {d.timed.map((t, j) => {
                     const top = ((t.s - START_H * 60) / 60) * HOUR_PX;
                     const height = Math.max(((Math.min(t.e, END_H * 60) - t.s) / 60) * HOUR_PX, 16);
-                    // 겹치면 먼저 시작한(긴) 일정은 넓게 두고, 겹친 일정은 오른쪽 위에 얹는다
-                    const leftPct = t.lane * (compact ? 28 : 42);
-                    const tall = height >= 38;
-                    const timeText = t.point ? hhmm(t.s) : `${hhmm(t.s)}~${hhmm(t.e)}`;
+                    // 겹치는 일정은 칸을 나눠 나란히 놓는다
+                    const leftPct = (t.lane / t.lanes) * 100;
+                    const widthPct = 100 / t.lanes;
+                    const tall = height >= 44;
+                    const timeText = t.point ? hhmm(t.s) : t.open ? `${hhmm(t.s)}~` : `${hhmm(t.s)}~${hhmm(t.e)}`;
+                    const big = compact ? "text-[11.5px] @3xl:text-[13px]" : "text-[13px]";
                     return (
                       <div
                         key={j}
                         title={`${timeText} ${t.label}`}
-                        className={`absolute overflow-hidden rounded-md border px-1.5 ${KIND[t.kind].block} ${t.lane > 0 ? "shadow-sm" : ""} ${
-                          t.point ? "border-dashed" : ""
-                        } ${tall ? "py-1" : "flex items-center"}`}
+                        className={`absolute overflow-hidden rounded-md border px-1.5 ${KIND[t.kind].block} ${
+                          t.point || t.open ? "border-dashed" : ""
+                        } ${t.open ? "[mask-image:linear-gradient(to_bottom,black_65%,transparent)]" : ""} ${tall ? "py-1" : "flex items-center"}`}
                         style={{
                           top: top + 1,
                           height: height - 2,
                           left: `calc(${leftPct}% + 2px)`,
-                          width: `calc(${100 - leftPct}% - 4px)`,
+                          width: `calc(${widthPct}% - 4px)`,
                           zIndex: 1 + t.lane,
                         }}
                       >
                         {tall ? (
                           <>
-                            <div className="text-[11px] font-bold tabular-nums leading-tight whitespace-nowrap">
-                            {compact && !t.point ? (
+                            <div className={`${big} font-bold tabular-nums leading-tight whitespace-nowrap`}>
+                            {compact && !t.point && !t.open ? (
                               <>
                                 {hhmm(t.s)}
                                 <br />~{hhmm(t.e)}
@@ -192,11 +200,11 @@ export function WeeklyRoutineCard({
                               timeText
                             )}
                           </div>
-                            <div className="text-[11px] leading-snug mt-0.5 truncate">{t.label}</div>
+                            <div className={`${big} leading-snug mt-0.5 ${t.lanes > 1 ? "truncate" : "line-clamp-2"}`}>{t.label}</div>
                           </>
                         ) : (
-                          <div className="truncate text-[10.5px] leading-none">
-                            <span className="font-bold tabular-nums">{hhmm(t.s)}</span> {t.label}
+                          <div className={`truncate ${compact ? "text-[11px] @3xl:text-xs" : "text-xs"} leading-none`}>
+                            <span className="font-bold tabular-nums">{timeText.includes("~") && !t.open ? hhmm(t.s) : timeText}</span> {t.label}
                           </div>
                         )}
                       </div>
@@ -213,7 +221,7 @@ export function WeeklyRoutineCard({
             {/* 시간이 정해지지 않은 일정 (점심 전화, 귀가 등) */}
             {hasUntimed && (
               <div className={`grid ${cols} mt-2 pt-2 border-t border-ink/[0.07]`}>
-                <div className="text-right pr-1.5 text-[10px] leading-tight text-ink/45 pt-1">
+                <div className="text-right pr-1.5 text-[11px] leading-tight text-ink/50 pt-1">
                   시간
                   <br />
                   미정
@@ -221,7 +229,7 @@ export function WeeklyRoutineCard({
                 {days.map((d, i) => (
                   <div key={i} className="space-y-1">
                     {d.untimed.map((u, j) => (
-                      <div key={j} className={`rounded-md border px-1.5 py-1 text-[11px] leading-snug ${KIND[u.kind].block}`}>
+                      <div key={j} className={`rounded-md border px-1.5 py-1 ${compact ? "text-[11.5px] @3xl:text-[12.5px]" : "text-[12.5px]"} leading-snug ${KIND[u.kind].block}`}>
                         {u.time && <span className="font-bold">{u.time} </span>}
                         {u.label}
                       </div>
