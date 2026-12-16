@@ -182,15 +182,18 @@ function booksOf(r: BookRow): ShelfBook[] {
   return out;
 }
 
-function Book({ b, subject }: { b: ShelfBook; subject: string }) {
-  const box = "w-[76px] sm:w-[84px] aspect-[3/4] shrink-0 rounded-[3px] shadow-[0_4px_10px_rgba(11,16,32,0.12)]";
+// 표지 크기 (선반 위치를 맞추려고 고정)
+const COVER_W = "w-[84px]";
+const COVER_H = "h-[112px]";
+
+function Cover({ b, subject }: { b: ShelfBook; subject: string }) {
+  const box = `${COVER_W} ${COVER_H} rounded-[3px] shadow-[0_4px_10px_rgba(11,16,32,0.12)]`;
   if (b.cover) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={coverUrl(b.cover)}
         alt={`${subject} 교과서 ${splitTextbook(b.cover).publisher}`}
-        title={b.cover}
         loading="lazy"
         className={`${box} object-cover ring-1 ring-black/[0.04]`}
       />
@@ -198,37 +201,40 @@ function Book({ b, subject }: { b: ShelfBook; subject: string }) {
   }
   const t = toneOf(b.name);
   return (
-    <div className={`${box} ${t.bg} border-l-[5px] ${t.spine} flex flex-col justify-between px-1.5 py-2`} title={b.name}>
-      <span className={`text-[12px] font-bold leading-tight break-keep line-clamp-4 ${t.text}`}>{b.name}</span>
-      <span className="text-[10px] text-ink/40">{subject}</span>
+    <div className={`${box} ${t.bg} border-l-[5px] ${t.spine} flex items-start px-1.5 py-2`}>
+      <span className={`text-[12px] font-bold leading-tight break-keep line-clamp-5 ${t.text}`}>{b.name}</span>
     </div>
   );
 }
 
-/** 서재: 과목마다 한 줄 선반, 책을 한 권씩 꽂는다. 사진 없는 책은 이름이 적힌 기본 표지 */
+/** 서재: 과목마다 한 줄 선반, 책을 한 권씩 꽂고 아래에 책 이름(굵게)과 출판사를 적는다 */
 function Shelf({ rows }: { rows: BookRow[] }) {
   return (
     <div className="space-y-5">
       {rows.map((r, i) => {
         const books = booksOf(r);
-        const pub = r.textbook && TEXTBOOK_COVERS.includes(r.textbook) ? splitTextbook(r.textbook).publisher : null;
+        const list = books.length ? books : [{ name: r.subject || "교재", cover: null }];
         return (
           <div key={i}>
-            <div className="mb-2 flex items-center gap-1.5">
-              <span className="text-[13px] font-bold text-ink">{r.subject}</span>
-              {pub && <span className="rounded-[4px] bg-[#E3E2E0] px-1.5 py-px text-[11px] text-[#32302C]">{pub}</span>}
-            </div>
-            <div className="overflow-x-auto">
-              <div className="flex items-end gap-3 px-2 min-w-max">
-                {books.length === 0 ? (
-                  <Book b={{ name: r.subject || "교재", cover: null }} subject={r.subject} />
-                ) : (
-                  books.map((b, bi) => <Book key={bi} b={b} subject={r.subject} />)
-                )}
+            <div className="mb-2 text-[13px] font-bold text-ink">{r.subject}</div>
+            <div className="relative overflow-x-auto">
+              {/* 선반: 표지 바로 아래, 줄 전체 */}
+              <div className="absolute left-0 right-0 top-[112px] h-[5px] rounded-full bg-gradient-to-b from-[#f4f5f8] to-[#e6e8ee] shadow-[0_3px_4px_-1px_rgba(11,16,32,0.08)]" />
+              <div className="relative flex items-start gap-2 px-1 min-w-max">
+                {list.map((b, bi) => {
+                  const pub = b.cover ? splitTextbook(b.cover).publisher : null;
+                  return (
+                    <div key={bi} className="w-[100px] flex flex-col items-center text-center" title={b.cover ?? b.name}>
+                      <Cover b={b} subject={r.subject} />
+                      <div className="mt-3 w-full px-0.5">
+                        <div className="text-[12px] font-bold text-ink leading-snug break-keep line-clamp-2">{b.name}</div>
+                        {pub && <div className="text-[11px] text-ink/50 truncate">{pub}</div>}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
-            {/* 선반 */}
-            <div className="h-[5px] rounded-full bg-gradient-to-b from-[#f4f5f8] to-[#e6e8ee] shadow-[0_3px_4px_-1px_rgba(11,16,32,0.08)]" />
           </div>
         );
       })}
