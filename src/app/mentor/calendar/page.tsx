@@ -59,7 +59,7 @@ export default async function MentorCalendarPage({
         <div className={viewingMentorId ? "mt-2" : ""}>
           <PageTitle
             eyebrow="Calendar"
-            title={viewingMentorId ? `${mentor?.name ?? ""} 멘토 · 달력` : "달력"}
+            title={viewingMentorId ? `${mentor?.name ?? ""} 멘토 · 전체 학생 달력` : "전체 학생 달력"}
           />
         </div>
       </div>
