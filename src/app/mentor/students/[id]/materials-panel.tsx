@@ -159,13 +159,8 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
   );
 }
 
-// 사진 없는 책의 기본 표지 색 (대시보드 톤의 연한 색, 책 이름으로 고정)
-const PLAIN_TONES = [
-  { bg: "bg-[#EEF0FD]", spine: "border-indigo/30", text: "text-indigo" },
-  { bg: "bg-[#EAF4FB]", spine: "border-violet/30", text: "text-violet" },
-  { bg: "bg-[#EEF3F8]", spine: "border-[#7A90A8]/40", text: "text-[#4C627A]" },
-];
-const toneOf = (name: string) => PLAIN_TONES[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % PLAIN_TONES.length];
+// 사진 없는 책의 기본 표지: 튀지 않게 연회색 한 가지로 통일
+const PLAIN = { bg: "bg-[#F4F5F7]", spine: "border-ink/15", text: "text-ink/60" };
 
 type ShelfBook = { name: string; cover: string | null };
 
@@ -199,10 +194,9 @@ function Cover({ b, subject }: { b: ShelfBook; subject: string }) {
       />
     );
   }
-  const t = toneOf(b.name);
   return (
-    <div className={`${box} ${t.bg} border-l-[5px] ${t.spine} flex items-start px-1.5 py-2`}>
-      <span className={`text-[12px] font-bold leading-tight break-keep line-clamp-5 ${t.text}`}>{b.name}</span>
+    <div className={`${box} ${PLAIN.bg} border-l-[5px] ${PLAIN.spine} flex items-start px-1.5 py-2 text-left`}>
+      <span className={`text-[12px] font-bold leading-tight break-keep line-clamp-5 ${PLAIN.text}`}>{b.name}</span>
     </div>
   );
 }
