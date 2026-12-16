@@ -12,6 +12,7 @@ const BUCKET = "student-schedules";
  */
 export const CALENDAR_PILOT_MENTOR_IDS = new Set<string>([
   "bf6118ac-fc1c-42e0-8dbd-d89b1f70378b", // 김정섭 (건의자, 12/11 시범 적용)
+  "093059ac-b884-4163-8195-36cebe09f8f5", // 맹서준 (12/16 확대)
 ]);
 
 export function calendarEnabledFor(mentorId: string | null | undefined, isAdmin: boolean) {
