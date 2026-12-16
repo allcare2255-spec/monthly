@@ -173,16 +173,21 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
                   {requestSourceOf(r.source).label}
                 </span>
               </span>
-              <span className="shrink-0 w-12 mt-0.5 text-[11px] leading-tight text-ink/45 tabular-nums break-keep">
+              {/* 날짜 또는 '신청 전 상담' 같은 말: 한 줄로, 진하게 */}
+              <span
+                className="shrink-0 w-[84px] mt-[1px] truncate whitespace-nowrap text-[12px] font-medium leading-snug text-ink/70 tabular-nums"
+                title={r.date ? md(r.date) : r.dateNote}
+              >
                 {r.date ? md(r.date) : r.dateNote}
               </span>
-              <span className="flex-1 min-w-0 text-[13px] text-ink/85 leading-snug">
-                {r.text}
+              <span className="flex-1 min-w-0 text-[13px] text-ink/85 leading-snug">{r.text}</span>
+              {/* 펼치기: 오른쪽 끝 칸, 진회색 */}
+              <span className="shrink-0 w-[52px] text-right">
                 {r.detail && (
                   <button
                     type="button"
                     onClick={() => toggleOpen(r.id)}
-                    className="ml-1.5 whitespace-nowrap text-[11px] font-semibold text-indigo hover:underline"
+                    className="whitespace-nowrap text-[11px] font-semibold text-ink/55 hover:text-ink"
                   >
                     {open.has(r.id) ? "접기 ▲" : "펼치기 ▼"}
                   </button>
@@ -209,7 +214,7 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
               </span>
              </div>
              {r.detail && open.has(r.id) && (
-               <div className="mt-1.5 ml-[136px] whitespace-pre-wrap rounded-lg bg-ink/[0.03] px-3 py-2 text-xs text-ink/75 leading-relaxed">
+               <div className="mt-1.5 ml-[172px] mr-[86px] whitespace-pre-wrap rounded-lg bg-ink/[0.03] px-3 py-2 text-xs text-ink/75 leading-relaxed">
                  {r.detail}
                </div>
              )}
