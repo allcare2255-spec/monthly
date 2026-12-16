@@ -29,10 +29,15 @@ export function SectionTabs({ tabs, storageKey }: { tabs: SectionTab[]; storageK
     view === "calendar"
       ? `[data-student-page] [data-cal-mini]{display:none}`
       : `[data-student-page] [data-cal-full]{display:none}`;
+  // 복습 테스트도 전체 보기에선 카드, '복습 테스트' 카테고리에선 표
+  const revCss =
+    view === "review"
+      ? `[data-student-page] [data-rev-cards]{display:none}`
+      : `[data-student-page] [data-rev-table]{display:none}`;
   const css =
     view === "all"
-      ? calCss
-      : `${calCss}
+      ? calCss + revCss
+      : `${calCss}${revCss}
 [data-student-page] [data-sec]:not([data-sec="${view}"]){display:none}
 [data-student-page] [data-col]:not([data-col~="${view}"]){display:none}
 [data-student-page] [data-cols]{grid-template-columns:minmax(0,1fr)!important}`;

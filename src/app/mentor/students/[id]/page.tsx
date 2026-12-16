@@ -15,6 +15,8 @@ import { DailyRulesPanel } from "./daily-rules-panel";
 import { RequestsPanel } from "./requests-panel";
 import { ChecksPanel } from "./checks-panel";
 import { SectionTabs, type SectionTab } from "./section-tabs";
+import { MoreToggle } from "./more-toggle";
+import { ReviewStatusBadge } from "@/app/mentor/review/status-badge";
 import { ReviewList } from "../../review/review-list";
 import { CalendarView } from "../../calendar/calendar-view";
 import { MaterialsPanel } from "./materials-panel";
@@ -217,6 +219,24 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
           </Link>
         </div>
         {/* 전체 학생 테스트와 같은 표 (출제일별, 상태 칩, 검색) */}
+        {/* 전체 보기: 카드 8개 + 더 보기 / '복습 테스트' 카테고리: 전체 학생 테스트와 같은 표 */}
+        <div data-rev-cards>
+          {reviewSets.length === 0 ? (
+            <p className="text-sm text-ink/45 py-5 text-center rounded-2xl bg-white border border-ink/5">
+              아직 출제한 복습이 없습니다.
+            </p>
+          ) : (
+            <>
+              <ReviewGrid items={reviewSets.slice(0, REVIEW_VISIBLE)} />
+              {reviewSets.length > REVIEW_VISIBLE && (
+                <MoreToggle label={`이전 복습 ${reviewSets.length - REVIEW_VISIBLE}개 더 보기`}>
+                  <ReviewGrid items={reviewSets.slice(REVIEW_VISIBLE)} />
+                </MoreToggle>
+              )}
+            </>
+          )}
+        </div>
+        <div data-rev-table>
         <ReviewList
           oneStudent
           pageSize={REVIEW_VISIBLE}
@@ -229,6 +249,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
             studentName: student.name,
           }))}
         />
+        </div>
       </section>
 
       {/* 컨설팅 폼, 학생 제출 링크 + 줌 컨설팅 prep */}
@@ -343,6 +364,30 @@ function Info({ label, value }: { label: string; value: string | null }) {
     <div>
       <div className="text-[11px] text-ink/55 uppercase tracking-[0.12em] font-semibold">{label}</div>
       <div className="font-medium mt-1">{value || "-"}</div>
+    </div>
+  );
+}
+
+function ReviewGrid({
+  items,
+}: {
+  items: { id: string; title: string; subject: string | null; status: ReviewStatus }[];
+}) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {items.map((r) => (
+        <Link
+          key={r.id}
+          href={`/mentor/review/${r.id}?from=student`}
+          className="rounded-2xl bg-white border border-ink/5 p-4 hover:shadow-lg hover:shadow-indigo/10 transition"
+        >
+          <div className="text-sm font-medium text-ink line-clamp-1">{r.title}</div>
+          <div className="mt-2 flex items-center gap-1.5 text-[11px]">
+            <ReviewStatusBadge status={r.status} />
+            {r.subject && <span className="bg-ink/5 text-ink/60 rounded-full px-2.5 py-1">{r.subject}</span>}
+          </div>
+        </Link>
+      ))}
     </div>
   );
 }
