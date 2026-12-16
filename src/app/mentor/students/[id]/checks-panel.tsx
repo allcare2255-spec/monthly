@@ -127,7 +127,7 @@ export function ChecksPanel({ studentId, initial }: { studentId: string; initial
                   onClick={() => toggle(c)}
                   aria-label={c.done ? "확인 안 함으로 되돌리기" : "확인함"}
                   className={`mt-[1px] h-[18px] w-[18px] shrink-0 rounded-full border-2 grid place-items-center transition ${
-                    c.done ? "border-ink/30 bg-ink/30 text-white" : "border-indigo hover:bg-indigo/10"
+                    c.done ? "border-transparent bg-ink/30 text-white" : "border-indigo hover:bg-indigo/10"
                   }`}
                 >
                   {c.done && (
