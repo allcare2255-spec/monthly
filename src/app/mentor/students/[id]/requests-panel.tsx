@@ -1,0 +1,222 @@
+"use client";
+
+import { useState } from "react";
+import {
+  REQUEST_SOURCES,
+  requestSourceOf,
+  type RequestSource,
+  type StudentRequest,
+} from "@/lib/consulting/requests";
+
+type Draft = { id?: string; source: RequestSource; date: string; text: string; detail: string };
+
+const order = (r: StudentRequest) => REQUEST_SOURCES.findIndex((s) => s.key === r.source);
+// 출처 순서(학부모, 학생, 매니저, 대표님, 멘토 메모), 같은 출처 안에서는 최근 날짜 먼저, 날짜 없는 건 뒤로
+const sorted = (list: StudentRequest[]) =>
+  [...list].sort((a, b) => order(a) - order(b) || (b.date || "0").localeCompare(a.date || "0"));
+
+const md = (d: string) => {
+  if (!d) return "";
+  const [, m, day] = d.split("-").map(Number);
+  return `${m}/${day}`;
+};
+
+/** 학생 화면 오른쪽, 주간 일정 아래: 학부모·학생·매니저·대표님 요청과 멘토 메모 (한 줄씩) */
+export function RequestsPanel({ studentId, initial }: { studentId: string; initial: StudentRequest[] }) {
+  const [items, setItems] = useState<StudentRequest[]>(initial);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const toggleOpen = (id: string) =>
+    setOpen((prev) => {
+      const n = new Set(prev);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function post(payload: object) {
+    const res = await fetch("/api/requests", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ studentId, ...payload }),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.error || "저장하지 못했습니다");
+    return j.requests as StudentRequest[];
+  }
+
+  async function save() {
+    if (!draft) return;
+    if (!draft.text.trim()) return setError("내용을 적어주세요");
+    setSaving(true);
+    setError(null);
+    try {
+      setItems(await post({ action: "upsert", request: draft }));
+      setDraft(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "저장하지 못했습니다");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function remove(r: StudentRequest) {
+    if (!confirm(`'${r.text}' 줄을 지울까요?`)) return;
+    setSaving(true);
+    setError(null);
+    try {
+      setItems(await post({ action: "delete", id: r.id }));
+      if (draft?.id === r.id) setDraft(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "지우지 못했습니다");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const input =
+    "h-8 rounded-md border border-ink/15 bg-white px-2 text-xs text-ink placeholder:text-ink/35 focus:outline-none focus:border-indigo";
+
+  const form = (
+    <div className="rounded-xl border border-indigo/30 bg-indigo/[0.03] p-2.5 space-y-2">
+      <div className="flex flex-wrap gap-1">
+        {REQUEST_SOURCES.map((s) => (
+          <button
+            key={s.key}
+            type="button"
+            onClick={() => draft && setDraft({ ...draft, source: s.key })}
+            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+              draft?.source === s.key ? s.chip + " ring-1 ring-ink/20" : "border-ink/10 text-ink/45"
+            }`}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-[128px_minmax(0,1fr)] gap-1.5">
+        <input
+          type="date"
+          value={draft?.date ?? ""}
+          onChange={(e) => draft && setDraft({ ...draft, date: e.target.value })}
+          className={`${input} px-1.5`}
+          aria-label="요청한 날짜 (비워도 됨)"
+          title="요청한 날짜 (비워도 됨)"
+        />
+        <input
+          value={draft?.text ?? ""}
+          onChange={(e) => draft && setDraft({ ...draft, text: e.target.value })}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing) save();
+          }}
+          placeholder="한 줄 요약"
+          className={input}
+          autoFocus
+        />
+      </div>
+      <textarea
+        value={draft?.detail ?? ""}
+        onChange={(e) => draft && setDraft({ ...draft, detail: e.target.value })}
+        placeholder="세부 내용 (선택, 원문 그대로 붙여넣어도 돼요). 펼치기를 누르면 보여요."
+        className="w-full min-h-[64px] rounded-md border border-ink/15 bg-white px-2 py-1.5 text-xs text-ink placeholder:text-ink/35 focus:outline-none focus:border-indigo"
+      />
+      <div className="flex items-center justify-between">
+        <span className="text-[10px] text-ink/40">날짜와 세부 내용은 비워둬도 돼요.</span>
+        <div className="flex gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setDraft(null);
+              setError(null);
+            }}
+            disabled={saving}
+            className="rounded-lg border border-ink/10 px-2.5 py-1 text-xs font-semibold text-ink/60 hover:bg-ink/5"
+          >
+            취소
+          </button>
+          <button type="button" onClick={save} disabled={saving} className="btn-gradient rounded-lg px-3 py-1 text-xs font-semibold">
+            {saving ? "저장 중…" : "저장"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <section className="rounded-2xl bg-white border border-ink/5 shadow-sm">
+      <div className="flex items-center justify-between gap-2 px-5 py-3.5">
+        <h2 className="text-base font-bold text-ink">요청 사항</h2>
+        <button
+          type="button"
+          onClick={() => {
+            setError(null);
+            setDraft({ source: "parent", date: "", text: "", detail: "" });
+          }}
+          className="rounded-lg border border-ink/10 px-2.5 py-1 text-xs font-semibold text-indigo hover:bg-indigo/5"
+        >
+          + 추가
+        </button>
+      </div>
+
+      <div className="px-5 pb-4 space-y-1.5">
+        {draft && !draft.id && form}
+        {items.length === 0 && !draft && <p className="text-sm text-ink/40 py-1">아직 적은 요청이 없습니다.</p>}
+        {sorted(items).map((r) =>
+          draft?.id === r.id ? (
+            <div key={r.id}>{form}</div>
+          ) : (
+            <div key={r.id} className="group rounded-lg px-1.5 py-1.5 hover:bg-ink/[0.03]">
+             <div className="flex items-start gap-2">
+              <span
+                className={`shrink-0 mt-px w-[60px] text-center rounded-full border px-1.5 py-0.5 text-[10.5px] font-semibold ${requestSourceOf(r.source).chip}`}
+              >
+                {requestSourceOf(r.source).label}
+              </span>
+              <span className="shrink-0 w-9 mt-0.5 text-[11px] text-ink/45 tabular-nums">{md(r.date)}</span>
+              <span className="flex-1 min-w-0 text-[13px] text-ink/85 leading-snug">
+                {r.text}
+                {r.detail && (
+                  <button
+                    type="button"
+                    onClick={() => toggleOpen(r.id)}
+                    className="ml-1.5 whitespace-nowrap text-[11px] font-semibold text-indigo hover:underline"
+                  >
+                    {open.has(r.id) ? "접기 ▲" : "펼치기 ▼"}
+                  </button>
+                )}
+              </span>
+              <span className="shrink-0 flex gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setDraft({ id: r.id, source: r.source, date: r.date, text: r.text, detail: r.detail ?? "" });
+                  }}
+                  className="text-[11px] text-ink/50 hover:text-indigo"
+                >
+                  수정
+                </button>
+                <button
+                  type="button"
+                  onClick={() => remove(r)}
+                  className="h-5 w-5 rounded text-ink/40 hover:bg-rose/10 hover:text-rose"
+                  aria-label="이 줄 삭제"
+                >
+                  ×
+                </button>
+              </span>
+             </div>
+             {r.detail && open.has(r.id) && (
+               <div className="mt-1.5 ml-[110px] whitespace-pre-wrap rounded-lg bg-ink/[0.03] px-3 py-2 text-xs text-ink/75 leading-relaxed">
+                 {r.detail}
+               </div>
+             )}
+            </div>
+          ),
+        )}
+        {error && <p className="text-xs text-rose">{error}</p>}
+      </div>
+    </section>
+  );
+}

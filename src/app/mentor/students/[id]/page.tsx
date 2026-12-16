@@ -13,6 +13,8 @@ import { ConsultingSection } from "./consulting-section";
 import { loadDailyRules, loadWeeklyRoutine, normalizeRules } from "@/lib/consulting/routines-store";
 import { RoutinePanel } from "./routine-panel";
 import { DailyRulesPanel } from "./daily-rules-panel";
+import { RequestsPanel } from "./requests-panel";
+import { loadRequests } from "@/lib/consulting/requests-store";
 import { MoreToggle } from "./more-toggle";
 import { calendarEnabledFor, loadStudentEvents } from "@/lib/schedule/store";
 import type { ScheduleEvent } from "@/lib/schedule/types";
@@ -47,6 +49,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
     calendarEvents,
     routine,
     dailyRules,
+    requests,
   ] = await Promise.all([
     // 사이클 목록, weekly/monthly reports에 존재하는 모든 cycle_number
     supabase.from("coaching_weekly_reports").select("cycle_number, week_number").eq("student_id", id),
@@ -85,6 +88,8 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
     loadWeeklyRoutine(id).catch(() => null),
     // 기상·과제 제출 시간 (주간 일정 아래)
     loadDailyRules(id).catch(() => normalizeRules(null)),
+    // 요청 사항 (주간 일정 아래)
+    loadRequests(id).catch(() => []),
   ]);
 
   const overrides: Record<number, { start_date: string | null; end_date: string | null; memo: string | null }> = {};
@@ -120,7 +125,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
   const trashedSubmissions = consulting.trashed;
   const consultingReady = consulting.ready;
 
-  const hasSide = !!calendarEvents || !!routine;
+  const hasSide = !!calendarEvents || !!routine || requests.length > 0;
 
   const weekState = weekStateForStudent(start, anchors);
   const consultingCurrent =
@@ -253,6 +258,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
         <aside className="space-y-6 min-w-0">
           {calendarEvents && <MiniCalendar studentId={id} events={calendarEvents} />}
           <RoutinePanel studentId={id} initial={routine} />
+          <RequestsPanel studentId={id} initial={requests} />
         </aside>
       )}
       </div>
