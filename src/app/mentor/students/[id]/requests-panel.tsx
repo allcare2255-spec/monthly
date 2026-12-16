@@ -158,8 +158,8 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
   );
 
   return (
-    <section className="rounded-2xl bg-white border border-ink/5 shadow-sm">
-      <div className="flex items-center justify-between gap-2 px-5 py-3.5">
+    <section className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-bold text-ink">요청 사항</h2>
         <button
           type="button"
@@ -172,8 +172,9 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
           + 추가
         </button>
       </div>
+      <div className="rounded-2xl bg-white border border-ink/5 shadow-sm">
 
-      <div className="px-5 pb-4">
+      <div className="px-5 py-4">
         {draft && !draft.id && form}
         {items.length === 0 && !draft && <p className="text-sm text-ink/40 py-1">아직 적은 요청이 없습니다.</p>}
         <div className="divide-y divide-ink/[0.07]">
@@ -272,6 +273,7 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
         </div>
         {error && <p className="text-xs text-rose">{error}</p>}
       </div>
+    </div>
     </section>
   );
 }

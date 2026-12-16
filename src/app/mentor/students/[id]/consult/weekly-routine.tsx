@@ -237,16 +237,18 @@ export function WeeklyRoutineCard({
   // 학생 화면: 항상 펼친 채로
   if (alwaysOpen) {
     return (
-      <section className="rounded-2xl bg-white border border-ink/5 shadow-sm no-print">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/5 px-5 py-3.5">
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           {titleBlock}
           <div className="flex flex-wrap items-center gap-3">
             {legend}
             {action}
           </div>
         </div>
+      <div className="rounded-2xl bg-white border border-ink/5 shadow-sm no-print">
         {body}
-      </section>
+      </div>
+    </section>
     );
   }
 

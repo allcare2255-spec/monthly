@@ -157,10 +157,11 @@ export function MiniCalendar({ studentId, events: initialEvents }: { studentId: 
   const pDate = toDate(picked);
 
   return (
-    <section className="rounded-2xl bg-white border border-ink/5 shadow-sm">
-      <div className="border-b border-ink/5 px-5 py-3.5">
+    <section className="space-y-3">
+      <div className="border-b border-ink/5">
         <h2 className="text-base font-bold text-ink">달력</h2>
       </div>
+      <div className="rounded-2xl bg-white border border-ink/5 shadow-sm">
 
       <div className="p-4">
         {/* 월 이동 */}
@@ -307,6 +308,7 @@ export function MiniCalendar({ studentId, events: initialEvents }: { studentId: 
           )}
         </div>
       </div>
+    </div>
     </section>
   );
 }

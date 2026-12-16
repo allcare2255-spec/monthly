@@ -60,8 +60,8 @@ export function ChecksPanel({ studentId, initial }: { studentId: string; initial
     "h-8 w-full rounded-md border border-ink/15 bg-white px-2 text-xs text-ink placeholder:text-ink/35 focus:outline-none focus:border-indigo";
 
   return (
-    <section className={`rounded-2xl bg-white border shadow-sm ${draft ? "border-indigo/30" : "border-ink/5"}`}>
-      <div className="flex items-center justify-between gap-2 px-5 py-3.5">
+    <section className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-base font-bold text-ink">
           확인 필요
           {left > 0 && (
@@ -81,8 +81,9 @@ export function ChecksPanel({ studentId, initial }: { studentId: string; initial
           </button>
         )}
       </div>
+      <div className={`rounded-2xl bg-white border shadow-sm ${draft ? "border-indigo/30" : "border-ink/5"}`}>
 
-      <div className="px-5 pb-4">
+      <div className="px-5 py-4">
         {draft && (
           <div className="mb-3 space-y-1.5 rounded-lg border border-ink/[0.06] p-2">
             <input
@@ -156,6 +157,7 @@ export function ChecksPanel({ studentId, initial }: { studentId: string; initial
         )}
         {error && <p className="pt-2 text-xs text-rose">{error}</p>}
       </div>
+    </div>
     </section>
   );
 }

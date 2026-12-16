@@ -195,8 +195,9 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
       {hasSide && <WidePage />}
       <div data-cols className={hasSide ? "grid grid-cols-1 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-6 items-start" : ""}>
       <div className="space-y-8 min-w-0" data-col="info rules review consult coaching">
-      <section data-sec="info" className="rounded-2xl bg-white border border-ink/5 p-6 shadow-sm">
-        <h2 className="text-base font-bold text-ink mb-4">학생 정보</h2>
+      <section data-sec="info" className="space-y-3">
+        <h2 className="text-base font-bold text-ink">학생 정보</h2>
+        <div className="rounded-2xl bg-white border border-ink/5 p-5 shadow-sm">
         {/* [수정 2-3] 고등학교 / 학생 전화번호 / 첫 코칭 시작일 순 */}
         {/* 학교·전화번호·코칭 시작일 한 줄 (관리자는 학부모 연락처까지 네 칸) */}
         <div className={`grid ${isAdmin ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"} gap-4 text-sm`}>
@@ -204,6 +205,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
           <Info label="학생 전화번호" value={student.phone} />
           <Info label="코칭 시작일" value={student.coaching_start_date} />
           {isAdmin && <Info label="학부모 연락처" value={student.parent_phone} />}
+        </div>
         </div>
       </section>
 

@@ -50,8 +50,8 @@ export function DailyRulesPanel({ studentId, initial }: { studentId: string; ini
   const btn = "rounded-lg border border-ink/10 px-2.5 py-1 text-xs font-semibold";
 
   return (
-    <section className="rounded-2xl bg-white border border-ink/5 p-6 shadow-sm">
-      <div className="flex items-center justify-between gap-2 mb-4">
+    <section className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-bold text-ink">인증 시간</h2>
         {editing ? (
           <div className="flex items-center gap-1.5">
@@ -81,6 +81,7 @@ export function DailyRulesPanel({ studentId, initial }: { studentId: string; ini
           </button>
         )}
       </div>
+      <div className="rounded-2xl bg-white border border-ink/5 p-5 shadow-sm">
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {ROWS.map((r) => (
@@ -133,6 +134,7 @@ export function DailyRulesPanel({ studentId, initial }: { studentId: string; ini
         </div>
       </div>
       {error && <p className="pt-2 text-xs text-rose">{error}</p>}
+    </div>
     </section>
   );
 }

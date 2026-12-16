@@ -108,8 +108,8 @@ export function RoutinePanel({ studentId, initial }: { studentId: string; initia
   if (!editing) {
     if (!routine) {
       return (
-        <section className="rounded-2xl bg-white border border-ink/5 shadow-sm">
-          <div className="flex items-center justify-between gap-2 px-5 py-3.5">
+        <section>
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-bold text-ink">시간표</h2>
             <button type="button" onClick={startEdit} className={`${btn} text-indigo hover:bg-indigo/5`}>
               + 시간표 만들기
@@ -134,8 +134,8 @@ export function RoutinePanel({ studentId, initial }: { studentId: string; initia
 
   // 수정
   return (
-    <section className="rounded-2xl bg-white border border-indigo/30 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/5 px-5 py-3.5">
+    <section className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-bold text-ink">시간표 수정</h2>
         <div className="flex items-center gap-1.5">
           <button type="button" onClick={() => setEditing(false)} disabled={saving} className={`${btn} text-ink/60 hover:bg-ink/5`}>
@@ -151,6 +151,7 @@ export function RoutinePanel({ studentId, initial }: { studentId: string; initia
           </button>
         </div>
       </div>
+      <div className="rounded-2xl bg-white border border-indigo/30 shadow-sm">
 
       <div className="p-4 space-y-4">
         <div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-2 text-xs">
@@ -233,6 +234,7 @@ export function RoutinePanel({ studentId, initial }: { studentId: string; initia
           </div>
         )}
       </div>
+    </div>
     </section>
   );
 }
