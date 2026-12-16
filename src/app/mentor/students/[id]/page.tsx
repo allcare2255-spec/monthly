@@ -169,7 +169,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
   return (
     <div className="space-y-8" data-student-page>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <div>
+      <div className="relative">
         <Link href={isAdmin ? "/admin/students" : "/mentor"} className="text-sm text-ink/55 hover:text-indigo">
           ← {isAdmin ? "학생 관리" : "학생 목록"}
         </Link>
@@ -178,8 +178,9 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
           {student.name}
           {student.grade ? `(${student.grade})` : ""}
         </h1>
-        {/* 시간표 카테고리에서만 보이는 안내 (section-tabs 에서 숨김 처리) */}
-        <p data-routine-note className="mt-2 text-sm text-ink/60">
+        {/* 시간표 카테고리에서만 보이는 안내 (section-tabs 에서 숨김 처리).
+            제목 줄 높이를 바꾸지 않도록 띄워서 아래 여백 자리에 놓는다 (버튼 줄이 다른 카테고리와 같은 높이) */}
+        <p data-routine-note className="absolute left-0 top-full mt-1.5 whitespace-nowrap text-sm text-ink/60">
           주간 고정 일정입니다. 일정 변경 시 자유롭게 수정해주셔도 됩니다.
         </p>
         {isAdmin && (student as any).mentor?.name && (
