@@ -10,8 +10,9 @@ import { ReviewStatusBadge } from "@/app/mentor/review/status-badge";
 import { ensureToken, listSubmissionsByStudent, listTrashedSubmissions } from "@/lib/consulting/store";
 import { weekStateForStudent } from "@/lib/consulting/week";
 import { ConsultingSection } from "./consulting-section";
-import { loadWeeklyRoutine } from "@/lib/consulting/routines-store";
+import { loadDailyRules, loadWeeklyRoutine, normalizeRules } from "@/lib/consulting/routines-store";
 import { RoutinePanel } from "./routine-panel";
+import { DailyRulesPanel } from "./daily-rules-panel";
 import { MoreToggle } from "./more-toggle";
 import { calendarEnabledFor, loadStudentEvents } from "@/lib/schedule/store";
 import type { ScheduleEvent } from "@/lib/schedule/types";
@@ -45,6 +46,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
     consulting,
     calendarEvents,
     routine,
+    dailyRules,
   ] = await Promise.all([
     // 사이클 목록, weekly/monthly reports에 존재하는 모든 cycle_number
     supabase.from("coaching_weekly_reports").select("cycle_number, week_number").eq("student_id", id),
@@ -81,6 +83,8 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
       : Promise.resolve(null),
     // 주간 일정 (저장된 것, 없으면 처음 값)
     loadWeeklyRoutine(id).catch(() => null),
+    // 기상·과제 제출 시간 (주간 일정 아래)
+    loadDailyRules(id).catch(() => normalizeRules(null)),
   ]);
 
   const overrides: Record<number, { start_date: string | null; end_date: string | null; memo: string | null }> = {};
@@ -247,6 +251,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
         <aside className="space-y-6 min-w-0">
           {calendarEvents && <MiniCalendar studentId={id} events={calendarEvents} />}
           <RoutinePanel studentId={id} initial={routine} />
+          <DailyRulesPanel studentId={id} initial={dailyRules} />
         </aside>
       )}
       </div>

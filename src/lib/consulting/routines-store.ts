@@ -54,3 +54,41 @@ export function normalizeRoutine(v: unknown): WeeklyRoutine | null {
   });
   return { asOf: str(o.asOf, 20), period: str(o.period, 40) || undefined, days };
 }
+
+// ── 기상·과제 제출 시간 (주간 일정 아래 칸). 주간 일정을 지워도 남도록 파일을 따로 둔다 ──
+
+export type DailyRules = {
+  /** 평일 기상 시간 "07:00" */
+  wakeWeekday: string;
+  /** 주말 기상 시간 */
+  wakeWeekend: string;
+  /** 저녁 과제(플래너·사진) 제출 마감 시간 "23:20" */
+  submitBy: string;
+};
+
+const rulesPathOf = (studentId: string) => `rules/${studentId}.json`;
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const time = (v: unknown) => (typeof v === "string" && TIME_RE.test(v.trim()) ? v.trim() : "");
+
+export function normalizeRules(v: unknown): DailyRules {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  return { wakeWeekday: time(o.wakeWeekday), wakeWeekend: time(o.wakeWeekend), submitBy: time(o.submitBy) };
+}
+
+export async function loadDailyRules(studentId: string): Promise<DailyRules> {
+  const { data, error } = await getServiceClient().storage.from(BUCKET).download(rulesPathOf(studentId));
+  if (error || !data) return normalizeRules(null);
+  try {
+    return normalizeRules(JSON.parse(await data.text()));
+  } catch {
+    return normalizeRules(null);
+  }
+}
+
+export async function saveDailyRules(studentId: string, rules: DailyRules) {
+  const body = new Blob([JSON.stringify(rules)], { type: "application/json" });
+  const { error } = await getServiceClient()
+    .storage.from(BUCKET)
+    .upload(rulesPathOf(studentId), body, { upsert: true, contentType: "application/json", cacheControl: "0" });
+  if (error) throw new Error(error.message);
+}
