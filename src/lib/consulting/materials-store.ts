@@ -1,6 +1,6 @@
 import "server-only";
 import { getServiceClient } from "@/lib/supabase";
-import type { BookRow, Lecture, StudyMaterials } from "./materials";
+import { subjectOrder, toMaterialSubject, type BookRow, type Lecture, type StudyMaterials } from "./materials";
 import { TEXTBOOK_COVERS } from "./textbooks";
 
 // 달력·주간 일정과 같은 비공개 버킷에, 학생마다 파일 하나로 저장한다.
@@ -13,21 +13,23 @@ export function normalizeMaterials(v: unknown): StudyMaterials {
   const lectures = (Array.isArray(o.lectures) ? o.lectures : [])
     .map((x) => {
       const r = (x || {}) as Record<string, unknown>;
-      return { subject: str(r.subject, 20), course: str(r.course, 100) } as Lecture;
+      return { subject: toMaterialSubject(str(r.subject, 20)), course: str(r.course, 100) } as Lecture;
     })
     .filter((r) => r.subject || r.course)
+    .sort((a, b) => subjectOrder(a.subject) - subjectOrder(b.subject))
     .slice(0, 30);
   const books = (Array.isArray(o.books) ? o.books : [])
     .map((x) => {
       const r = (x || {}) as Record<string, unknown>;
       const textbook = str(r.textbook, 60);
       return {
-        subject: str(r.subject, 20),
+        subject: toMaterialSubject(str(r.subject, 20)),
         books: str(r.books, 200),
         textbook: TEXTBOOK_COVERS.includes(textbook) ? textbook : "",
       } as BookRow;
     })
     .filter((r) => r.subject || r.books || r.textbook)
+    .sort((a, b) => subjectOrder(a.subject) - subjectOrder(b.subject))
     .slice(0, 30);
   return { lectures, books };
 }

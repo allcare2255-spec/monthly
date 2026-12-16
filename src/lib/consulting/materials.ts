@@ -1,7 +1,30 @@
 /**
- * 학생별 인강·교재(문제집) 표 (학생 화면 오른쪽, 주간 일정과 요청 사항 사이).
+ * 학생별 교과서·문제집, 인강 표 (학생 화면 오른쪽, 고정 일정과 요청 사항 사이).
  * 클라이언트·서버 공용 타입. 저장은 materials-store.ts
  */
+
+/** 과목은 이 7개 중 하나. 일본어·정보 같은 과목은 기타 */
+export const MATERIAL_SUBJECTS = ["국어", "영어", "수학", "사회", "과학", "한국사", "기타"] as const;
+
+/** 예전에 적은 과목 이름(통합사회, 공통수학2, 물리학 등)을 7개 중 하나로 맞춘다 */
+export function toMaterialSubject(name: string): string {
+  const n = name.replace(/\s/g, "");
+  if (!n) return "";
+  if ((MATERIAL_SUBJECTS as readonly string[]).includes(n)) return n;
+  if (n.includes("한국사")) return "한국사";
+  if (/국어|문학|독서|화법|작문|언어와매체/.test(n)) return "국어";
+  if (/영어|English/i.test(n)) return "영어";
+  if (/수학|대수|미적분|기하|확률|통계/.test(n)) return "수학";
+  if (/과학|물리|화학|생명|지구|역학|에너지|세포|유전|행성/.test(n)) return "과학";
+  if (/사회|윤리|지리|정치|경제|법|세계사|동아시아|역사/.test(n)) return "사회";
+  return "기타";
+}
+
+/** 과목 순서대로 정렬 (같은 과목끼리는 적은 순서 유지) */
+export const subjectOrder = (s: string) => {
+  const i = (MATERIAL_SUBJECTS as readonly string[]).indexOf(s);
+  return i < 0 ? MATERIAL_SUBJECTS.length : i;
+};
 
 export type Lecture = {
   subject: string;

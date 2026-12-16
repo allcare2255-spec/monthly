@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { BookRow, Lecture } from "@/lib/consulting/materials";
+import { MATERIAL_SUBJECTS, type BookRow, type Lecture } from "@/lib/consulting/materials";
 import { TEXTBOOK_COVERS, coverUrl, splitTextbook } from "@/lib/consulting/textbooks";
 
 type Part = "lectures" | "books";
@@ -93,12 +93,18 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
             {draft.map((r, i) => (
               <div key={i} className={part === "books" ? "rounded-lg border border-ink/[0.06] p-1.5 space-y-1" : ""}>
               <div className="grid grid-cols-[72px_minmax(0,1fr)_22px] gap-1 items-center">
-                <input
+                <select
                   value={r.subject}
                   onChange={(e) => setDraft(draft.map((x, xi) => (xi === i ? { ...x, subject: e.target.value } : x)))}
-                  placeholder="과목"
-                  className={input}
-                />
+                  className={`${input} px-1 ${r.subject ? "" : "text-ink/35"}`}
+                >
+                  <option value="">과목</option>
+                  {MATERIAL_SUBJECTS.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
                 <input
                   value={textOf(part, r)}
                   onChange={(e) => setDraft(draft.map((x, xi) => (xi === i ? withText(part, x, e.target.value) : x)))}
