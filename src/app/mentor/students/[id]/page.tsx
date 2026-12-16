@@ -179,7 +179,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
           <p className="text-ink/55 mt-2 text-sm">담당 {(student as any).mentor.name} 멘토</p>
         )}
       </div>
-      <div className="max-w-[860px] pb-1">
+      <div className="flex-1 min-w-0 pb-1">
         <SectionTabs tabs={sectionTabs} storageKey={`student-view-${id}`} />
       </div>
       </div>

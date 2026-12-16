@@ -40,7 +40,7 @@ export function SectionTabs({ tabs, storageKey }: { tabs: SectionTab[]; storageK
   return (
     <>
       {css && <style>{css}</style>}
-      <nav aria-label="학생 화면 카테고리" className="flex flex-wrap gap-1.5">
+      <nav aria-label="학생 화면 카테고리" className="flex flex-wrap gap-1.5 lg:justify-end">
         {[{ key: "all", label: "전체 보기" }, ...tabs].map((t) => {
           const on = view === t.key;
           return (
