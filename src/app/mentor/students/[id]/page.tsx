@@ -263,8 +263,8 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
         <aside className="space-y-6 min-w-0">
           {calendarEvents && <MiniCalendar studentId={id} events={calendarEvents} />}
           <RoutinePanel studentId={id} initial={routine} />
-          <MaterialsPanel studentId={id} part="lectures" initial={materials.lectures} />
           <MaterialsPanel studentId={id} part="books" initial={materials.books} />
+          <MaterialsPanel studentId={id} part="lectures" initial={materials.lectures} />
           <RequestsPanel studentId={id} initial={requests} />
         </aside>
       )}

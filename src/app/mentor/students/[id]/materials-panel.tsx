@@ -9,7 +9,7 @@ type Row = Lecture | BookRow;
 
 const CONFIG: Record<Part, { title: string; empty: string; add: string; placeholder: string }> = {
   lectures: { title: "인강", empty: "듣는 인강이 없습니다.", add: "+ 인강 추가", placeholder: "강좌 (예: EBS 수학 강의 (함수 파트))" },
-  books: { title: "교재·문제집", empty: "적은 교재가 없습니다.", add: "+ 과목 추가", placeholder: "교재 (쉼표로 여럿, 예: 교과서, 쎈)" },
+  books: { title: "교과서·문제집", empty: "적은 교재가 없습니다.", add: "+ 과목 추가", placeholder: "교재 (쉼표로 여럿, 예: 교과서, 쎈)" },
 };
 
 // 두 표가 같은 모양(과목 + 내용 한 칸)이라 하나로 그린다. 인강은 course, 교재는 books 칸
@@ -18,7 +18,7 @@ const withText = (part: Part, r: Row, v: string): Row =>
   part === "lectures" ? { ...(r as Lecture), course: v } : { ...(r as BookRow), books: v };
 const blank = (part: Part): Row => (part === "lectures" ? { subject: "", course: "" } : { subject: "", books: "", textbook: "" });
 
-/** 학생 화면 오른쪽, 주간 일정과 요청 사항 사이: 인강 칸 / 교재·문제집 칸 (각각 따로 수정) */
+/** 학생 화면 오른쪽, 고정 일정과 요청 사항 사이: 교과서·문제집 칸 / 인강 칸 (각각 따로 수정) */
 export function MaterialsPanel({ studentId, part, initial }: { studentId: string; part: Part; initial: Row[] }) {
   const cfg = CONFIG[part];
   const [rows, setRows] = useState<Row[]>(initial);
