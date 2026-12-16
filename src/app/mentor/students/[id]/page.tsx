@@ -15,6 +15,7 @@ import { RoutinePanel } from "./routine-panel";
 import { DailyRulesPanel } from "./daily-rules-panel";
 import { RequestsPanel } from "./requests-panel";
 import { ChecksPanel } from "./checks-panel";
+import { SectionTabs, type SectionTab } from "./section-tabs";
 import { MaterialsPanel } from "./materials-panel";
 import { loadMaterials, normalizeMaterials } from "@/lib/consulting/materials-store";
 import { loadRequests } from "@/lib/consulting/requests-store";
@@ -143,8 +144,27 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
       ? { state: "form" as const, week: weekState.week, formType: weekState.formType }
       : { state: "other" as const };
 
+  // 이름 옆 카테고리 (보이는 칸만)
+  const sectionTabs: SectionTab[] = [
+    { key: "info", label: "학생 정보" },
+    { key: "review", label: "복습 테스트" },
+    { key: "consult", label: "컨설팅 제출" },
+    { key: "coaching", label: "코칭 진행" },
+    ...(hasSide
+      ? [
+          ...(calendarEvents ? [{ key: "calendar", label: "달력" }] : []),
+          { key: "routine", label: "고정 일정" },
+          { key: "books", label: "교과서·문제집" },
+          { key: "lectures", label: "인강" },
+          { key: "checks", label: "확인 필요" },
+          { key: "requests", label: "요청 사항" },
+        ]
+      : []),
+  ];
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-8" data-student-page>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div>
         <Link href={isAdmin ? "/admin/students" : "/mentor"} className="text-sm text-ink/55 hover:text-indigo">
           ← {isAdmin ? "학생 관리" : "학생 목록"}
@@ -158,12 +178,16 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
           <p className="text-ink/55 mt-2 text-sm">담당 {(student as any).mentor.name} 멘토</p>
         )}
       </div>
+      <div className="max-w-[860px] pb-1">
+        <SectionTabs tabs={sectionTabs} storageKey={`student-view-${id}`} />
+      </div>
+      </div>
 
       {/* 2단: 왼쪽은 기존 내용, 오른쪽은 달력 + 주간 일정 (보여줄 게 있을 때만) */}
       {hasSide && <WidePage />}
-      <div className={hasSide ? "grid grid-cols-1 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-6 items-start" : ""}>
-      <div className="space-y-8 min-w-0">
-      <section className="rounded-2xl bg-white border border-ink/5 p-6 shadow-sm">
+      <div data-cols className={hasSide ? "grid grid-cols-1 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-6 items-start" : ""}>
+      <div className="space-y-8 min-w-0" data-col="info review consult coaching">
+      <section data-sec="info" className="rounded-2xl bg-white border border-ink/5 p-6 shadow-sm">
         <h2 className="text-base font-bold text-ink mb-4">학생 정보</h2>
         {/* [수정 2-3] 고등학교 / 학생 전화번호 / 첫 코칭 시작일 순 */}
         {/* 학교·전화번호·코칭 시작일 한 줄 (관리자는 학부모 연락처까지 네 칸) */}
@@ -177,7 +201,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
       </section>
 
       {/* 복습, 이 학생용 출제/기록 */}
-      <section className="space-y-3">
+      <section data-sec="review" className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-ink">복습 테스트</h2>
           <Link
@@ -204,6 +228,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
       </section>
 
       {/* 컨설팅 폼, 학생 제출 링크 + 줌 컨설팅 prep */}
+      <div data-sec="consult">
       {consultingReady && consultingToken ? (
         <ConsultingSection
           token={consultingToken}
@@ -216,7 +241,9 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
           컨설팅 제출 기능은 DB 마이그레이션(<code className="text-xs">20260615_consulting.sql</code>) 적용 후 사용할 수 있습니다.
         </section>
       )}
+      </div>
 
+      <div data-sec="coaching">
       {!start ? (
         <div className="rounded-2xl bg-gradient-to-br from-sunset/10 to-rose/10 border border-sunset/30 p-6 text-sm text-ink/80">
           이 학생은 아직 코칭 시작일이 등록되지 않아 레포트를 작성할 수 없습니다.
@@ -263,15 +290,30 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
         </section>
       )}
       </div>
+      </div>
 
       {hasSide && (
-        <aside className="space-y-6 min-w-0">
-          {calendarEvents && <MiniCalendar studentId={id} events={calendarEvents} />}
-          <RoutinePanel studentId={id} initial={routine} />
-          <MaterialsPanel studentId={id} part="books" initial={materials.books} />
-          <MaterialsPanel studentId={id} part="lectures" initial={materials.lectures} />
-          <ChecksPanel studentId={id} initial={checks} />
-          <RequestsPanel studentId={id} initial={requests} />
+        <aside className="space-y-6 min-w-0" data-col="calendar routine books lectures checks requests">
+          {calendarEvents && (
+            <div data-sec="calendar">
+              <MiniCalendar studentId={id} events={calendarEvents} />
+            </div>
+          )}
+          <div data-sec="routine">
+            <RoutinePanel studentId={id} initial={routine} />
+          </div>
+          <div data-sec="books">
+            <MaterialsPanel studentId={id} part="books" initial={materials.books} />
+          </div>
+          <div data-sec="lectures">
+            <MaterialsPanel studentId={id} part="lectures" initial={materials.lectures} />
+          </div>
+          <div data-sec="checks">
+            <ChecksPanel studentId={id} initial={checks} />
+          </div>
+          <div data-sec="requests">
+            <RequestsPanel studentId={id} initial={requests} />
+          </div>
         </aside>
       )}
       </div>
