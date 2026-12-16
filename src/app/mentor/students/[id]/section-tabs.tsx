@@ -34,10 +34,12 @@ export function SectionTabs({ tabs, storageKey }: { tabs: SectionTab[]; storageK
     view === "review"
       ? `[data-student-page] [data-rev-cards]{display:none}`
       : `[data-student-page] [data-rev-table]{display:none}`;
+  // 시간표 안내 문구(이름 아래)는 '시간표' 카테고리에서만
+  const noteCss = view === "routine" ? "" : `[data-student-page] [data-routine-note]{display:none}`;
   const css =
     view === "all"
-      ? calCss + revCss
-      : `${calCss}${revCss}
+      ? calCss + revCss + noteCss
+      : `${calCss}${revCss}${noteCss}
 [data-student-page] [data-sec]:not([data-sec="${view}"]){display:none}
 [data-student-page] [data-col]:not([data-col~="${view}"]){display:none}
 [data-student-page] [data-cols]{grid-template-columns:minmax(0,1fr)!important}`;

@@ -178,6 +178,10 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
           {student.name}
           {student.grade ? `(${student.grade})` : ""}
         </h1>
+        {/* 시간표 카테고리에서만 보이는 안내 (section-tabs 에서 숨김 처리) */}
+        <p data-routine-note className="mt-2 text-sm text-ink/60">
+          주간 고정 일정입니다. 일정 변경 시 자유롭게 수정해주셔도 됩니다.
+        </p>
         {isAdmin && (student as any).mentor?.name && (
           <p className="text-ink/55 mt-2 text-sm">담당 {(student as any).mentor.name} 멘토</p>
         )}

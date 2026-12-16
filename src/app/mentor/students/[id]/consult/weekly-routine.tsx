@@ -102,7 +102,6 @@ export function WeeklyRoutineCard({
           {routine.asOf} 기준{routine.period ? ` · ${routine.period}` : ""}
         </span>
       </div>
-      <p className="mt-1 text-[12px] text-ink/60">주간 고정 일정입니다. 일정 변경 시 자유롭게 수정해주셔도 됩니다.</p>
     </div>
   );
   const legend = (
