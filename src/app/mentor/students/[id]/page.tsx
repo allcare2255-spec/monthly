@@ -187,13 +187,6 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
       </div>
       </div>
 
-      {/* 요청 사항: 이름 바로 아래, 화면 폭 전체 */}
-      {hasSide && (
-        <div data-sec="requests">
-          <RequestsPanel studentId={id} initial={requests} />
-        </div>
-      )}
-
       {/* 2단: 왼쪽은 기존 내용, 오른쪽은 달력 + 주간 일정 (보여줄 게 있을 때만) */}
       {hasSide && <WidePage />}
       <div data-cols className={hasSide ? "grid grid-cols-1 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-6 items-start" : ""}>
@@ -326,7 +319,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
       </div>
 
       {hasSide && (
-        <aside className="space-y-6 min-w-0" data-col="calendar routine books lectures checks">
+        <aside className="space-y-6 min-w-0" data-col="calendar routine books lectures checks requests">
           {calendarEvents && (
             <>
               {/* 전체 보기: 작은 달력 / '달력' 카테고리: 전체 학생 달력과 같은 큰 달력(오늘·다가오는 2주 포함) */}
@@ -352,6 +345,9 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
           </div>
           <div data-sec="checks">
             <ChecksPanel studentId={id} initial={checks} />
+          </div>
+          <div data-sec="requests">
+            <RequestsPanel studentId={id} initial={requests} />
           </div>
         </aside>
       )}
