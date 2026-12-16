@@ -159,43 +159,56 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
   );
 }
 
-// 책 등 색 (표지가 없는 과목)
-const SPINES = ["bg-[#E8DEEE]", "bg-[#D3E5EF]", "bg-[#DBEDDB]", "bg-[#FDECC8]", "bg-[#FFE2DD]", "bg-[#E3E2E0]"];
-
-/** 서재: 과목마다 교과서 표지를 꽂고, 아래에 함께 보는 교재를 적는다. 줄마다 아래에 선반 */
+/** 서재: 과목마다 교과서 표지를 선반 위에 꽂고, 아래에 출판사 태그와 함께 보는 교재 칩 */
 function Shelf({ rows }: { rows: BookRow[] }) {
   const known = (n?: string) => !!n && TEXTBOOK_COVERS.includes(n);
   return (
-    <div className="grid grid-cols-3 sm:grid-cols-4 2xl:grid-cols-5 gap-y-5">
+    <div className="grid grid-cols-3 sm:grid-cols-4 2xl:grid-cols-5 gap-y-6">
       {rows.map((r, i) => {
         const tb = known(r.textbook) ? splitTextbook(r.textbook!) : null;
+        // 표지가 교과서를 보여 주므로 칩에서는 "교과서"를 뺀다
+        const chips = r.books
+          .split(",")
+          .map((x) => x.trim())
+          .filter((x) => x && !(tb && x === "교과서"));
         return (
           <div key={i} className="min-w-0">
-            {/* 책 + 선반 (선반은 칸 폭 전체라 한 줄이 이어져 보인다) */}
-            <div className="px-2.5 pb-0">
-              <div className="mx-auto w-full max-w-[110px] aspect-[3/4] flex items-end">
+            {/* 책 */}
+            <div className="px-3">
+              <div className="mx-auto w-full max-w-[104px] aspect-[3/4] flex items-end">
                 {tb ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={coverUrl(r.textbook!)}
                     alt={`${r.subject} 교과서 ${tb.publisher}`}
                     loading="lazy"
-                    className="w-full h-full object-cover rounded-[3px] rounded-l-[2px] shadow-[2px_3px_8px_rgba(11,16,32,0.18)] ring-1 ring-black/5"
+                    className="w-full h-full object-cover rounded-[3px] shadow-[0_4px_10px_rgba(11,16,32,0.14)] ring-1 ring-black/[0.04]"
                   />
                 ) : (
-                  <div
-                    className={`w-full h-full rounded-[3px] ${SPINES[i % SPINES.length]} shadow-[2px_3px_8px_rgba(11,16,32,0.12)] flex items-center justify-center p-2`}
-                  >
-                    <span className="text-center text-[13px] font-bold text-ink/60 leading-tight break-keep">{r.subject}</span>
+                  <div className="w-full h-full rounded-[3px] bg-indigo/[0.07] border-l-[5px] border-indigo/20 shadow-[0_4px_10px_rgba(11,16,32,0.08)] flex items-center justify-center p-2">
+                    <span className="text-center text-[13px] font-bold text-indigo/70 leading-tight break-keep">{r.subject}</span>
                   </div>
                 )}
               </div>
             </div>
-            <div className="h-2 bg-gradient-to-b from-[#e7dccb] to-[#d6c7ae] shadow-[0_2px_3px_rgba(0,0,0,0.08)]" />
-            <div className="px-2 pt-2 text-center">
+            {/* 선반: 칸 폭 전체라 한 줄이 이어져 보인다 */}
+            <div className="h-[5px] bg-gradient-to-b from-[#f4f5f8] to-[#e6e8ee] shadow-[0_3px_4px_-1px_rgba(11,16,32,0.08)]" />
+            <div className="px-1.5 pt-2.5 flex flex-col items-center gap-1 text-center">
               <div className="text-[13px] font-bold text-ink">{r.subject}</div>
-              {tb && <div className="text-[11px] text-ink/50 truncate" title={tb.publisher}>{tb.publisher}</div>}
-              {r.books && <div className="mt-0.5 text-[11px] text-ink/65 leading-snug break-keep">{r.books}</div>}
+              {tb && (
+                <span className="max-w-full truncate rounded-[4px] bg-[#E3E2E0] px-1.5 py-px text-[11px] text-[#32302C]" title={tb.publisher}>
+                  {tb.publisher}
+                </span>
+              )}
+              {chips.length > 0 && (
+                <div className="flex flex-wrap justify-center gap-1">
+                  {chips.map((c) => (
+                    <span key={c} className="rounded-full bg-ink/[0.04] px-2 py-px text-[11px] text-ink/65">
+                      {c}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         );
