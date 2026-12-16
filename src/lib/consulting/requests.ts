@@ -25,6 +25,8 @@ export type StudentRequest = {
   source: RequestSource;
   /** 요청한 날짜 yyyy-mm-dd, 모르면 빈 값 */
   date: string;
+  /** 날짜를 모를 때 날짜 자리에 보이는 말 (예: 신청 전 상담) */
+  dateNote: string;
   /** 목록에 보이는 한 줄 요약 */
   text: string;
   /** 펼치면 보이는 세부 내용 (원문 등), 없으면 빈 값 */

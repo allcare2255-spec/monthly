@@ -16,6 +16,7 @@ export function normalizeRequest(v: unknown): StudentRequest | null {
     id: typeof o.id === "string" && o.id ? o.id.slice(0, 64) : crypto.randomUUID(),
     source: REQUEST_SOURCE_KEYS.includes(o.source as never) ? (o.source as StudentRequest["source"]) : "mentor",
     date: typeof o.date === "string" && DATE_RE.test(o.date) ? o.date : "",
+    dateNote: typeof o.dateNote === "string" ? o.dateNote.trim().slice(0, 20) : "",
     text,
     detail: typeof o.detail === "string" ? o.detail.trim().slice(0, 3000) : "",
   };

@@ -8,7 +8,7 @@ import {
   type StudentRequest,
 } from "@/lib/consulting/requests";
 
-type Draft = { id?: string; source: RequestSource; date: string; text: string; detail: string };
+type Draft = { id?: string; source: RequestSource; date: string; dateNote: string; text: string; detail: string };
 
 const order = (r: StudentRequest) => REQUEST_SOURCES.findIndex((s) => s.key === r.source);
 // 출처 순서(학부모, 학생, 매니저, 대표님, 멘토 메모), 같은 출처 안에서는 최근 날짜 먼저, 날짜 없는 건 뒤로
@@ -96,14 +96,26 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
         ))}
       </div>
       <div className="grid grid-cols-[128px_minmax(0,1fr)] gap-1.5">
-        <input
-          type="date"
-          value={draft?.date ?? ""}
-          onChange={(e) => draft && setDraft({ ...draft, date: e.target.value })}
-          className={`${input} px-1.5`}
-          aria-label="요청한 날짜 (비워도 됨)"
-          title="요청한 날짜 (비워도 됨)"
-        />
+        <div className="space-y-1">
+          <input
+            type="date"
+            value={draft?.date ?? ""}
+            onChange={(e) => draft && setDraft({ ...draft, date: e.target.value })}
+            className={`${input} w-full px-1.5`}
+            aria-label="요청한 날짜 (비워도 됨)"
+            title="요청한 날짜 (비워도 됨)"
+          />
+          {!draft?.date && (
+            <input
+              value={draft?.dateNote ?? ""}
+              onChange={(e) => draft && setDraft({ ...draft, dateNote: e.target.value })}
+              placeholder="날짜 대신 (예: 신청 전 상담)"
+              maxLength={20}
+              className={`${input} w-full px-1.5 text-[11px]`}
+              aria-label="날짜 대신 적을 말"
+            />
+          )}
+        </div>
         <input
           value={draft?.text ?? ""}
           onChange={(e) => draft && setDraft({ ...draft, text: e.target.value })}
@@ -122,7 +134,7 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
         className="w-full min-h-[64px] rounded-md border border-ink/15 bg-white px-2 py-1.5 text-xs text-ink placeholder:text-ink/35 focus:outline-none focus:border-indigo"
       />
       <div className="flex items-center justify-between">
-        <span className="text-[10px] text-ink/40">날짜와 세부 내용은 비워둬도 돼요.</span>
+        <span className="text-[10px] text-ink/40">날짜를 모르면 날짜 대신 칸에 적거나 비워둬도 돼요.</span>
         <div className="flex gap-1.5">
           <button
             type="button"
@@ -151,7 +163,7 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
           type="button"
           onClick={() => {
             setError(null);
-            setDraft({ source: "parent", date: "", text: "", detail: "" });
+            setDraft({ source: "parent", date: "", dateNote: "", text: "", detail: "" });
           }}
           className="rounded-lg border border-ink/10 px-2.5 py-1 text-xs font-semibold text-indigo hover:bg-indigo/5"
         >
@@ -175,7 +187,9 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
                   {requestSourceOf(r.source).label}
                 </span>
               </span>
-              <span className="shrink-0 w-9 mt-0.5 text-[11px] text-ink/45 tabular-nums">{md(r.date)}</span>
+              <span className="shrink-0 w-12 mt-0.5 text-[11px] leading-tight text-ink/45 tabular-nums break-keep">
+                {r.date ? md(r.date) : r.dateNote}
+              </span>
               <span className="flex-1 min-w-0 text-[13px] text-ink/85 leading-snug">
                 {r.text}
                 {r.detail && (
@@ -193,7 +207,14 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
                   type="button"
                   onClick={() => {
                     setError(null);
-                    setDraft({ id: r.id, source: r.source, date: r.date, text: r.text, detail: r.detail ?? "" });
+                    setDraft({
+                      id: r.id,
+                      source: r.source,
+                      date: r.date,
+                      dateNote: r.dateNote ?? "",
+                      text: r.text,
+                      detail: r.detail ?? "",
+                    });
                   }}
                   className="text-[11px] text-ink/50 hover:text-indigo"
                 >
@@ -210,7 +231,7 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
               </span>
              </div>
              {r.detail && open.has(r.id) && (
-               <div className="mt-1.5 ml-[118px] whitespace-pre-wrap rounded-lg bg-ink/[0.03] px-3 py-2 text-xs text-ink/75 leading-relaxed">
+               <div className="mt-1.5 ml-[130px] whitespace-pre-wrap rounded-lg bg-ink/[0.03] px-3 py-2 text-xs text-ink/75 leading-relaxed">
                  {r.detail}
                </div>
              )}
