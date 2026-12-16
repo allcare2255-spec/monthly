@@ -4,10 +4,10 @@ import type { RoutineItem, RoutineKind, WeeklyRoutine } from "@/lib/consulting/r
 const DAYS = ["월", "화", "수", "목", "금", "토", "일"];
 
 // 시간 눈금 범위와 1시간 높이(px)
-const START_H = 8;
+/** 기본 시작 시각. 이보다 이른 일정(7:30 등교 등)이 있으면 그 시각부터 그린다 */
+const DEFAULT_START_H = 8;
 const END_H = 24;
 const HOUR_PX = 34;
-const GRID_H = (END_H - START_H) * HOUR_PX;
 
 // 달력 화면의 분류 색과 같은 계열
 const KIND: Record<RoutineKind, { block: string; bar: string }> = {
@@ -88,6 +88,9 @@ export function WeeklyRoutineCard({
 }) {
   const cols = compact ? "grid-cols-[30px_repeat(7,minmax(0,1fr))] gap-x-1" : "grid-cols-[44px_repeat(7,1fr)] gap-x-1.5";
   const days = routine.days.map(split);
+  const earliest = Math.min(...days.flatMap((d) => d.timed.map((t) => t.s)), DEFAULT_START_H * 60);
+  const START_H = Math.max(0, Math.floor(earliest / 60));
+  const GRID_H = (END_H - START_H) * HOUR_PX;
   const hours = Array.from({ length: END_H - START_H + 1 }, (_, i) => START_H + i);
   const hasUntimed = days.some((d) => d.untimed.length > 0);
 
