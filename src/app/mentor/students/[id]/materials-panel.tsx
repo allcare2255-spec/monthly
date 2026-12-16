@@ -159,57 +159,76 @@ export function MaterialsPanel({ studentId, part, initial }: { studentId: string
   );
 }
 
-/** 서재: 과목마다 교과서 표지를 선반 위에 꽂고, 아래에 출판사 태그와 함께 보는 교재 칩 */
-function Shelf({ rows }: { rows: BookRow[] }) {
-  const known = (n?: string) => !!n && TEXTBOOK_COVERS.includes(n);
+// 사진 없는 책의 기본 표지 색 (대시보드 톤의 연한 색, 책 이름으로 고정)
+const PLAIN_TONES = [
+  { bg: "bg-[#EEF0FD]", spine: "border-indigo/30", text: "text-indigo" },
+  { bg: "bg-[#EAF4FB]", spine: "border-violet/30", text: "text-violet" },
+  { bg: "bg-[#EEF3F8]", spine: "border-[#7A90A8]/40", text: "text-[#4C627A]" },
+];
+const toneOf = (name: string) => PLAIN_TONES[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % PLAIN_TONES.length];
+
+type ShelfBook = { name: string; cover: string | null };
+
+/** 한 과목의 책들: 교과서(표지 있으면 표지) 먼저, 나머지는 적힌 순서대로 */
+function booksOf(r: BookRow): ShelfBook[] {
+  const cover = r.textbook && TEXTBOOK_COVERS.includes(r.textbook) ? r.textbook : null;
+  const names = r.books
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const out: ShelfBook[] = [];
+  if (cover || names.includes("교과서")) out.push({ name: "교과서", cover });
+  for (const n of names) if (n !== "교과서") out.push({ name: n, cover: null });
+  return out;
+}
+
+function Book({ b, subject }: { b: ShelfBook; subject: string }) {
+  const box = "w-[76px] sm:w-[84px] aspect-[3/4] shrink-0 rounded-[3px] shadow-[0_4px_10px_rgba(11,16,32,0.12)]";
+  if (b.cover) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={coverUrl(b.cover)}
+        alt={`${subject} 교과서 ${splitTextbook(b.cover).publisher}`}
+        title={b.cover}
+        loading="lazy"
+        className={`${box} object-cover ring-1 ring-black/[0.04]`}
+      />
+    );
+  }
+  const t = toneOf(b.name);
   return (
-    <div className="grid grid-cols-3 sm:grid-cols-4 2xl:grid-cols-5 gap-y-6">
+    <div className={`${box} ${t.bg} border-l-[5px] ${t.spine} flex flex-col justify-between px-1.5 py-2`} title={b.name}>
+      <span className={`text-[12px] font-bold leading-tight break-keep line-clamp-4 ${t.text}`}>{b.name}</span>
+      <span className="text-[10px] text-ink/40">{subject}</span>
+    </div>
+  );
+}
+
+/** 서재: 과목마다 한 줄 선반, 책을 한 권씩 꽂는다. 사진 없는 책은 이름이 적힌 기본 표지 */
+function Shelf({ rows }: { rows: BookRow[] }) {
+  return (
+    <div className="space-y-5">
       {rows.map((r, i) => {
-        const tb = known(r.textbook) ? splitTextbook(r.textbook!) : null;
-        // 표지가 교과서를 보여 주므로 칩에서는 "교과서"를 뺀다
-        const chips = r.books
-          .split(",")
-          .map((x) => x.trim())
-          .filter((x) => x && !(tb && x === "교과서"));
+        const books = booksOf(r);
+        const pub = r.textbook && TEXTBOOK_COVERS.includes(r.textbook) ? splitTextbook(r.textbook).publisher : null;
         return (
-          <div key={i} className="min-w-0">
-            {/* 책 */}
-            <div className="px-3">
-              <div className="mx-auto w-full max-w-[104px] aspect-[3/4] flex items-end">
-                {tb ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={coverUrl(r.textbook!)}
-                    alt={`${r.subject} 교과서 ${tb.publisher}`}
-                    loading="lazy"
-                    className="w-full h-full object-cover rounded-[3px] shadow-[0_4px_10px_rgba(11,16,32,0.14)] ring-1 ring-black/[0.04]"
-                  />
+          <div key={i}>
+            <div className="mb-2 flex items-center gap-1.5">
+              <span className="text-[13px] font-bold text-ink">{r.subject}</span>
+              {pub && <span className="rounded-[4px] bg-[#E3E2E0] px-1.5 py-px text-[11px] text-[#32302C]">{pub}</span>}
+            </div>
+            <div className="overflow-x-auto">
+              <div className="flex items-end gap-3 px-2 min-w-max">
+                {books.length === 0 ? (
+                  <Book b={{ name: r.subject || "교재", cover: null }} subject={r.subject} />
                 ) : (
-                  <div className="w-full h-full rounded-[3px] bg-indigo/[0.07] border-l-[5px] border-indigo/20 shadow-[0_4px_10px_rgba(11,16,32,0.08)] flex items-center justify-center p-2">
-                    <span className="text-center text-[13px] font-bold text-indigo/70 leading-tight break-keep">{r.subject}</span>
-                  </div>
+                  books.map((b, bi) => <Book key={bi} b={b} subject={r.subject} />)
                 )}
               </div>
             </div>
-            {/* 선반: 칸 폭 전체라 한 줄이 이어져 보인다 */}
-            <div className="h-[5px] bg-gradient-to-b from-[#f4f5f8] to-[#e6e8ee] shadow-[0_3px_4px_-1px_rgba(11,16,32,0.08)]" />
-            <div className="px-1.5 pt-2.5 flex flex-col items-center gap-1 text-center">
-              <div className="text-[13px] font-bold text-ink">{r.subject}</div>
-              {tb && (
-                <span className="max-w-full truncate rounded-[4px] bg-[#E3E2E0] px-1.5 py-px text-[11px] text-[#32302C]" title={tb.publisher}>
-                  {tb.publisher}
-                </span>
-              )}
-              {chips.length > 0 && (
-                <div className="flex flex-wrap justify-center gap-1">
-                  {chips.map((c) => (
-                    <span key={c} className="rounded-full bg-ink/[0.04] px-2 py-px text-[11px] text-ink/65">
-                      {c}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
+            {/* 선반 */}
+            <div className="h-[5px] rounded-full bg-gradient-to-b from-[#f4f5f8] to-[#e6e8ee] shadow-[0_3px_4px_-1px_rgba(11,16,32,0.08)]" />
           </div>
         );
       })}
