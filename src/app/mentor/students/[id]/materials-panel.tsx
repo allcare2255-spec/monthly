@@ -257,17 +257,18 @@ function Cover({ b, subject }: { b: ShelfBook; subject: string }) {
 /** 서재: 과목마다 한 줄 선반, 책을 한 권씩 꽂고 아래에 책 이름(굵게)과 출판사를 적는다 */
 function Shelf({ rows, onStatus }: { rows: BookRow[]; onStatus: (rowIndex: number, name: string, st: BookStatus | "") => void }) {
   return (
-    <div className="space-y-5">
+    // 과목 묶음을 옆으로 나란히 (자리가 모자라면 다음 줄로)
+    <div className="flex flex-wrap gap-x-10 gap-y-6">
       {rows.map((r, i) => {
         const books = booksOf(r);
         const list = books.length ? books : [{ name: r.subject || "교재", cover: null }];
         return (
-          <div key={i}>
+          <div key={i} className="min-w-0">
             <div className="mb-2 text-[13px] font-bold text-ink">{r.subject}</div>
-            <div className="relative overflow-x-auto">
-              {/* 선반: 표지 바로 아래, 줄 전체 */}
+            <div className="relative">
+              {/* 선반: 표지 바로 아래, 이 과목 책들 폭만큼 */}
               <div className="absolute left-0 right-0 top-[112px] h-[5px] rounded-full bg-gradient-to-b from-[#f4f5f8] to-[#e6e8ee] shadow-[0_3px_4px_-1px_rgba(11,16,32,0.08)]" />
-              <div className="relative flex items-start gap-2 px-1 min-w-max">
+              <div className="relative flex flex-wrap items-start gap-2 px-1">
                 {list.map((b, bi) => {
                   const pub = b.cover ? splitTextbook(b.cover).publisher : null;
                   // 완료·중단한 책은 흐리게 (표지 흑백, 이름 회색)
