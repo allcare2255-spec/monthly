@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { getServiceClient } from "@/lib/supabase";
-import { normalizeMaterials, saveMaterials } from "@/lib/consulting/materials-store";
+import { loadMaterials, normalizeMaterials, saveMaterials } from "@/lib/consulting/materials-store";
 
 export const dynamic = "force-dynamic";
 
@@ -24,8 +24,15 @@ export async function POST(req: Request) {
     }
   }
 
-  const materials = normalizeMaterials(body?.materials);
+  // 인강 칸과 교재 칸이 따로 저장하므로, 보낸 부분만 바꾸고 나머지는 저장된 값을 유지한다
+  const sent = (body?.materials && typeof body.materials === "object" ? body.materials : {}) as Record<string, unknown>;
+  let materials;
   try {
+    const current = await loadMaterials(studentId);
+    materials = normalizeMaterials({
+      lectures: "lectures" in sent ? sent.lectures : current.lectures,
+      books: "books" in sent ? sent.books : current.books,
+    });
     await saveMaterials(studentId, materials);
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "저장 실패" }, { status: 500 });

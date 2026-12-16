@@ -7,8 +7,6 @@ export type Lecture = {
   subject: string;
   /** 강좌 (예: EBS 수학 강의 (함수 파트)) */
   course: string;
-  /** 기록 (예: 개념이 막힐 때만 듣기로 함) */
-  note: string;
 };
 
 export type BookRow = {
