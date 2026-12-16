@@ -52,7 +52,7 @@ export function DailyRulesPanel({ studentId, initial }: { studentId: string; ini
   return (
     <section className="rounded-2xl bg-white border border-ink/5 p-6 shadow-sm">
       <div className="flex items-center justify-between gap-2 mb-4">
-        <h2 className="text-base font-bold text-ink">기상·과제 제출·질문 시간</h2>
+        <h2 className="text-base font-bold text-ink">생활 시간</h2>
         {editing ? (
           <div className="flex items-center gap-1.5">
             <button
