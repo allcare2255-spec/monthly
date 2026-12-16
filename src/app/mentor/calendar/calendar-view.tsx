@@ -223,7 +223,8 @@ export function CalendarView({
     <div className="space-y-4">
       {/* 필터 */}
       <div className="rounded-2xl bg-white border border-ink/5 p-4 space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
+        {/* 학생 한 명 달력(학생 화면)에서는 학생 고르기 줄을 숨긴다 */}
+        <div className={`flex flex-wrap items-center gap-2 ${students.length <= 1 ? "hidden" : ""}`}>
           <span className="text-xs font-bold text-ink/45 w-10">학생</span>
           {students.map((s) => {
             const off = hiddenStudents.has(s.id);

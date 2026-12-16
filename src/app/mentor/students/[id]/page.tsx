@@ -16,6 +16,7 @@ import { DailyRulesPanel } from "./daily-rules-panel";
 import { RequestsPanel } from "./requests-panel";
 import { ChecksPanel } from "./checks-panel";
 import { SectionTabs, type SectionTab } from "./section-tabs";
+import { CalendarView } from "../../calendar/calendar-view";
 import { MaterialsPanel } from "./materials-panel";
 import { loadMaterials, normalizeMaterials } from "@/lib/consulting/materials-store";
 import { loadRequests } from "@/lib/consulting/requests-store";
@@ -295,9 +296,18 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
       {hasSide && (
         <aside className="space-y-6 min-w-0" data-col="calendar routine books lectures checks requests">
           {calendarEvents && (
-            <div data-sec="calendar">
-              <MiniCalendar studentId={id} events={calendarEvents} />
-            </div>
+            <>
+              {/* 전체 보기: 작은 달력 / '달력' 카테고리: 전체 학생 달력과 같은 큰 달력(오늘·다가오는 2주 포함) */}
+              <div data-sec="calendar" data-cal-mini>
+                <MiniCalendar studentId={id} events={calendarEvents} />
+              </div>
+              <div data-sec="calendar" data-cal-full>
+                <CalendarView
+                  students={[{ id, name: student.name, school: student.high_school ?? null }]}
+                  initialEvents={calendarEvents}
+                />
+              </div>
+            </>
           )}
           <div data-sec="routine">
             <RoutinePanel studentId={id} initial={routine} />

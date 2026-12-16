@@ -24,10 +24,16 @@ export function SectionTabs({ tabs, storageKey }: { tabs: SectionTab[]; storageK
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  // 달력은 전체 보기에선 작은 달력, '달력' 카테고리에선 큰 달력만
+  const calCss =
+    view === "calendar"
+      ? `[data-student-page] [data-cal-mini]{display:none}`
+      : `[data-student-page] [data-cal-full]{display:none}`;
   const css =
     view === "all"
-      ? ""
-      : `[data-student-page] [data-sec]:not([data-sec="${view}"]){display:none}
+      ? calCss
+      : `${calCss}
+[data-student-page] [data-sec]:not([data-sec="${view}"]){display:none}
 [data-student-page] [data-col]:not([data-col~="${view}"]){display:none}
 [data-student-page] [data-cols]{grid-template-columns:minmax(0,1fr)!important}`;
 
