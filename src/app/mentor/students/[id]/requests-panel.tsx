@@ -15,6 +15,20 @@ const order = (r: StudentRequest) => REQUEST_SOURCES.findIndex((s) => s.key === 
 const sorted = (list: StudentRequest[]) =>
   [...list].sort((a, b) => order(a) - order(b) || (b.date || "0").localeCompare(a.date || "0"));
 
+/** 날짜 글자(예: 11/23, 12/1)에서 마지막 월/일을 yyyy-mm-dd 로 (정렬용). 오늘보다 뒤면 작년으로 본다 */
+function dateFromNote(note: string): string {
+  const all = [...note.matchAll(/(\d{1,2})\s*\/\s*(\d{1,2})/g)];
+  const last = all[all.length - 1];
+  if (!last) return "";
+  const m = Number(last[1]);
+  const d = Number(last[2]);
+  if (m < 1 || m > 12 || d < 1 || d > 31) return "";
+  const now = new Date();
+  let y = now.getFullYear();
+  if (new Date(y, m - 1, d).getTime() > now.getTime() + 86400000) y -= 1;
+  return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+
 const md = (d: string) => {
   if (!d) return "";
   const [, m, day] = d.split("-").map(Number);
@@ -65,7 +79,8 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
     setSaving(true);
     setError(null);
     try {
-      setItems(await post({ action: "upsert", request: draft }));
+      const dateNote = draft.dateNote.trim();
+      setItems(await post({ action: "upsert", request: { ...draft, dateNote, date: dateFromNote(dateNote) } }));
       setDraft(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "저장하지 못했습니다");
@@ -94,25 +109,15 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
         ))}
       </div>
       <div className="grid grid-cols-[128px_minmax(0,1fr)] gap-1.5">
-        <div className="space-y-1">
-          <input
-            type="date"
-            value={draft?.date ?? ""}
-            onChange={(e) => draft && setDraft({ ...draft, date: e.target.value })}
-            className={`${input} w-full px-1.5`}
-            aria-label="요청한 날짜 (비워도 됨)"
-            title="요청한 날짜 (비워도 됨)"
-          />
-          {/* 날짜가 없으면 날짜 대신 적을 말, 날짜가 있어도 여러 번 요청했으면 날짜들을 이어 적는다 */}
-          <input
-            value={draft?.dateNote ?? ""}
-            onChange={(e) => draft && setDraft({ ...draft, dateNote: e.target.value })}
-            placeholder={draft?.date ? "여러 번이면 (예: 11/23, 12/1)" : "날짜 대신 (예: 신청 전 상담)"}
-            maxLength={20}
-            className={`${input} w-full px-1.5 text-[11px]`}
-            aria-label="날짜 자리에 보일 말"
-          />
-        </div>
+        {/* 날짜는 글자로 직접: 12/1, 여러 번이면 11/23, 12/1, 모르면 신청 전 상담 같은 말 */}
+        <input
+          value={draft?.dateNote ?? ""}
+          onChange={(e) => draft && setDraft({ ...draft, dateNote: e.target.value })}
+          placeholder="날짜 (예: 11/23, 12/1)"
+          maxLength={20}
+          className={`${input} w-full px-2`}
+          aria-label="날짜"
+        />
         <input
           value={draft?.text ?? ""}
           onChange={(e) => draft && setDraft({ ...draft, text: e.target.value })}
@@ -131,7 +136,7 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
         className="w-full min-h-[64px] rounded-md border border-ink/15 bg-white px-2 py-1.5 text-xs text-ink placeholder:text-ink/35 focus:outline-none focus:border-indigo"
       />
       <div className="flex items-center justify-between">
-        <span className="text-[10px] text-ink/40">날짜를 모르면 날짜 대신 칸에 적거나 비워둬도 돼요.</span>
+        <span className="text-[10px] text-ink/40">날짜는 12/1처럼 적고, 여러 번이면 쉼표로 이어 적어요. 모르면 &quot;신청 전 상담&quot;처럼 적거나 비워둬도 돼요.</span>
         <div className="flex gap-1.5">
           <button
             type="button"
@@ -224,7 +229,7 @@ export function RequestsPanel({ studentId, initial }: { studentId: string; initi
                       id: r.id,
                       source: r.source,
                       date: r.date,
-                      dateNote: r.dateNote ?? "",
+                      dateNote: r.dateNote || md(r.date),
                       text: r.text,
                       detail: r.detail ?? "",
                     });
