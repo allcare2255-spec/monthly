@@ -11,6 +11,8 @@ export interface ReviewOverviewRow {
   unit: string;
   subject: string | null;
   studentName: string | null;
+  /** 학생 관리에서 코칭 종료로 옮긴 학생 */
+  studentEnded: boolean;
   mentorName: string | null;
   /** 출제일 YYYY-MM-DD (제목 끝 (11/26) 기준, 없으면 만든 날) */
   issueDate: string;
@@ -55,7 +57,7 @@ export async function listReviewOverview(): Promise<ReviewOverviewRow[]> {
   const sb = getServiceClient();
   const { data: sets, error } = await sb
     .from("review_sets")
-    .select("id, code, title, subject, created_at, questions, student_id, student:coaching_students(name), mentor:coaching_mentors(name)")
+    .select("id, code, title, subject, created_at, questions, student_id, student:coaching_students(name, coaching_ended), mentor:coaching_mentors(name)")
     .not("student_id", "is", null)
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
@@ -104,6 +106,7 @@ export async function listReviewOverview(): Promise<ReviewOverviewRow[]> {
       unit: (s.title as string).replace(DATE_TAIL, "").trim(),
       subject: s.subject ?? null,
       studentName: s.student?.name ?? null,
+      studentEnded: !!s.student?.coaching_ended,
       mentorName: s.mentor?.name ?? null,
       issueDate: issueDateOf(s.title, s.created_at),
       createdAt: s.created_at,

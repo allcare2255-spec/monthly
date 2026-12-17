@@ -86,13 +86,15 @@ export function ReviewStatusView({ rows }: { rows: ReviewOverviewRow[] }) {
   const [mentor, setMentor] = useState("");
   const [now] = useState(() => Date.now());
 
+  // 코칭 종료 학생은 할 일이 없으니 뺀다
+  const active = useMemo(() => rows.filter((r) => !r.studentEnded), [rows]);
   const mentors = useMemo(
-    () => Array.from(new Set(rows.map((r) => r.mentorName).filter(Boolean) as string[])).sort(),
-    [rows]
+    () => Array.from(new Set(active.map((r) => r.mentorName).filter(Boolean) as string[])).sort(),
+    [active]
   );
   const todos = useMemo(
-    () => buildTodos(rows.filter((r) => !mentor || r.mentorName === mentor), now),
-    [rows, mentor, now]
+    () => buildTodos(active.filter((r) => !mentor || r.mentorName === mentor), now),
+    [active, mentor, now]
   );
 
   return (
@@ -101,7 +103,7 @@ export function ReviewStatusView({ rows }: { rows: ReviewOverviewRow[] }) {
         <div className="text-[11px] uppercase tracking-[0.25em] text-indigo font-semibold">Review</div>
         <h1 className="text-3xl font-extrabold text-gradient mt-1">복습 테스트 상태</h1>
         <p className="text-ink/55 mt-2 text-sm">
-          학생별로 지금 해야 할 일을 모았습니다. 리마인드는 링크를 처음 복사한 지 24시간이 지났는데 아직 안 푼 경우입니다. 테스트 이름을 누르면 그 테스트로 갑니다.
+          학생별로 지금 해야 할 일을 모았습니다. 리마인드는 링크를 처음 복사한 지 24시간이 지났는데 아직 안 푼 경우입니다. 테스트 이름을 누르면 그 테스트로 갑니다. 코칭 종료 학생은 나오지 않습니다.
         </p>
       </div>
 
