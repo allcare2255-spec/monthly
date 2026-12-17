@@ -30,10 +30,20 @@ export function ReviewsView({ rows }: { rows: ReviewOverviewRow[] }) {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<"" | ReviewStatus>("");
   const [mentor, setMentor] = useState("");
+  const [student, setStudent] = useState("");
 
   const mentors = useMemo(
     () => Array.from(new Set(rows.map((r) => r.mentorName).filter(Boolean) as string[])).sort(),
     [rows]
+  );
+
+  // 학생 목록: 멘토를 골랐으면 그 멘토 학생만
+  const students = useMemo(
+    () =>
+      Array.from(
+        new Set(rows.filter((r) => !mentor || r.mentorName === mentor).map((r) => r.studentName).filter(Boolean) as string[])
+      ).sort((a, b) => a.localeCompare(b, "ko")),
+    [rows, mentor]
   );
 
   const filtered = useMemo(() => {
@@ -42,9 +52,10 @@ export function ReviewsView({ rows }: { rows: ReviewOverviewRow[] }) {
       (r) =>
         (!status || r.status === status) &&
         (!mentor || r.mentorName === mentor) &&
+        (!student || r.studentName === student) &&
         (!k || [r.studentName, r.mentorName, r.unit, r.code].some((v) => (v || "").toLowerCase().includes(k)))
     );
-  }, [rows, q, status, mentor]);
+  }, [rows, q, status, mentor, student]);
 
   // 날짜로 묶지 않고 만든 순서(최신 먼저) 한 목록으로. 멘토 학생 화면과 같은 순서
   const list = useMemo(
@@ -99,12 +110,26 @@ export function ReviewsView({ rows }: { rows: ReviewOverviewRow[] }) {
         </select>
         <select
           value={mentor}
-          onChange={(e) => setMentor(e.target.value)}
+          onChange={(e) => {
+            const m = e.target.value;
+            setMentor(m);
+            if (student && m && !rows.some((r) => r.mentorName === m && r.studentName === student)) setStudent("");
+          }}
           className="rounded-xl border border-ink/10 bg-white px-3 py-2 text-sm"
         >
           <option value="">모든 멘토</option>
           {mentors.map((m) => (
             <option key={m} value={m}>{m}</option>
+          ))}
+        </select>
+        <select
+          value={student}
+          onChange={(e) => setStudent(e.target.value)}
+          className="rounded-xl border border-ink/10 bg-white px-3 py-2 text-sm"
+        >
+          <option value="">모든 학생</option>
+          {students.map((n) => (
+            <option key={n} value={n}>{n}</option>
           ))}
         </select>
       </div>
