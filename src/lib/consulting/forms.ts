@@ -66,6 +66,54 @@ export function midtermExamKey(cumWeek: number): string {
 /** 화면에 띄울 시험 이름 */
 export const MIDTERM_EXAM_LABEL = "2학기 중간고사";
 
+/**
+ * [기간·대상 한정] 2학기 기말고사 결과 칸 (컨설팅 화면 전용, 학생 폼 항목은 없음).
+ *
+ * 12/19~20 컨설팅(12/21 월요일부터의 주차) 한 번만, 아래 13명에게만 빈 칸을 띄운다.
+ * 중간고사 칸과 같은 테이블(midterm_results)에 시험 키만 다르게 저장하므로,
+ * 적어둔 내용은 기간이 지나도 그 주차에 계속 남는다.
+ */
+export const FINAL_WINDOW = { from: "2026-12-17", to: "2026-12-27" } as const;
+/** 빈 칸은 이 날짜가 들어 있는 주차 하나에서만 뜬다 (12/19~20 컨설팅 = 12/21 월요일부터의 주차) */
+export const FINAL_TARGET_DATE = "2026-12-21";
+export const FINAL_EXAM_KEY = "2026-2-final";
+export const FINAL_EXAM_LABEL = "2학기 기말고사";
+export const FINAL_STUDENT_IDS: readonly string[] = [
+  "b84f9b80-63ff-45ac-b3e5-dd2be0873839", // 이혜인T 박서희
+  "8d6f2fb4-0397-48bd-bd53-e67f793b1b9b", // 유동윤T 최선우
+  "c9a10ea9-1778-4fa2-87a0-eeface76f71f", // 유동윤T 손원태
+  "bc49d544-ef01-4535-a703-05024b7920fc", // 성태용T 김도훈
+  "bc60d149-43cc-42ce-b159-ca388629e666", // 안효석T 류이준
+  "001a6d1c-ad72-4ede-9089-a0bc31c2f371", // 안효석T 손기석
+  "3136794c-6b65-4006-a5f1-afef438ce0b6", // 안효석T 권대경
+  "ea97cefa-a6da-4ad9-98bd-bac4f268d720", // 김정섭T 용승민
+  "231a922c-37c9-4074-acb7-d7dde8c30eaf", // 김정섭T 윤승윤
+  "cc83361c-d8c1-45bc-952e-839e7ac9863d", // 이민서T 김윤서
+  "7f2d3210-f398-458e-819f-3d8ecbdcd758", // 유동윤T 강서윤
+  "5607a1fb-9de7-47b0-bd15-ea2a9e0da3d3", // 안효석T 김현서
+  "43414489-0c91-486e-ad74-98cd4f01796e", // 임성윤T 김수아
+];
+
+export function finalExamKey(cumWeek: number): string {
+  return `${FINAL_EXAM_KEY}:w${cumWeek}`;
+}
+
+/**
+ * 이 학생의 이 주차 컨설팅 화면에 빈 기말고사 칸을 띄울지.
+ * 대상 13명 + 12/21 이 들어 있는 주차 + 기간 안, 셋 다 맞을 때만 (일회성).
+ */
+export function showsFinal(
+  studentId: string,
+  weekStart: string | null,
+  weekEnd: string | null,
+  today: string = todaySeoul(),
+): boolean {
+  if (!FINAL_STUDENT_IDS.includes(studentId)) return false;
+  if (!weekStart || !weekEnd) return false;
+  if (FINAL_TARGET_DATE < weekStart || FINAL_TARGET_DATE > weekEnd) return false;
+  return today >= FINAL_WINDOW.from && today <= FINAL_WINDOW.to;
+}
+
 /** 지금 이 학생 폼에 중간고사 결과 항목을 띄울지 */
 export function showsMidterm(
   formType: ConsultingFormType,

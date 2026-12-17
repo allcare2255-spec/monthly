@@ -12,6 +12,7 @@ type SaveState = "idle" | "saving" | "saved" | "error";
  * 성적표 사진은 폼으로 받지 않고 단톡방으로 모으기로 해서, 여기서도 글만 적는다.
  */
 export function MidtermPanel({
+  title = "중간고사 결과",
   studentId,
   examKey,
   examLabel,
@@ -19,12 +20,14 @@ export function MidtermPanel({
   reportReceived,
   savable,
 }: {
+  /** 섹션 제목 (기말고사 칸은 "기말고사 결과") */
+  title?: string;
   studentId: string;
   examKey: string;
   examLabel: string;
   initialContent: string;
-  /** 학생이 폼에서 고른 성적표 수령 여부 ("예" / "아니오" / 미응답이면 null) */
-  reportReceived: string | null;
+  /** 학생이 폼에서 고른 성적표 수령 여부 ("예" / "아니오" / 미응답이면 null). 폼 문항이 없는 시험이면 undefined 로 배지를 숨긴다 */
+  reportReceived?: string | null;
   savable: boolean;
 }) {
   const [content, setContent] = useState(initialContent);
@@ -75,11 +78,11 @@ export function MidtermPanel({
     <section className="rounded-2xl border border-fuchsia/25 bg-gradient-to-br from-fuchsia/[0.05] to-indigo/[0.04] shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-fuchsia/15 px-5 py-3.5">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-base font-bold text-ink">중간고사 결과</h2>
+          <h2 className="text-base font-bold text-ink">{title}</h2>
           <span className="rounded-full bg-fuchsia/10 px-2.5 py-1 text-[11px] font-semibold text-fuchsia">
             {examLabel}
           </span>
-          <ReportBadge value={reportReceived} />
+          {reportReceived !== undefined && <ReportBadge value={reportReceived} />}
         </div>
         <div className="flex items-center gap-2">
           <SaveBadge state={state} savable={savable} error={errorMsg} />

@@ -11,6 +11,9 @@ import {
   midtermExamKey,
   MIDTERM_EXAM_LABEL,
   MIDTERM_FIELD,
+  showsFinal,
+  finalExamKey,
+  FINAL_EXAM_LABEL,
 } from "@/lib/consulting/forms";
 import { isEmptyNoteHtml } from "@/lib/consulting/note-html";
 import type { ConsultingSubmission, ConsultingNote, ConsultingFormType } from "@/types";
@@ -90,6 +93,15 @@ export default async function ConsultPage({
   const midtermOn = saved.content.trim() !== "" || showsMidterm("weekly", student.grade);
   const midterm = midtermOn ? saved : null;
 
+  // 기말고사 칸 (일회성): 적어둔 내용이 있으면 언제나, 없으면 대상 13명의 12/21 주차에만.
+  const finalKey = finalExamKey(cumWeek);
+  const finalSaved = await getMidtermResult(id, finalKey).then(
+    (content) => ({ ready: true, content }),
+    () => ({ ready: false, content: "" }),
+  );
+  const finalOn = finalSaved.content.trim() !== "" || showsFinal(id, weekStart, weekEnd);
+  const finalExam = finalOn ? finalSaved : null;
+
   // 이 주차에 예정된 폼 종류 (제출물이 없을 때 안내용)
   const state = weekStateFromWeek(cumWeek);
   const expectedType: ConsultingFormType =
@@ -164,6 +176,17 @@ export default async function ConsultPage({
           initialContent={midterm.content}
           reportReceived={submission?.answers?.[MIDTERM_FIELD.key] ?? null}
           savable={midterm.ready}
+        />
+      )}
+
+      {finalExam && (
+        <MidtermPanel
+          title="기말고사 결과"
+          studentId={id}
+          examKey={finalKey}
+          examLabel={FINAL_EXAM_LABEL}
+          initialContent={finalExam.content}
+          savable={finalExam.ready}
         />
       )}
 
