@@ -1,0 +1,209 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import type { ReviewOverviewRow } from "@/lib/review/overview";
+
+const DAY_MS = 24 * 3600e3;
+
+/** 한국 시간 M/D HH:MM */
+function when(iso: string | null) {
+  if (!iso) return null;
+  const k = new Date(new Date(iso).getTime() + 9 * 3600e3);
+  const hh = String(k.getUTCHours()).padStart(2, "0");
+  const mm = String(k.getUTCMinutes()).padStart(2, "0");
+  return `${k.getUTCMonth() + 1}/${k.getUTCDate()} ${hh}:${mm}`;
+}
+
+/** 얼마나 지났는지: 5시간, 1일 3시간 */
+function ago(iso: string, now: number) {
+  const h = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 3600e3));
+  if (h < 24) return `${h}시간`;
+  const d = Math.floor(h / 24);
+  const rest = h % 24;
+  return rest ? `${d}일 ${rest}시간` : `${d}일`;
+}
+
+type Todo = {
+  key: string;
+  studentName: string;
+  mentorName: string | null;
+  /** 이 할 일에 해당하는 테스트들 (새 테스트 만들기는 빈 목록) */
+  items: ReviewOverviewRow[];
+  /** 리마인드·기다림: 링크 복사 시각 / 새 테스트: 마지막 응시 시각 */
+  since: string | null;
+};
+
+/**
+ * 학생마다 지금 해야 할 일을 하나로 정한다.
+ * - 문제 풀이 중이 있으면: 링크 복사 후 24시간 넘은 게 있으면 리마인드, 아니면 기다리는 중
+ * - 풀이 중은 없고 링크 공유 전이 있으면: 링크 공유
+ * - 전부 진행 완료면: 새 테스트 만들기
+ */
+function buildTodos(rows: ReviewOverviewRow[], now: number) {
+  const groups = new Map<string, ReviewOverviewRow[]>();
+  for (const r of rows) {
+    if (!r.studentName) continue;
+    const k = `${r.mentorName ?? ""}|${r.studentName}`;
+    const list = groups.get(k) ?? [];
+    list.push(r);
+    groups.set(k, list);
+  }
+  const share: Todo[] = [];
+  const remind: Todo[] = [];
+  const waiting: Todo[] = [];
+  const create: Todo[] = [];
+  for (const [key, list] of groups) {
+    const base = { key, studentName: list[0].studentName as string, mentorName: list[0].mentorName };
+    const solving = list.filter((r) => r.status === "문제 풀이 중");
+    const notShared = list.filter((r) => r.status === "링크 공유 전");
+    if (solving.length > 0) {
+      const late = solving.filter((r) => r.sharedAt && now - new Date(r.sharedAt).getTime() >= DAY_MS);
+      if (late.length > 0) {
+        remind.push({ ...base, items: late, since: late.map((r) => r.sharedAt as string).sort()[0] });
+      } else {
+        const newest = solving.map((r) => r.sharedAt).filter((v): v is string => !!v).sort().pop() ?? null;
+        waiting.push({ ...base, items: solving, since: newest });
+      }
+    } else if (notShared.length > 0) {
+      share.push({ ...base, items: notShared, since: null });
+    } else {
+      const last = list.map((r) => r.lastAt).filter((v): v is string => !!v).sort().pop() ?? null;
+      create.push({ ...base, items: [], since: last });
+    }
+  }
+  const byName = (a: Todo, b: Todo) => a.studentName.localeCompare(b.studentName, "ko");
+  // 리마인드는 오래 기다린 학생 먼저, 새 테스트는 마지막으로 푼 지 오래된 학생 먼저
+  const oldFirst = (a: Todo, b: Todo) => (a.since ?? "").localeCompare(b.since ?? "") || byName(a, b);
+  remind.sort(oldFirst);
+  create.sort(oldFirst);
+  share.sort(byName);
+  waiting.sort(oldFirst);
+  return { share, remind, waiting, create };
+}
+
+export function ReviewStatusView({ rows }: { rows: ReviewOverviewRow[] }) {
+  const [mentor, setMentor] = useState("");
+  const [now] = useState(() => Date.now());
+
+  const mentors = useMemo(
+    () => Array.from(new Set(rows.map((r) => r.mentorName).filter(Boolean) as string[])).sort(),
+    [rows]
+  );
+  const todos = useMemo(
+    () => buildTodos(rows.filter((r) => !mentor || r.mentorName === mentor), now),
+    [rows, mentor, now]
+  );
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <div className="text-[11px] uppercase tracking-[0.25em] text-indigo font-semibold">Review</div>
+        <h1 className="text-3xl font-extrabold text-gradient mt-1">복습 테스트 상태</h1>
+        <p className="text-ink/55 mt-2 text-sm">
+          학생별로 지금 해야 할 일을 모았습니다. 리마인드는 링크를 처음 복사한 지 24시간이 지났는데 아직 안 푼 경우입니다. 테스트 이름을 누르면 그 테스트로 갑니다.
+        </p>
+      </div>
+
+      <select
+        value={mentor}
+        onChange={(e) => setMentor(e.target.value)}
+        className="rounded-xl border border-ink/10 bg-white px-3 py-2 text-sm"
+      >
+        <option value="">모든 멘토</option>
+        {mentors.map((m) => (
+          <option key={m} value={m}>{m}</option>
+        ))}
+      </select>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <TodoColumn
+          title="링크 공유 필요"
+          hint="풀고 있는 테스트 없이 링크 공유 전만 남은 학생"
+          tone="border-indigo/30 bg-indigo/[0.04]"
+          head="text-indigo"
+          list={todos.share}
+          note={(t) => `공유 전 ${t.items.length}개`}
+        />
+        <TodoColumn
+          title="리마인드 필요"
+          hint="링크 복사 후 24시간이 지났는데 아직 안 푼 학생"
+          tone="border-rose/30 bg-rose/[0.04]"
+          head="text-rose"
+          list={todos.remind}
+          note={(t) => (t.since ? `링크 복사 ${when(t.since)} · ${ago(t.since, now)} 지남` : "")}
+        />
+        <TodoColumn
+          title="새 테스트 만들기"
+          hint="낸 테스트를 모두 진행 완료한 학생"
+          tone="border-emerald-600/30 bg-emerald-600/[0.04]"
+          head="text-emerald-700"
+          list={todos.create}
+          note={(t) => (t.since ? `마지막 응시 ${when(t.since)} · ${ago(t.since, now)} 전` : "")}
+        />
+      </div>
+
+      <TodoColumn
+        title="기다리는 중"
+        hint="링크를 보낸 지 24시간이 안 된 학생 (아직 재촉하지 않아도 됨)"
+        tone="border-ink/10 bg-white"
+        head="text-ink/60"
+        list={todos.waiting}
+        note={(t) => (t.since ? `링크 복사 ${when(t.since)} · ${ago(t.since, now)} 지남` : "")}
+      />
+    </div>
+  );
+}
+
+function TodoColumn({
+  title,
+  hint,
+  tone,
+  head,
+  list,
+  note,
+}: {
+  title: string;
+  hint: string;
+  tone: string;
+  head: string;
+  list: Todo[];
+  note: (t: Todo) => string;
+}) {
+  return (
+    <section className={`rounded-2xl border px-4 py-3 ${tone}`}>
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className={`font-extrabold ${head}`}>{title}</h2>
+        <div className={`text-2xl font-extrabold tabular-nums ${head}`}>{list.length}명</div>
+      </div>
+      <p className="text-[11px] text-ink/45 mb-2">{hint}</p>
+      {list.length === 0 ? (
+        <p className="text-xs text-ink/35 py-2">해당 학생 없음</p>
+      ) : (
+        <ul className="space-y-1.5">
+          {list.map((t) => (
+            <li key={t.key} className="rounded-lg bg-white/90 border border-ink/5 px-3 py-2">
+              <div className="text-sm font-bold text-ink">
+                {t.studentName}
+                {t.mentorName && <span className="text-[11px] font-normal text-ink/40"> · {t.mentorName} 멘토</span>}
+              </div>
+              {note(t) && <div className="text-[11px] text-ink/55">{note(t)}</div>}
+              {t.items.length > 0 && (
+                <ul className="mt-1 space-y-0.5">
+                  {t.items.map((r) => (
+                    <li key={r.id} className="text-[12px] truncate">
+                      <Link href={`/mentor/review/${r.id}`} className="text-ink/75 hover:text-indigo hover:underline">
+                        {r.unit}
+                      </Link>
+                      <span className="text-ink/35"> · {r.code}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

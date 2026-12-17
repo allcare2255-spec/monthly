@@ -18,6 +18,8 @@ export interface ReviewOverviewRow {
   createdAt: string;
   questionCount: number;
   status: ReviewStatus;
+  /** 멘토가 처음 링크 복사를 누른 시각 (없으면 null) */
+  sharedAt: string | null;
   /** 처음부터 푼 횟수 / 오답만 다시 푼 횟수 */
   fullCount: number;
   retryCount: number;
@@ -67,7 +69,9 @@ export async function listReviewOverview(): Promise<ReviewOverviewRow[]> {
 
   // 링크 공유 시각 (칸이 없는 DB면 무시)
   const shared = await sb.from("review_sets").select("id, shared_at").in("id", ids);
-  const sharedIds = new Set(shared.error ? [] : (shared.data || []).filter((r: any) => r.shared_at).map((r: any) => r.id));
+  const sharedAtById = new Map<string, string>(
+    shared.error ? [] : (shared.data || []).filter((r: any) => r.shared_at).map((r: any) => [r.id, r.shared_at])
+  );
 
   // 응시 기록 (풀이 시간 칸이 없는 DB면 시간 없이 다시 조회)
   let att = await sb
@@ -104,7 +108,8 @@ export async function listReviewOverview(): Promise<ReviewOverviewRow[]> {
       issueDate: issueDateOf(s.title, s.created_at),
       createdAt: s.created_at,
       questionCount: Array.isArray(s.questions) ? s.questions.length : 0,
-      status: list.length > 0 ? "진행 완료" : sharedIds.has(s.id) ? "문제 풀이 중" : "링크 공유 전",
+      status: list.length > 0 ? "진행 완료" : sharedAtById.has(s.id) ? "문제 풀이 중" : "링크 공유 전",
+      sharedAt: sharedAtById.get(s.id) ?? null,
       fullCount: full.length,
       retryCount: list.length - full.length,
       firstScore: full[0]?.score_percent ?? null,
