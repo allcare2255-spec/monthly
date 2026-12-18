@@ -83,7 +83,7 @@ export function SendCalendarView({ items }: { items: Item[] }) {
     <div className="space-y-6">
       <div>
         <div className="text-[11px] uppercase tracking-[0.25em] text-indigo font-semibold">Schedule</div>
-        <h1 className="text-3xl font-extrabold text-gradient mt-1">예약 메시지 달력</h1>
+        <h1 className="text-3xl font-extrabold text-gradient mt-1">예약 메시지 일정</h1>
         <p className="text-ink/55 mt-2 text-sm">
           복습 테스트 상세 화면에서 넣은 발송 예약(카톡 예약 메시지)을 날짜별로 봅니다. 시각이 지난 예약은 흐리게 남습니다. 누르면 그 테스트로 갑니다.
         </p>
