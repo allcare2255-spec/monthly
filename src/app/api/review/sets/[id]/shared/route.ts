@@ -18,6 +18,6 @@ export async function POST(
   if (session.role !== "admin" && set.mentorId !== session.mentorId) {
     return NextResponse.json({ error: "권한 없음" }, { status: 403 });
   }
-  const ok = await markReviewSetShared(id);
+  const ok = await markReviewSetShared(id, session.role === "admin" ? "관리자" : session.mentorName || null);
   return NextResponse.json({ ok });
 }

@@ -22,6 +22,8 @@ export interface ReviewOverviewRow {
   status: ReviewStatus;
   /** 멘토가 마지막으로 링크 복사를 누른 시각 (없으면 null) */
   sharedAt: string | null;
+  /** 링크 복사 기록 전부 (오래된 것부터). 기록 표가 없으면 빈 목록 */
+  shareLog: { at: string; by: string | null }[];
   /** 처음부터 푼 횟수 / 오답만 다시 푼 횟수 */
   fullCount: number;
   retryCount: number;
@@ -75,6 +77,19 @@ export async function listReviewOverview(): Promise<ReviewOverviewRow[]> {
     shared.error ? [] : (shared.data || []).filter((r: any) => r.shared_at).map((r: any) => [r.id, r.shared_at])
   );
 
+  // 링크 복사 기록 (review_share_log 표가 없으면 무시)
+  const logRes = await sb
+    .from("review_share_log")
+    .select("review_set_id, shared_at, shared_by")
+    .in("review_set_id", ids)
+    .order("shared_at", { ascending: true });
+  const logBySet = new Map<string, { at: string; by: string | null }[]>();
+  for (const l of logRes.error ? [] : logRes.data || []) {
+    const list = logBySet.get(l.review_set_id) ?? [];
+    list.push({ at: l.shared_at, by: l.shared_by ?? null });
+    logBySet.set(l.review_set_id, list);
+  }
+
   // 응시 기록 (풀이 시간 칸이 없는 DB면 시간 없이 다시 조회)
   let att = await sb
     .from("review_attempts")
@@ -113,6 +128,7 @@ export async function listReviewOverview(): Promise<ReviewOverviewRow[]> {
       questionCount: Array.isArray(s.questions) ? s.questions.length : 0,
       status: list.length > 0 ? "진행 완료" : sharedAtById.has(s.id) ? "문제 풀이 중" : "링크 공유 전",
       sharedAt: sharedAtById.get(s.id) ?? null,
+      shareLog: logBySet.get(s.id) ?? [],
       fullCount: full.length,
       retryCount: list.length - full.length,
       firstScore: full[0]?.score_percent ?? null,

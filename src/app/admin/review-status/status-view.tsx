@@ -30,13 +30,13 @@ type Todo = {
   mentorName: string | null;
   /** 이 할 일에 해당하는 테스트들 (새 테스트 만들기는 빈 목록) */
   items: ReviewOverviewRow[];
-  /** 리마인드·기다림: 링크 복사 시각 / 새 테스트: 마지막 응시 시각 */
+  /** 리마인드·기다림: 가장 최근 링크 복사 시각 / 새 테스트: 마지막 응시 시각 */
   since: string | null;
 };
 
 /**
  * 학생마다 지금 해야 할 일을 하나로 정한다.
- * - 문제 풀이 중이 있으면: 링크 복사 후 24시간 넘은 게 있으면 리마인드, 아니면 기다리는 중
+ * - 문제 풀이 중이 있으면: 그 학생에게 가장 최근 링크를 보낸 지 24시간이 넘었으면 리마인드, 아니면 기다리는 중
  * - 풀이 중은 없고 링크 공유 전이 있으면: 링크 공유
  * - 전부 진행 완료면: 새 테스트 만들기
  */
@@ -58,11 +58,12 @@ function buildTodos(rows: ReviewOverviewRow[], now: number) {
     const solving = list.filter((r) => r.status === "문제 풀이 중");
     const notShared = list.filter((r) => r.status === "링크 공유 전");
     if (solving.length > 0) {
-      const late = solving.filter((r) => r.sharedAt && now - new Date(r.sharedAt).getTime() >= DAY_MS);
-      if (late.length > 0) {
-        remind.push({ ...base, items: late, since: late.map((r) => r.sharedAt as string).sort()[0] });
+      // 학생 단위로 본다: 가장 최근에 링크를 보낸 지 24시간이 안 됐으면 (그걸 풀 때까지)
+      // 다른 안 푼 테스트가 오래됐어도 리마인드하지 않고 기다린다
+      const newest = solving.map((r) => r.sharedAt).filter((v): v is string => !!v).sort().pop() ?? null;
+      if (newest && now - new Date(newest).getTime() >= DAY_MS) {
+        remind.push({ ...base, items: solving, since: newest });
       } else {
-        const newest = solving.map((r) => r.sharedAt).filter((v): v is string => !!v).sort().pop() ?? null;
         waiting.push({ ...base, items: solving, since: newest });
       }
     } else if (notShared.length > 0) {
@@ -73,7 +74,7 @@ function buildTodos(rows: ReviewOverviewRow[], now: number) {
     }
   }
   const byName = (a: Todo, b: Todo) => a.studentName.localeCompare(b.studentName, "ko");
-  // 리마인드는 오래 기다린 학생 먼저, 새 테스트는 마지막으로 푼 지 오래된 학생 먼저
+  // 리마인드는 마지막으로 보낸 지 오래된 학생 먼저, 새 테스트는 마지막으로 푼 지 오래된 학생 먼저
   const oldFirst = (a: Todo, b: Todo) => (a.since ?? "").localeCompare(b.since ?? "") || byName(a, b);
   remind.sort(oldFirst);
   create.sort(oldFirst);
@@ -103,7 +104,7 @@ export function ReviewStatusView({ rows }: { rows: ReviewOverviewRow[] }) {
         <div className="text-[11px] uppercase tracking-[0.25em] text-indigo font-semibold">Review</div>
         <h1 className="text-3xl font-extrabold text-gradient mt-1">복습 테스트 상태</h1>
         <p className="text-ink/55 mt-2 text-sm">
-          학생별로 지금 해야 할 일을 모았습니다. 리마인드는 링크를 마지막으로 복사한 지 24시간이 지났는데 아직 안 푼 경우입니다(다시 보내면 그때부터 다시 셉니다). 테스트 이름을 누르면 그 테스트로 갑니다. 코칭 종료 학생은 나오지 않습니다.
+          학생별로 지금 해야 할 일을 모았습니다. 리마인드는 그 학생에게 가장 최근에 링크를 보낸 지 24시간이 지났는데 아직 안 푼 경우입니다. 하나라도 다시 보내면 그 학생은 24시간 동안 기다리는 중으로 갑니다. 테스트 이름을 누르면 그 테스트로 갑니다. 코칭 종료 학생은 나오지 않습니다.
         </p>
       </div>
 
@@ -129,11 +130,11 @@ export function ReviewStatusView({ rows }: { rows: ReviewOverviewRow[] }) {
         />
         <TodoColumn
           title="리마인드 필요"
-          hint="링크 복사 후 24시간이 지났는데 아직 안 푼 학생"
+          hint="마지막으로 링크를 보낸 지 24시간이 지났는데 아직 안 푼 학생"
           tone="border-rose/30 bg-rose/[0.04]"
           head="text-rose"
           list={todos.remind}
-          note={(t) => (t.since ? `링크 복사 ${when(t.since)} · ${ago(t.since, now)} 지남` : "")}
+          note={(t) => (t.since ? `마지막 보냄 ${when(t.since)} · ${ago(t.since, now)} 지남` : "")}
         />
         <TodoColumn
           title="새 테스트 만들기"
@@ -151,7 +152,7 @@ export function ReviewStatusView({ rows }: { rows: ReviewOverviewRow[] }) {
         tone="border-ink/10 bg-white"
         head="text-ink/60"
         list={todos.waiting}
-        note={(t) => (t.since ? `링크 복사 ${when(t.since)} · ${ago(t.since, now)} 지남` : "")}
+        note={(t) => (t.since ? `마지막 보냄 ${when(t.since)} · ${ago(t.since, now)} 지남` : "")}
       />
     </div>
   );
@@ -198,6 +199,11 @@ function TodoColumn({
                         {r.unit}
                       </Link>
                       <span className="text-ink/35"> · {r.code}</span>
+                      {r.shareLog.length > 0 && (
+                        <div className="text-[11px] text-ink/45 whitespace-normal">
+                          복사 {r.shareLog.length}회: {r.shareLog.map((l) => when(l.at) + (l.by && l.by !== "(이전 기록)" ? ` ${l.by}` : "")).join(", ")}
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>
