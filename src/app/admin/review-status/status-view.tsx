@@ -30,13 +30,16 @@ type Todo = {
   mentorName: string | null;
   /** 이 할 일에 해당하는 테스트들 (새 테스트 만들기는 빈 목록) */
   items: ReviewOverviewRow[];
-  /** 리마인드·기다림: 가장 최근 링크 복사 시각 / 새 테스트: 마지막 응시 시각 */
+  /** 리마인드·기다림: 마지막으로 보낸 시각과 푼 시각 중 늦은 쪽 / 새 테스트: 마지막 응시 시각 */
   since: string | null;
+  /** since 가 링크를 보낸 시각인지 테스트를 푼 시각인지 (리마인드·기다림만) */
+  sinceKind?: "sent" | "solved";
 };
 
 /**
  * 학생마다 지금 해야 할 일을 하나로 정한다.
- * - 문제 풀이 중이 있으면: 그 학생에게 가장 최근 링크를 보낸 지 24시간이 넘었으면 리마인드, 아니면 기다리는 중
+ * - 문제 풀이 중이 있으면: 그 학생에게 마지막으로 링크를 보낸 시각과 마지막으로 푼 시각 중
+ *   늦은 쪽부터 24시간이 넘었으면 리마인드, 아니면 기다리는 중
  * - 풀이 중은 없고 링크 공유 전이 있으면: 링크 공유
  * - 전부 진행 완료면: 새 테스트 만들기
  */
@@ -58,14 +61,17 @@ function buildTodos(rows: ReviewOverviewRow[], now: number) {
     const solving = list.filter((r) => r.status === "문제 풀이 중");
     const notShared = list.filter((r) => r.status === "링크 공유 전");
     if (solving.length > 0) {
-      // 학생 단위로 본다: 가장 최근에 링크를 보낸 지 24시간이 안 됐으면 (그걸 풀 때까지)
-      // 다른 안 푼 테스트가 오래됐어도 리마인드하지 않고 기다린다
-      const newest = solving.map((r) => r.sharedAt).filter((v): v is string => !!v).sort().pop() ?? null;
-      if (newest && now - new Date(newest).getTime() >= DAY_MS) {
-        remind.push({ ...base, items: solving, since: newest });
-      } else {
-        waiting.push({ ...base, items: solving, since: newest });
-      }
+      // 학생 단위로 본다: 가장 최근에 링크를 보낸 시각과 가장 최근에 테스트를 푼 시각 중
+      // 늦은 쪽부터 24시간. 그 안이면 다른 안 푼 테스트가 오래됐어도 리마인드하지 않고 기다린다
+      const latest = (vals: (string | null)[]) =>
+        vals.filter((v): v is string => !!v).sort((a, b) => new Date(a).getTime() - new Date(b).getTime()).pop() ?? null;
+      const lastSent = latest(solving.map((r) => r.sharedAt));
+      const lastSolved = latest(list.map((r) => r.lastAt));
+      const solvedLater = !!lastSolved && (!lastSent || new Date(lastSolved) > new Date(lastSent));
+      const since = solvedLater ? lastSolved : lastSent;
+      const todo = { ...base, items: solving, since, sinceKind: (solvedLater ? "solved" : "sent") as Todo["sinceKind"] };
+      if (since && now - new Date(since).getTime() >= DAY_MS) remind.push(todo);
+      else waiting.push(todo);
     } else if (notShared.length > 0) {
       share.push({ ...base, items: notShared, since: null });
     } else {
@@ -74,7 +80,7 @@ function buildTodos(rows: ReviewOverviewRow[], now: number) {
     }
   }
   const byName = (a: Todo, b: Todo) => a.studentName.localeCompare(b.studentName, "ko");
-  // 리마인드는 마지막으로 보낸 지 오래된 학생 먼저, 새 테스트는 마지막으로 푼 지 오래된 학생 먼저
+  // 리마인드는 마지막으로 보내거나 푼 지 오래된 학생 먼저, 새 테스트는 마지막으로 푼 지 오래된 학생 먼저
   const oldFirst = (a: Todo, b: Todo) => (a.since ?? "").localeCompare(b.since ?? "") || byName(a, b);
   remind.sort(oldFirst);
   create.sort(oldFirst);
@@ -104,7 +110,7 @@ export function ReviewStatusView({ rows }: { rows: ReviewOverviewRow[] }) {
         <div className="text-[11px] uppercase tracking-[0.25em] text-indigo font-semibold">Review</div>
         <h1 className="text-3xl font-extrabold text-gradient mt-1">복습 테스트 상태</h1>
         <p className="text-ink/55 mt-2 text-sm">
-          학생별로 지금 해야 할 일을 모았습니다. 리마인드는 그 학생에게 가장 최근에 링크를 보낸 지 24시간이 지났는데 아직 안 푼 경우입니다. 하나라도 다시 보내면 그 학생은 24시간 동안 기다리는 중으로 갑니다. 테스트 이름을 누르면 그 테스트로 갑니다. 코칭 종료 학생은 나오지 않습니다.
+          학생별로 지금 해야 할 일을 모았습니다. 리마인드는 그 학생에게 마지막으로 링크를 보내거나 학생이 마지막으로 테스트를 푼 때(둘 중 늦은 쪽)부터 24시간이 지났는데 남은 테스트를 안 푼 경우입니다. 그 24시간 동안은 기다리는 중에 있습니다. 테스트 이름을 누르면 그 테스트로 갑니다. 코칭 종료 학생은 나오지 않습니다.
         </p>
       </div>
 
@@ -130,11 +136,11 @@ export function ReviewStatusView({ rows }: { rows: ReviewOverviewRow[] }) {
         />
         <TodoColumn
           title="리마인드 필요"
-          hint="마지막으로 링크를 보낸 지 24시간이 지났는데 아직 안 푼 학생"
+          hint="마지막으로 보내거나 푼 지 24시간이 지났는데 남은 테스트를 안 푼 학생"
           tone="border-rose/30 bg-rose/[0.04]"
           head="text-rose"
           list={todos.remind}
-          note={(t) => (t.since ? `마지막 보냄 ${when(t.since)} · ${ago(t.since, now)} 지남` : "")}
+          note={(t) => (t.since ? `${t.sinceKind === "solved" ? "마지막으로 풂" : "마지막으로 보냄"} ${when(t.since)} · ${ago(t.since, now)} 지남` : "")}
         />
         <TodoColumn
           title="새 테스트 만들기"
@@ -148,11 +154,11 @@ export function ReviewStatusView({ rows }: { rows: ReviewOverviewRow[] }) {
 
       <TodoColumn
         title="기다리는 중"
-        hint="링크를 보낸 지 24시간이 안 된 학생 (아직 재촉하지 않아도 됨)"
+        hint="마지막으로 보내거나 푼 지 24시간이 안 된 학생 (아직 재촉하지 않아도 됨)"
         tone="border-ink/10 bg-white"
         head="text-ink/60"
         list={todos.waiting}
-        note={(t) => (t.since ? `마지막 보냄 ${when(t.since)} · ${ago(t.since, now)} 지남` : "")}
+        note={(t) => (t.since ? `${t.sinceKind === "solved" ? "마지막으로 풂" : "마지막으로 보냄"} ${when(t.since)} · ${ago(t.since, now)} 지남` : "")}
       />
     </div>
   );
