@@ -13,7 +13,9 @@ function when(iso: string | null) {
   const k = new Date(new Date(iso).getTime() + 9 * 3600e3);
   const hh = String(k.getUTCHours()).padStart(2, "0");
   const mm = String(k.getUTCMinutes()).padStart(2, "0");
-  return `${k.getUTCMonth() + 1}/${k.getUTCDate()} ${hh}:${mm}`;
+  const day = `${k.getUTCMonth() + 1}/${k.getUTCDate()}`;
+  // 날짜만 넣은 발송 예약(0시)은 시각 없이
+  return hh === "00" && mm === "00" ? day : `${day} ${hh}:${mm}`;
 }
 
 /** 얼마나 지났는지: 5시간, 1일 3시간 */
