@@ -194,7 +194,7 @@ function TodoColumn({
                 <ul className="mt-1 space-y-0.5">
                   {t.items.map((r) => (
                     <li key={r.id} className="text-[12px] truncate">
-                      <Link href={`/mentor/review/${r.id}`} className="text-ink/75 hover:text-indigo hover:underline">
+                      <Link href={`/mentor/review/${r.id}?from=status`} className="text-ink/75 hover:text-indigo hover:underline">
                         {r.unit}
                       </Link>
                       <span className="text-ink/35"> · {r.code}</span>
