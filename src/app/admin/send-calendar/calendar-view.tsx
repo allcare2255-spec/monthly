@@ -41,7 +41,78 @@ const addDays = (key: string, n: number) => {
 
 type Mode = "week" | "month";
 
-export function SendCalendarView({ items }: { items: Item[] }) {
+/** 요일 칸 아래 자유 메모: 고치면 '저장' 버튼이 켜지고, 누르면 저장 */
+function DayMemo({ day, initial, onSaved }: { day: string; initial: string; onSaved: (body: string) => void }) {
+  const [saved, setSaved] = useState(initial);
+  const [text, setText] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const dirty = text !== saved;
+
+  async function save() {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await fetch("/api/admin/send-memo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ day, body: text }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "저장 실패");
+      setSaved(text);
+      onSaved(text);
+      setMsg("저장됨");
+    } catch (e: any) {
+      setMsg(e.message || "저장 실패");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-auto pt-2">
+      <textarea
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          setMsg(null);
+        }}
+        onKeyDown={(e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && dirty && !busy) save();
+        }}
+        rows={5}
+        placeholder="메모"
+        className={`w-full resize-y rounded-lg border bg-amber-50/60 px-2 py-1.5 text-xs leading-snug text-ink outline-none focus:border-indigo ${dirty ? "border-amber-300" : "border-ink/10"}`}
+      />
+      <div className="mt-1 flex items-center justify-end gap-2">
+        {msg && <span className={`text-[11px] ${msg === "저장됨" ? "text-emerald-600" : "text-rose"}`}>{msg}</span>}
+        {dirty && (
+          <button
+            type="button"
+            onClick={() => setText(saved)}
+            disabled={busy}
+            className="rounded-md px-2 py-1 text-[11px] text-ink/50 hover:text-ink"
+          >
+            취소
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={save}
+          disabled={!dirty || busy}
+          className="rounded-md bg-indigo px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-30"
+        >
+          {busy ? "저장 중" : "저장"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function SendCalendarView({ items, memos: initialMemos }: { items: Item[]; memos: Record<string, string> }) {
+  // 저장한 메모를 기억해 두어 주를 넘겼다 돌아와도 그대로 보이게
+  const [memos, setMemos] = useState(initialMemos);
   const today = kst(new Date().toISOString()).key;
   // 기준 날짜: 주간은 이 날짜가 든 주, 월간은 이 날짜가 든 달
   const [anchor, setAnchor] = useState(today);
@@ -170,7 +241,7 @@ export function SendCalendarView({ items }: { items: Item[] }) {
             return (
               <div
                 key={i}
-                className={`${week ? "min-h-[24rem]" : "min-h-[7.5rem]"} border-b border-r border-ink/5 p-1.5 ${d ? "" : "bg-ink/[0.015]"} ${isToday ? "bg-sky-50/60" : ""}`}
+                className={`${week ? "min-h-[24rem]" : "min-h-[7.5rem]"} border-b border-r border-ink/5 p-1.5 flex flex-col ${d ? "" : "bg-ink/[0.015]"} ${isToday ? "bg-sky-50/60" : ""}`}
               >
                 {d && (
                   <>
@@ -214,6 +285,7 @@ export function SendCalendarView({ items }: { items: Item[] }) {
                         );
                       })}
                     </div>
+                    {week && key && <DayMemo key={key} day={key} initial={memos[key] ?? ""} onSaved={(b) => setMemos((m) => ({ ...m, [key]: b }))} />}
                   </>
                 )}
               </div>
