@@ -31,9 +31,12 @@ export default async function ReviewSetDetailPage({
   // 관리자는 멘토 목록(관리자 계정엔 비어 있음) 대신 관리자 화면으로 돌아간다
   let back = { href: "/mentor/review", label: "복습 목록" };
   if (session.role === "admin") {
-    back = from === "status"
-      ? { href: "/admin/review-status", label: "복습 테스트 상태" }
-      : { href: "/admin/reviews", label: "복습 테스트" };
+    back =
+      from === "status"
+        ? { href: "/admin/review-status", label: "복습 테스트 상태" }
+        : from === "calendar"
+          ? { href: "/admin/send-calendar", label: "예약 메시지 달력" }
+          : { href: "/admin/reviews", label: "복습 테스트" };
   }
   // 학생 화면에서 들어왔으면 뒤로가기도 그 학생 화면으로
   if (from === "student" && set.studentId) {
