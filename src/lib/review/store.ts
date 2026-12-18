@@ -117,13 +117,15 @@ async function attachStatus<T extends { id: string }>(rows: T[]): Promise<(T & {
   }));
 }
 
-/** 링크 복사 시 공유 시각 기록 (처음 한 번만). 칸이 없으면 false. */
+/**
+ * 링크 복사 시 공유 시각 기록. 다시 복사(리마인드)할 때마다 새 시각으로 덮어써서
+ * 관리자 '복습 테스트 상태'의 리마인드 24시간을 그때부터 다시 센다. 칸이 없으면 false.
+ */
 export async function markReviewSetShared(id: string): Promise<boolean> {
   const { error } = await getServiceClient()
     .from("review_sets")
     .update({ shared_at: new Date().toISOString() })
-    .eq("id", id)
-    .is("shared_at", null);
+    .eq("id", id);
   if (error) {
     console.error("[복습] 공유 시각 기록 실패:", error.message);
     return false;

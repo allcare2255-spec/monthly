@@ -41,7 +41,7 @@ export function ReviewDetail({
   const copyLink = async () => {
     await navigator.clipboard.writeText(shareUrl);
     setCopied(true);
-    // 진행상황 '문제 풀이 중' 으로 (처음 복사할 때만 기록됨)
+    // 진행상황 '문제 풀이 중' 으로. 다시 복사하면 공유 시각이 새로 기록됨(리마인드 24시간 새로 셈)
     fetch(`/api/review/sets/${set.id}/shared`, { method: "POST" }).catch(() => {});
     setTimeout(() => setCopied(false), 1500);
   };

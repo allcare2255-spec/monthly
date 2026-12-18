@@ -20,7 +20,7 @@ export interface ReviewOverviewRow {
   createdAt: string;
   questionCount: number;
   status: ReviewStatus;
-  /** 멘토가 처음 링크 복사를 누른 시각 (없으면 null) */
+  /** 멘토가 마지막으로 링크 복사를 누른 시각 (없으면 null) */
   sharedAt: string | null;
   /** 처음부터 푼 횟수 / 오답만 다시 푼 횟수 */
   fullCount: number;
