@@ -213,6 +213,8 @@ export interface ReviewSet extends ReviewQuiz {
   mentorId?: string | null;
   studentId?: string | null;
   subject?: string | null;
+  /** 관리자가 넣은 발송 예약 시각 (카톡 예약 메시지). 이 시각 전까지 '발송 대기 중' */
+  scheduledSendAt?: string | null;
   createdAt: string;
 }
 

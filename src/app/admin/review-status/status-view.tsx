@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { ReviewOverviewRow } from "@/lib/review/overview";
+import { scheduledLabel } from "@/app/mentor/review/status-badge";
 
 const DAY_MS = 24 * 3600e3;
 
@@ -59,17 +60,24 @@ function buildTodos(rows: ReviewOverviewRow[], now: number) {
   for (const [key, list] of groups) {
     const base = { key, studentName: list[0].studentName as string, mentorName: list[0].mentorName };
     const solving = list.filter((r) => r.status === "문제 풀이 중");
+    // 발송 대기 중(카톡 예약)은 이미 보낼 준비가 끝난 것: 링크 공유 필요가 아니라 기다리는 쪽
+    const pending = list.filter((r) => r.status === "발송 대기 중");
     const notShared = list.filter((r) => r.status === "링크 공유 전");
-    if (solving.length > 0) {
-      // 학생 단위로 본다: 가장 최근에 링크를 보낸 시각과 가장 최근에 테스트를 푼 시각 중
+    if (solving.length > 0 || pending.length > 0) {
+      // 학생 단위로 본다: 가장 최근에 링크를 보낸(또는 보낼 예약) 시각과 가장 최근에 테스트를 푼 시각 중
       // 늦은 쪽부터 24시간. 그 안이면 다른 안 푼 테스트가 오래됐어도 리마인드하지 않고 기다린다
       const latest = (vals: (string | null)[]) =>
         vals.filter((v): v is string => !!v).sort((a, b) => new Date(a).getTime() - new Date(b).getTime()).pop() ?? null;
-      const lastSent = latest(solving.map((r) => r.sharedAt));
+      const lastSent = latest([...solving.map((r) => r.sharedAt), ...pending.map((r) => r.scheduledSendAt)]);
       const lastSolved = latest(list.map((r) => r.lastAt));
       const solvedLater = !!lastSolved && (!lastSent || new Date(lastSolved) > new Date(lastSent));
       const since = solvedLater ? lastSolved : lastSent;
-      const todo = { ...base, items: solving, since, sinceKind: (solvedLater ? "solved" : "sent") as Todo["sinceKind"] };
+      const todo = {
+        ...base,
+        items: [...pending, ...solving],
+        since,
+        sinceKind: (solvedLater ? "solved" : "sent") as Todo["sinceKind"],
+      };
       if (since && now - new Date(since).getTime() >= DAY_MS) remind.push(todo);
       else waiting.push(todo);
     } else if (notShared.length > 0) {
@@ -128,7 +136,7 @@ export function ReviewStatusView({ rows }: { rows: ReviewOverviewRow[] }) {
       <div className="grid gap-4 lg:grid-cols-3">
         <TodoColumn
           title="링크 공유 필요"
-          hint="풀고 있는 테스트 없이 링크 공유 전만 남은 학생"
+          hint="풀고 있거나 발송 예약된 테스트 없이 링크 공유 전만 남은 학생"
           tone="border-indigo/30 bg-indigo/[0.04]"
           head="text-indigo"
           list={todos.share}
@@ -140,7 +148,13 @@ export function ReviewStatusView({ rows }: { rows: ReviewOverviewRow[] }) {
           tone="border-rose/30 bg-rose/[0.04]"
           head="text-rose"
           list={todos.remind}
-          note={(t) => (t.since ? `${t.sinceKind === "solved" ? "마지막으로 풂" : "마지막으로 보냄"} ${when(t.since)} · ${ago(t.since, now)} 지남` : "")}
+          note={(t) =>
+          !t.since
+            ? ""
+            : new Date(t.since).getTime() > now
+              ? `${when(t.since)} 예약 발송 · 그때부터 24시간`
+              : `${t.sinceKind === "solved" ? "마지막으로 풂" : "마지막으로 보냄"} ${when(t.since)} · ${ago(t.since, now)} 지남`
+        }
         />
         <TodoColumn
           title="새 테스트 만들기"
@@ -154,7 +168,7 @@ export function ReviewStatusView({ rows }: { rows: ReviewOverviewRow[] }) {
 
       <TodoColumn
         title="기다리는 중"
-        hint="마지막으로 보내거나 푼 지 24시간이 안 된 학생 (아직 재촉하지 않아도 됨)"
+        hint="마지막으로 보내거나 푼 지 24시간이 안 됐거나, 카톡 예약 발송을 기다리는 학생 (아직 재촉하지 않아도 됨)"
         tone="border-ink/10 bg-white"
         head="text-ink/60"
         list={todos.waiting}
@@ -204,6 +218,9 @@ function TodoColumn({
                       <Link href={`/mentor/review/${r.id}?from=status`} className="text-ink/75 hover:text-indigo hover:underline">
                         {r.unit}
                       </Link>
+                      {r.status === "발송 대기 중" && r.scheduledSendAt && (
+                        <span className="ml-1 text-[11px] text-sky-700">({scheduledLabel(r.scheduledSendAt)})</span>
+                      )}
                       <span className="text-ink/35"> · {r.code}</span>
                       {r.shareLog.length > 0 && (
                         <div className="text-[11px] text-ink/45 whitespace-normal">

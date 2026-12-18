@@ -2,6 +2,8 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ReviewStatusBadge } from "../status-badge";
 import type { ReviewSet, ReviewAttempt, QuestionType } from "@/types";
 import { plainBody, partAnswerText, circled } from "@/lib/review/cloze";
 import { fmtDuration, isRetryAttempt } from "@/lib/review/format";
@@ -25,12 +27,15 @@ export function ReviewDetail({
   vocab = false,
   voices = [],
   back = { href: "/mentor/review", label: "복습 목록" },
+  isAdmin = false,
 }: {
   set: ReviewSet;
   attempts: ReviewAttempt[];
   vocab?: boolean;
   voices?: VoiceClip[];
   back?: { href: string; label: string };
+  /** 관리자만 발송 예약을 넣고 고치고 지울 수 있다 (멘토는 보기만) */
+  isAdmin?: boolean;
 }) {
   const [copied, setCopied] = useState(false);
   const [openAttempt, setOpenAttempt] = useState<string | null>(null);
@@ -44,6 +49,39 @@ export function ReviewDetail({
     // 진행상황 '문제 풀이 중' 으로. 다시 복사하면 공유 시각이 새로 기록됨(리마인드 24시간 새로 셈)
     fetch(`/api/review/sets/${set.id}/shared`, { method: "POST" }).catch(() => {});
     setTimeout(() => setCopied(false), 1500);
+  };
+
+  // ── 발송 예약 (카톡 예약 메시지) ──
+  const router = useRouter();
+  const scheduledAt = set.scheduledSendAt ?? null;
+  const scheduledFuture = !!scheduledAt && new Date(scheduledAt).getTime() > Date.now();
+  /** ISO → datetime-local 입력값 (브라우저 시간 기준) */
+  const toLocalInput = (iso: string | null) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    const p = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  };
+  const [schedInput, setSchedInput] = useState(toLocalInput(scheduledAt));
+  const [schedSaving, setSchedSaving] = useState(false);
+  const saveSchedule = async (value: string | null) => {
+    setSchedSaving(true);
+    try {
+      const res = await fetch(`/api/review/sets/${set.id}/schedule`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ at: value ? new Date(value).toISOString() : null }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(j.error || "저장에 실패했습니다.");
+        return;
+      }
+      if (!value) setSchedInput("");
+      router.refresh();
+    } finally {
+      setSchedSaving(false);
+    }
   };
 
   const saveSheet = async (a: ReviewAttempt) => {
@@ -94,6 +132,47 @@ export function ReviewDetail({
           </button>
         </div>
         <p className="text-xs text-ink/45 mt-2">같은 링크로 언제든 다시 풀 수 있고, 풀 때마다 아래 응시 기록에 쌓입니다.</p>
+
+        {/* 발송 예약: 보이는 건 모두, 넣고 고치고 지우는 건 관리자만 */}
+        {scheduledFuture && (
+          <div className="mt-3 text-[11px]">
+            <ReviewStatusBadge status="발송 대기 중" scheduledAt={scheduledAt} />
+          </div>
+        )}
+        {isAdmin && (
+          <div className="mt-3 pt-3 border-t border-ink/5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-ink/60">발송 예약</span>
+              <input
+                type="datetime-local"
+                value={schedInput}
+                onChange={(e) => setSchedInput(e.target.value)}
+                className="rounded-lg border border-ink/10 px-2.5 py-1.5 text-sm outline-none focus:border-indigo"
+              />
+              <button
+                type="button"
+                disabled={!schedInput || schedSaving}
+                onClick={() => saveSchedule(schedInput)}
+                className="rounded-lg bg-sky-600 text-white px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+              >
+                {scheduledAt ? "예약 바꾸기" : "예약 저장"}
+              </button>
+              {scheduledAt && (
+                <button
+                  type="button"
+                  disabled={schedSaving}
+                  onClick={() => saveSchedule(null)}
+                  className="rounded-lg border border-ink/10 px-3 py-1.5 text-xs text-ink/60 hover:text-rose disabled:opacity-40"
+                >
+                  예약 지우기
+                </button>
+              )}
+            </div>
+            <p className="text-[11px] text-ink/40 mt-1.5">
+              카톡 예약 메시지로 보낼 때 그 시각을 넣으세요. 그 전까지 &apos;발송 대기 중&apos;(날짜 태그)으로 보이고, 시각이 지나면 자동으로 &apos;문제 풀이 중&apos;이 됩니다. 관리자만 바꿀 수 있습니다.
+            </p>
+          </div>
+        )}
       </div>
 
       {/* 학생에게 보이는 맨 위 안내문 */}

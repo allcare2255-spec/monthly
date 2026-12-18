@@ -1,6 +1,6 @@
 import "server-only";
 import { getServiceClient } from "@/lib/supabase";
-import type { ReviewStatus } from "./store";
+import { fetchShareTimes, reviewStatusOf, sentAtOf, type ReviewStatus } from "./store";
 import { isRetryAttempt } from "./format";
 
 /** 관리자 '복습 테스트' 현황 한 줄 */
@@ -20,8 +20,10 @@ export interface ReviewOverviewRow {
   createdAt: string;
   questionCount: number;
   status: ReviewStatus;
-  /** 멘토가 마지막으로 링크 복사를 누른 시각 (없으면 null) */
+  /** 학생에게 마지막으로 간 시각: 링크 복사 시각과 (이미 지난) 발송 예약 시각 중 늦은 쪽. 없으면 null */
   sharedAt: string | null;
+  /** 관리자가 넣은 발송 예약 시각 (지났어도 그대로) */
+  scheduledSendAt: string | null;
   /** 링크 복사 기록 전부 (오래된 것부터). 기록 표가 없으면 빈 목록 */
   shareLog: { at: string; by: string | null }[];
   /** 처음부터 푼 횟수 / 오답만 다시 푼 횟수 */
@@ -71,11 +73,9 @@ export async function listReviewOverview(): Promise<ReviewOverviewRow[]> {
   const ids = realSets.map((s: any) => s.id as string);
   if (ids.length === 0) return [];
 
-  // 링크 공유 시각 (칸이 없는 DB면 무시)
-  const shared = await sb.from("review_sets").select("id, shared_at").in("id", ids);
-  const sharedAtById = new Map<string, string>(
-    shared.error ? [] : (shared.data || []).filter((r: any) => r.shared_at).map((r: any) => [r.id, r.shared_at])
-  );
+  // 링크 공유 시각·발송 예약 시각 (칸이 없는 DB면 무시)
+  const times = await fetchShareTimes(ids);
+  const now = Date.now();
 
   // 링크 복사 기록 (review_share_log 표가 없으면 무시)
   const logRes = await sb
@@ -126,8 +126,9 @@ export async function listReviewOverview(): Promise<ReviewOverviewRow[]> {
       issueDate: issueDateOf(s.title, s.created_at),
       createdAt: s.created_at,
       questionCount: Array.isArray(s.questions) ? s.questions.length : 0,
-      status: list.length > 0 ? "진행 완료" : sharedAtById.has(s.id) ? "문제 풀이 중" : "링크 공유 전",
-      sharedAt: sharedAtById.get(s.id) ?? null,
+      status: reviewStatusOf(list.length > 0, times.get(s.id)?.sharedAt ?? null, times.get(s.id)?.scheduledAt ?? null, now),
+      sharedAt: sentAtOf(times.get(s.id)?.sharedAt ?? null, times.get(s.id)?.scheduledAt ?? null, now),
+      scheduledSendAt: times.get(s.id)?.scheduledAt ?? null,
       shareLog: logBySet.get(s.id) ?? [],
       fullCount: full.length,
       retryCount: list.length - full.length,

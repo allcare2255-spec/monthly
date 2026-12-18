@@ -34,6 +34,7 @@ function rowToReviewSet(row: any): ReviewSet {
     questions: row.questions as ReviewQuestion[],
     mentorNote: row.mentor_note ?? undefined,
     notice: row.notice ?? null,
+    scheduledSendAt: row.scheduled_send_at ?? null,
     createdAt: row.created_at,
   };
 }
@@ -90,31 +91,78 @@ export async function getReviewSetById(id: string): Promise<ReviewSet | undefine
 }
 
 /** 복습 테스트 진행상황 */
-export type ReviewStatus = "링크 공유 전" | "문제 풀이 중" | "진행 완료";
+export type ReviewStatus = "링크 공유 전" | "발송 대기 중" | "문제 풀이 중" | "진행 완료";
 
 /**
- * 목록에 진행상황을 붙인다.
- * - 학생이 한 번이라도 제출(review_attempts) → 진행 완료
- * - 멘토가 링크 복사를 누름(shared_at) → 문제 풀이 중
+ * 진행상황 판단 (한 곳에서만 정한다).
+ * - 학생이 한 번이라도 제출 → 진행 완료
+ * - 관리자가 넣은 발송 예약 시각이 아직 안 됨 → 발송 대기 중 (링크 복사를 이미 눌렀어도)
+ * - 링크 복사를 눌렀거나 예약 시각이 지남 → 문제 풀이 중
  * - 그 외 → 링크 공유 전
- * shared_at 칸이 아직 없는 DB(마이그레이션 전)에서도 깨지지 않게 실패는 무시한다.
  */
-async function attachStatus<T extends { id: string }>(rows: T[]): Promise<(T & { status: ReviewStatus })[]> {
+export function reviewStatusOf(
+  done: boolean,
+  sharedAt: string | null,
+  scheduledAt: string | null,
+  now = Date.now()
+): ReviewStatus {
+  if (done) return "진행 완료";
+  if (scheduledAt && new Date(scheduledAt).getTime() > now) return "발송 대기 중";
+  if (sharedAt || scheduledAt) return "문제 풀이 중";
+  return "링크 공유 전";
+}
+
+/** 학생에게 실제로 간 시각: 링크 복사 시각과 (이미 지난) 예약 시각 중 늦은 쪽 */
+export function sentAtOf(sharedAt: string | null, scheduledAt: string | null, now = Date.now()): string | null {
+  const sched = scheduledAt && new Date(scheduledAt).getTime() <= now ? scheduledAt : null;
+  if (!sharedAt) return sched;
+  if (!sched) return sharedAt;
+  return new Date(sched) > new Date(sharedAt) ? sched : sharedAt;
+}
+
+/** review_sets 의 shared_at·scheduled_send_at (예약 칸이 아직 없는 DB면 shared_at 만, 그것도 없으면 빈 값) */
+export async function fetchShareTimes(ids: string[]) {
+  const map = new Map<string, { sharedAt: string | null; scheduledAt: string | null }>();
+  if (ids.length === 0) return map;
+  const sb = getServiceClient();
+  let res: any = await sb.from("review_sets").select("id, shared_at, scheduled_send_at").in("id", ids);
+  if (res.error) res = await sb.from("review_sets").select("id, shared_at").in("id", ids);
+  for (const r of res.error ? [] : res.data || []) {
+    map.set(r.id, { sharedAt: r.shared_at ?? null, scheduledAt: r.scheduled_send_at ?? null });
+  }
+  return map;
+}
+
+/**
+ * 목록에 진행상황을 붙인다 (판단은 reviewStatusOf).
+ * 칸이 아직 없는 DB(마이그레이션 전)에서도 깨지지 않게 실패는 무시한다.
+ */
+async function attachStatus<T extends { id: string }>(
+  rows: T[]
+): Promise<(T & { status: ReviewStatus; scheduledSendAt: string | null })[]> {
   if (rows.length === 0) return [];
   const supabase = getServiceClient();
   const ids = rows.map((r) => r.id);
-  const [shared, attempts] = await Promise.all([
-    supabase.from("review_sets").select("id, shared_at").in("id", ids),
+  const [times, attempts] = await Promise.all([
+    fetchShareTimes(ids),
     supabase.from("review_attempts").select("review_set_id").in("review_set_id", ids),
   ]);
-  const sharedIds = new Set(
-    shared.error ? [] : (shared.data || []).filter((r: any) => r.shared_at).map((r: any) => r.id as string)
-  );
   const doneIds = new Set((attempts.data || []).map((r: any) => r.review_set_id as string));
-  return rows.map((r) => ({
-    ...r,
-    status: doneIds.has(r.id) ? "진행 완료" : sharedIds.has(r.id) ? "문제 풀이 중" : "링크 공유 전",
-  }));
+  const now = Date.now();
+  return rows.map((r) => {
+    const t = times.get(r.id);
+    return {
+      ...r,
+      status: reviewStatusOf(doneIds.has(r.id), t?.sharedAt ?? null, t?.scheduledAt ?? null, now),
+      scheduledSendAt: t?.scheduledAt ?? null,
+    };
+  });
+}
+
+/** 관리자: 발송 예약 시각 넣기/지우기 (null 이면 지움) */
+export async function setReviewSetSchedule(id: string, at: string | null): Promise<void> {
+  const { error } = await getServiceClient().from("review_sets").update({ scheduled_send_at: at }).eq("id", id);
+  if (error) throw new Error(error.message);
 }
 
 /**

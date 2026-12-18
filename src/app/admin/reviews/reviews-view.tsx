@@ -4,10 +4,10 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { ReviewOverviewRow } from "@/lib/review/overview";
 import type { ReviewStatus } from "@/lib/review/store";
-import { ReviewStatusBadge } from "@/app/mentor/review/status-badge";
+import { ReviewStatusBadge, REVIEW_STATUSES } from "@/app/mentor/review/status-badge";
 import { fmtDuration } from "@/lib/review/format";
 
-const STATUSES: ReviewStatus[] = ["링크 공유 전", "문제 풀이 중", "진행 완료"];
+const STATUSES = REVIEW_STATUSES;
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 
 /** 출제일 YYYY-MM-DD 를 12/14(월) 로 */
@@ -76,10 +76,11 @@ export function ReviewsView({ rows }: { rows: ReviewOverviewRow[] }) {
       </div>
 
       {/* 요약 */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         {[
           ["전체", filtered.length, "text-ink"],
           ["링크 공유 전", count("링크 공유 전"), "text-ink/60"],
+          ["발송 대기 중", count("발송 대기 중"), "text-sky-700"],
           ["문제 풀이 중", count("문제 풀이 중"), "text-amber-700"],
           ["진행 완료", count("진행 완료"), "text-emerald-700"],
         ].map(([label, n, cls]) => (
@@ -159,7 +160,7 @@ export function ReviewsView({ rows }: { rows: ReviewOverviewRow[] }) {
                   </div>
                 </div>
                 <div className="text-[11px]">
-                  <ReviewStatusBadge status={r.status} />
+                  <ReviewStatusBadge status={r.status} scheduledAt={r.scheduledSendAt} />
                 </div>
                 <div className="text-xs text-ink/70">
                   {r.fullCount + r.retryCount === 0 ? (

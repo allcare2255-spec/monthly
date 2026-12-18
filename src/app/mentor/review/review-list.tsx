@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { ReviewStatus } from "@/lib/review/store";
-import { ReviewStatusBadge } from "./status-badge";
+import { ReviewStatusBadge, REVIEW_STATUSES } from "./status-badge";
 
 export type ReviewRow = {
   id: string;
@@ -12,9 +12,11 @@ export type ReviewRow = {
   created_at: string;
   status: ReviewStatus;
   studentName: string | null;
+  /** 관리자가 넣은 발송 예약 시각 (발송 대기 중일 때 날짜 태그로 보임) */
+  scheduledSendAt?: string | null;
 };
 
-const STATUSES: ReviewStatus[] = ["링크 공유 전", "문제 풀이 중", "진행 완료"];
+const STATUSES = REVIEW_STATUSES;
 const PAGE = 40;
 
 /** 제목 끝 '(12/13)' 을 출제일로 쓰고, 없으면 만든 날(KST)로. 정렬용 키와 화면용 이름을 돌려준다 */
@@ -163,7 +165,7 @@ export function ReviewList({ rows, oneStudent = false, pageSize = PAGE }: { rows
                 <div className="mt-1.5 md:mt-0 flex flex-wrap items-center gap-1.5 md:contents">
                   {!oneStudent && <div className="text-sm text-ink/70 truncate">{r.studentName ?? "-"}</div>}
                   <div className="text-sm text-ink/55 truncate">{r.subject ?? "-"}</div>
-                  <div className="text-xs"><ReviewStatusBadge status={r.status} quiet /></div>
+                  <div className="text-xs"><ReviewStatusBadge status={r.status} quiet scheduledAt={r.scheduledSendAt} /></div>
                 </div>
               </Link>
             ))}

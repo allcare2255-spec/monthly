@@ -19,6 +19,7 @@ export default async function ReviewListPage() {
     created_at: s.created_at,
     status: s.status,
     studentName: s.student?.name ?? null,
+    scheduledSendAt: s.scheduledSendAt ?? null,
   }));
 
   return (

@@ -70,6 +70,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
     // 이 학생에게 연결된 복습 세트
     listReviewSetsByStudent(id) as Promise<{
       id: string; code: string; title: string; subject: string | null; created_at: string; status: ReviewStatus;
+      scheduledSendAt: string | null;
     }[]>,
     // 컨설팅 폼, 공개 링크 토큰 + 제출 내역 (마이그레이션 미적용 시에도 페이지가 죽지 않도록 방어)
     (async () => {
@@ -255,6 +256,7 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
             created_at: s.created_at,
             status: s.status,
             studentName: student.name,
+            scheduledSendAt: s.scheduledSendAt,
           }))}
         />
         </div>
@@ -379,7 +381,7 @@ function Info({ label, value }: { label: string; value: string | null }) {
 function ReviewGrid({
   items,
 }: {
-  items: { id: string; title: string; subject: string | null; status: ReviewStatus }[];
+  items: { id: string; title: string; subject: string | null; status: ReviewStatus; scheduledSendAt?: string | null }[];
 }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -391,7 +393,7 @@ function ReviewGrid({
         >
           <div className="text-sm font-medium text-ink line-clamp-1">{r.title}</div>
           <div className="mt-2 flex items-center gap-1.5 text-[11px]">
-            <ReviewStatusBadge status={r.status} />
+            <ReviewStatusBadge status={r.status} scheduledAt={r.scheduledSendAt} />
             {r.subject && <span className="bg-ink/5 text-ink/60 rounded-full px-2.5 py-1">{r.subject}</span>}
           </div>
         </Link>

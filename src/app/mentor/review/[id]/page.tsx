@@ -41,5 +41,5 @@ export default async function ReviewSetDetailPage({
     back = { href: `/mentor/students/${set.studentId}`, label: name ? `${name} 학생` : "학생 화면" };
   }
 
-  return <ReviewDetail set={set} attempts={attempts} vocab={vocab} voices={voices} back={back} />;
+  return <ReviewDetail set={set} attempts={attempts} vocab={vocab} voices={voices} back={back} isAdmin={session.role === "admin"} />;
 }
