@@ -379,7 +379,7 @@ export function SendCalendarView({
                     </div>
                     <div className="space-y-1">
                       {groupByStudent(list).map((g) => {
-                        // 예약 제공은 하늘색, 바로 제공은 빨간 계열. 예약해 두고 아직 안 보낸 건 '발송 대기' 표시
+                        // 예약 제공은 연한 빨강, 바로 제공은 파랑. 예약해 두고 아직 안 보낸 건 '발송 대기' 표시
                         const waiting = g.items.some((it) => it.status === "발송 대기 중");
                         return (
                           <div
@@ -387,14 +387,14 @@ export function SendCalendarView({
                             title={g.items.map((it) => `${it.unit} (${it.status})`).join("\n")}
                             className={`rounded-md leading-tight ${week ? "px-2 py-1.5 text-xs" : "px-1.5 py-1 text-[11px]"} ${
                               g.scheduled
-                                ? "bg-sky-100 text-sky-900 ring-1 ring-sky-200"
-                                : "bg-rose-50 text-rose-900 ring-1 ring-rose-200"
+                                ? "bg-rose-50/60 text-rose-800 ring-1 ring-rose-100"
+                                : "bg-blue-100 text-blue-900 ring-1 ring-blue-200"
                             }`}
                           >
                             <div className={`flex items-center gap-1 font-bold ${week ? "" : "truncate"}`}>
                               <span className="truncate">{g.studentName ?? "(학생 없음)"}</span>
                               {week && (
-                                <span className={`ml-auto shrink-0 rounded px-1 text-[10px] font-semibold ${g.scheduled ? "bg-sky-600 text-white" : "bg-rose-500 text-white"}`}>
+                                <span className={`ml-auto shrink-0 rounded px-1 text-[10px] font-semibold ${g.scheduled ? "bg-rose-300 text-white" : "bg-blue-600 text-white"}`}>
                                   {g.scheduled ? (waiting ? "예약 · 발송 대기" : "예약") : "바로"}
                                 </span>
                               )}
@@ -449,10 +449,10 @@ export function SendCalendarView({
 
       <div className="flex flex-wrap items-center gap-3 text-[11px] text-ink/50">
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-3 w-3 rounded bg-rose-50 ring-1 ring-rose-200" /> 바로 제공 (링크 복사한 날)
+          <span className="inline-block h-3 w-3 rounded bg-blue-100 ring-1 ring-blue-200" /> 바로 제공 (링크 복사한 날)
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-3 w-3 rounded bg-sky-100 ring-1 ring-sky-200" /> 예약 제공 (발송 예약 날짜, 아직 전이면 &apos;발송 대기&apos;)
+          <span className="inline-block h-3 w-3 rounded bg-rose-50/60 ring-1 ring-rose-100" /> 예약 제공 (발송 예약 날짜, 아직 전이면 &apos;발송 대기&apos;)
         </span>
         <span className="inline-flex items-center gap-1">
           <span className="inline-block h-3 w-3 rounded bg-amber-50 ring-1 ring-amber-200" /> PDF (직접 넣은 것, 주간 보기에서 추가·고치기·지우기)
