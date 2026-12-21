@@ -12,6 +12,8 @@ type Item = {
   unit: string;
   code: string;
   status: ReviewStatus;
+  /** 발송 예약으로 준 것 (아니면 링크 복사해 바로 준 것) */
+  scheduled: boolean;
 };
 
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
@@ -19,12 +21,12 @@ const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 /** 테스트 이름에서 과목명만: '한국사1_세도 정치의...' → '한국사1' */
 const subjectOf = (unit: string) => unit.split("_")[0].trim() || unit;
 
-/** 하루 목록을 학생별로 묶기 (처음 나온 순서 유지) */
+/** 하루 목록을 학생별로 묶기 (처음 나온 순서 유지). 바로 준 것과 예약으로 준 것은 카드를 따로 */
 function groupByStudent<T extends Item>(list: T[]) {
-  const map = new Map<string, { key: string; studentName: string | null; mentorName: string | null; items: T[] }>();
+  const map = new Map<string, { key: string; scheduled: boolean; studentName: string | null; mentorName: string | null; items: T[] }>();
   for (const it of list) {
-    const key = `${it.mentorName ?? ""}|${it.studentName ?? ""}`;
-    const g = map.get(key) ?? { key, studentName: it.studentName, mentorName: it.mentorName, items: [] };
+    const key = `${it.mentorName ?? ""}|${it.studentName ?? ""}|${it.scheduled ? "예약" : "바로"}`;
+    const g = map.get(key) ?? { key, scheduled: it.scheduled, studentName: it.studentName, mentorName: it.mentorName, items: [] };
     g.items.push(it);
     map.set(key, g);
   }
@@ -286,9 +288,9 @@ export function SendCalendarView({
     <div className="space-y-6">
       <div>
         <div className="text-[11px] uppercase tracking-[0.25em] text-indigo font-semibold">Schedule</div>
-        <h1 className="text-3xl font-extrabold text-gradient mt-1">예약 메시지 일정</h1>
+        <h1 className="text-3xl font-extrabold text-gradient mt-1">복습 테스트 제공 일정</h1>
         <p className="text-ink/55 mt-2 text-sm">
-          복습 테스트 상세 화면에서 넣은 발송 예약(카톡 예약 메시지)을 날짜별로 봅니다. 날짜가 지난 예약은 흐리게 남습니다. 학생마다 카드 하나에 과목명만 모아 보여 줍니다.
+          학생에게 복습 테스트를 준 날을 봅니다. 발송 예약을 넣은 테스트는 예약 날짜에, 바로 보낸 테스트는 링크를 복사한 날짜(다시 보냈으면 가장 최근)에 나옵니다. 학생마다 카드 하나에 과목명만 모아 보여 줍니다.
         </p>
       </div>
 
@@ -326,7 +328,7 @@ export function SendCalendarView({
           ))}
         </select>
         <div className="ml-auto text-xs text-ink/50">
-          이번 {unit} 예약 <b className="text-ink tabular-nums">{rangeCount}</b>건 · 아직 안 보낸 예약 전체{" "}
+          이번 {unit} 제공 <b className="text-ink tabular-nums">{rangeCount}</b>건 · 아직 안 보낸 예약 전체{" "}
           <b className="text-sky-700 tabular-nums">{upcoming}</b>건
         </div>
       </div>
@@ -370,17 +372,26 @@ export function SendCalendarView({
                     </div>
                     <div className="space-y-1">
                       {groupByStudent(list).map((g) => {
-                        // 한 학생이라도 아직 안 보낸 게 있으면 하늘색
+                        // 예약 제공은 하늘색, 바로 제공은 초록색. 예약해 두고 아직 안 보낸 건 '발송 대기' 표시
                         const waiting = g.items.some((it) => it.status === "발송 대기 중");
                         return (
                           <div
                             key={g.key}
                             title={g.items.map((it) => `${it.unit} (${it.status})`).join("\n")}
                             className={`rounded-md leading-tight ${week ? "px-2 py-1.5 text-xs" : "px-1.5 py-1 text-[11px]"} ${
-                              waiting ? "bg-sky-100 text-sky-900" : "bg-ink/[0.04] text-ink/45"
+                              g.scheduled
+                                ? "bg-sky-100 text-sky-900 ring-1 ring-sky-200"
+                                : "bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200"
                             }`}
                           >
-                            <div className={`font-bold ${week ? "" : "truncate"}`}>{g.studentName ?? "(학생 없음)"}</div>
+                            <div className={`flex items-center gap-1 font-bold ${week ? "" : "truncate"}`}>
+                              <span className="truncate">{g.studentName ?? "(학생 없음)"}</span>
+                              {week && (
+                                <span className={`ml-auto shrink-0 rounded px-1 text-[10px] font-semibold ${g.scheduled ? "bg-sky-600 text-white" : "bg-emerald-600 text-white"}`}>
+                                  {g.scheduled ? (waiting ? "예약 · 발송 대기" : "예약") : "바로"}
+                                </span>
+                              )}
+                            </div>
                             {week ? (
                               <ol className="mt-0.5 space-y-0.5">
                                 {g.items.map((it, n) => (
@@ -431,10 +442,10 @@ export function SendCalendarView({
 
       <div className="flex flex-wrap items-center gap-3 text-[11px] text-ink/50">
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-3 w-3 rounded bg-sky-100" /> 아직 안 보냄 (발송 대기 중)
+          <span className="inline-block h-3 w-3 rounded bg-emerald-50 ring-1 ring-emerald-200" /> 바로 제공 (링크 복사한 날)
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-3 w-3 rounded bg-ink/[0.06]" /> 예약 날짜 지남
+          <span className="inline-block h-3 w-3 rounded bg-sky-100 ring-1 ring-sky-200" /> 예약 제공 (발송 예약 날짜, 아직 전이면 &apos;발송 대기&apos;)
         </span>
         <span className="inline-flex items-center gap-1">
           <span className="inline-block h-3 w-3 rounded bg-amber-50 ring-1 ring-amber-200" /> 직접 넣은 것 (주간 보기에서 추가·고치기·지우기)

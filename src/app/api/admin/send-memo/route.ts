@@ -4,7 +4,7 @@ import { saveSendMemo, type SendMemoEntry } from "@/lib/review/send-memo";
 
 export const runtime = "nodejs";
 
-/** 관리자만: 예약 메시지 일정의 날짜별 메모 저장. body: { day: 'YYYY-MM-DD', entries: { student, subjects[] }[] } */
+/** 관리자만: 복습 테스트 제공 일정의 날짜별 메모 저장. body: { day: 'YYYY-MM-DD', entries: { student, subjects[] }[] } */
 export async function POST(req: Request) {
   const session = await getSession();
   if (!session || session.role !== "admin") {

@@ -13,7 +13,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         { href: "/admin/students", label: "학생 관리" },
         { href: "/admin/reviews", label: "복습 테스트" },
         { href: "/admin/review-status", label: "복습 테스트 상태" },
-        { href: "/admin/send-calendar", label: "예약 메시지 일정" },
+        { href: "/admin/send-calendar", label: "복습 테스트 제공 일정" },
         { href: "/admin/question-bank", label: "문제 은행" },
         { href: "/admin/demo", label: "개인 링크 & 집계" },
       ]}

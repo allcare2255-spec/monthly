@@ -1,7 +1,7 @@
 import "server-only";
 import { getServiceClient } from "@/lib/supabase";
 
-/** 예약 메시지 일정에 관리자가 직접 넣는 한 학생 몫: 학생 이름 + 과목 목록 */
+/** 복습 테스트 제공 일정에 관리자가 직접 넣는 한 학생 몫: 학생 이름 + 과목 목록 */
 export type SendMemoEntry = { student: string; subjects: string[] };
 
 /**

@@ -35,7 +35,7 @@ export default async function ReviewSetDetailPage({
       from === "status"
         ? { href: "/admin/review-status", label: "복습 테스트 상태" }
         : from === "calendar"
-          ? { href: "/admin/send-calendar", label: "예약 메시지 일정" }
+          ? { href: "/admin/send-calendar", label: "복습 테스트 제공 일정" }
           : { href: "/admin/reviews", label: "복습 테스트" };
   }
   // 학생 화면에서 들어왔으면 뒤로가기도 그 학생 화면으로
