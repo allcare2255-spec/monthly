@@ -55,14 +55,12 @@ export function ReviewDetail({
   const router = useRouter();
   const scheduledAt = set.scheduledSendAt ?? null;
   const scheduledFuture = !!scheduledAt && new Date(scheduledAt).getTime() > Date.now();
-  /** ISO → datetime-local 입력값 (브라우저 시간 기준) */
-  const toLocalInput = (iso: string | null) => {
+  /** ISO → 날짜 입력값 YYYY-MM-DD (한국 시간 기준) */
+  const toDateInput = (iso: string | null) => {
     if (!iso) return "";
-    const d = new Date(iso);
-    const p = (n: number) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+    return new Date(new Date(iso).getTime() + 9 * 3600e3).toISOString().slice(0, 10);
   };
-  const [schedInput, setSchedInput] = useState(toLocalInput(scheduledAt));
+  const [schedInput, setSchedInput] = useState(toDateInput(scheduledAt));
   const [schedSaving, setSchedSaving] = useState(false);
   const saveSchedule = async (value: string | null) => {
     setSchedSaving(true);
@@ -70,7 +68,8 @@ export function ReviewDetail({
       const res = await fetch(`/api/review/sets/${set.id}/schedule`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ at: value ? new Date(value).toISOString() : null }),
+        // 날짜만 고르므로 그 날 0시(한국 시간)로 저장
+        body: JSON.stringify({ at: value ? new Date(`${value}T00:00:00+09:00`).toISOString() : null }),
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -144,7 +143,7 @@ export function ReviewDetail({
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-semibold text-ink/60">발송 예약</span>
               <input
-                type="datetime-local"
+                type="date"
                 value={schedInput}
                 onChange={(e) => setSchedInput(e.target.value)}
                 className="rounded-lg border border-ink/10 px-2.5 py-1.5 text-sm outline-none focus:border-indigo"
@@ -169,7 +168,7 @@ export function ReviewDetail({
               )}
             </div>
             <p className="text-[11px] text-ink/40 mt-1.5">
-              카톡 예약 메시지로 보낼 때 그 시각을 넣으세요. 그 전까지 &apos;발송 대기 중&apos;(날짜 태그)으로 보이고, 시각이 지나면 자동으로 &apos;문제 풀이 중&apos;이 됩니다. 관리자만 바꿀 수 있습니다.
+              카톡 예약 메시지로 보낼 때 그 날짜를 넣으세요. 그 전날까지 &apos;발송 대기 중&apos;(날짜 태그)으로 보이고, 그 날이 되면(0시) 자동으로 &apos;문제 풀이 중&apos;이 됩니다. 관리자만 바꿀 수 있습니다.
             </p>
           </div>
         )}
