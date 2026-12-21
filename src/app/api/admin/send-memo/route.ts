@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
-import { saveSendMemo } from "@/lib/review/send-memo";
+import { saveSendMemo, type SendMemoEntry } from "@/lib/review/send-memo";
 
 export const runtime = "nodejs";
 
-/** 관리자만: 예약 메시지 일정의 날짜별 메모 저장. body: { day: 'YYYY-MM-DD', body: string } */
+/** 관리자만: 예약 메시지 일정의 날짜별 메모 저장. body: { day: 'YYYY-MM-DD', entries: { student, subjects[] }[] } */
 export async function POST(req: Request) {
   const session = await getSession();
   if (!session || session.role !== "admin") {
@@ -13,9 +13,18 @@ export async function POST(req: Request) {
   const b = await req.json().catch(() => ({}));
   const day = String(b?.day ?? "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return NextResponse.json({ error: "날짜가 올바르지 않습니다." }, { status: 400 });
-  const body = String(b?.body ?? "").slice(0, 5000);
+  const entries: SendMemoEntry[] = (Array.isArray(b?.entries) ? b.entries : [])
+    .slice(0, 100)
+    .map((e: any) => ({
+      student: String(e?.student ?? "").trim().slice(0, 50),
+      subjects: (Array.isArray(e?.subjects) ? e.subjects : [])
+        .map((x: unknown) => String(x).trim().slice(0, 100))
+        .filter(Boolean)
+        .slice(0, 30),
+    }))
+    .filter((e: SendMemoEntry) => e.student || e.subjects.length);
   try {
-    await saveSendMemo(day, body);
+    await saveSendMemo(day, entries);
   } catch (e: any) {
     const msg = String(e?.message || "");
     if (/send_day_memos/.test(msg)) {

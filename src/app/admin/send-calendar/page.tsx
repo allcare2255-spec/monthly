@@ -19,5 +19,9 @@ export default async function AdminSendCalendarPage() {
       code: r.code,
       status: r.status,
     }));
-  return <SendCalendarView items={items} memos={memos} />;
+  // 직접 넣을 때 고를 수 있게: 코칭 중인 학생 이름
+  const studentNames = Array.from(
+    new Set(rows.filter((r) => !r.studentEnded && r.studentName).map((r) => r.studentName as string))
+  ).sort();
+  return <SendCalendarView items={items} memos={memos} studentNames={studentNames} />;
 }

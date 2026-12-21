@@ -55,76 +55,172 @@ const addDays = (key: string, n: number) => {
 
 type Mode = "week" | "month";
 
-/** 요일 칸 아래 자유 메모: 고치면 '저장' 버튼이 켜지고, 누르면 저장 */
-function DayMemo({ day, initial, onSaved }: { day: string; initial: string; onSaved: (body: string) => void }) {
-  const [saved, setSaved] = useState(initial);
-  const [text, setText] = useState(initial);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
-  const dirty = text !== saved;
+export type MemoEntry = { student: string; subjects: string[] };
 
-  async function save() {
+/** 직접 넣은 카드 모양 (예약 카드와 같은 모양, 노란색) */
+function EntryCard({ e, week }: { e: MemoEntry; week: boolean }) {
+  return (
+    <>
+      <div className={`font-bold ${week ? "" : "truncate"}`}>{e.student || "(학생 없음)"}</div>
+      {week ? (
+        <ol className="mt-0.5 space-y-0.5">
+          {e.subjects.map((s, n) => (
+            <li key={n} className="break-keep">
+              {n + 1}. {s}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <div className="truncate">{e.subjects.join(", ")}</div>
+      )}
+    </>
+  );
+}
+
+/**
+ * 요일 칸 아래: 관리자가 직접 넣는 학생·과목 카드.
+ * '+ 직접 추가'로 학생 이름과 과목(한 줄에 하나)을 넣어 저장, 카드마다 고치기·지우기.
+ */
+function DayEntries({
+  day,
+  entries,
+  studentNames,
+  onSaved,
+}: {
+  day: string;
+  entries: MemoEntry[];
+  studentNames: string[];
+  onSaved: (list: MemoEntry[]) => void;
+}) {
+  const [editing, setEditing] = useState<number | "new" | null>(null);
+  const [student, setStudent] = useState("");
+  const [subjects, setSubjects] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const open = (i: number | "new") => {
+    const e = i === "new" ? null : entries[i];
+    setStudent(e?.student ?? "");
+    setSubjects(e?.subjects.join("\n") ?? "");
+    setErr(null);
+    setEditing(i);
+  };
+
+  async function save(list: MemoEntry[]) {
     setBusy(true);
-    setMsg(null);
+    setErr(null);
     try {
       const r = await fetch("/api/admin/send-memo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ day, body: text }),
+        body: JSON.stringify({ day, entries: list }),
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || "저장 실패");
-      setSaved(text);
-      onSaved(text);
-      setMsg("저장됨");
+      onSaved(list);
+      setEditing(null);
     } catch (e: any) {
-      setMsg(e.message || "저장 실패");
+      setErr(e.message || "저장 실패");
     } finally {
       setBusy(false);
     }
   }
 
+  const submit = () => {
+    const entry = {
+      student: student.trim(),
+      subjects: subjects.split("\n").map((s) => s.trim()).filter(Boolean),
+    };
+    if (!entry.student && !entry.subjects.length) return;
+    const list = editing === "new" ? [...entries, entry] : entries.map((e, i) => (i === editing ? entry : e));
+    save(list);
+  };
+
+  const input = "w-full rounded-md border border-ink/10 bg-white px-2 py-1 text-xs outline-none focus:border-indigo";
+
   return (
-    <div className="mt-auto pt-2">
-      <textarea
-        value={text}
-        onChange={(e) => {
-          setText(e.target.value);
-          setMsg(null);
-        }}
-        onKeyDown={(e) => {
-          if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && dirty && !busy) save();
-        }}
-        rows={5}
-        placeholder="메모"
-        className={`w-full resize-y rounded-lg border bg-amber-50/60 px-2 py-1.5 text-xs leading-snug text-ink outline-none focus:border-indigo ${dirty ? "border-amber-300" : "border-ink/10"}`}
-      />
-      <div className="mt-1 flex items-center justify-end gap-2">
-        {msg && <span className={`text-[11px] ${msg === "저장됨" ? "text-emerald-600" : "text-rose"}`}>{msg}</span>}
-        {dirty && (
-          <button
-            type="button"
-            onClick={() => setText(saved)}
-            disabled={busy}
-            className="rounded-md px-2 py-1 text-[11px] text-ink/50 hover:text-ink"
-          >
-            취소
-          </button>
-        )}
+    <div className="mt-auto pt-2 space-y-1">
+      {entries.map((e, i) =>
+        editing === i ? null : (
+          <div key={i} className="group rounded-md bg-amber-50 px-2 py-1.5 text-xs leading-tight text-amber-950 ring-1 ring-amber-200">
+            <EntryCard e={e} week />
+            <div className="mt-1 flex justify-end gap-2 text-[11px]">
+              <button type="button" onClick={() => open(i)} disabled={busy} className="text-amber-800/70 hover:text-indigo">
+                고치기
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  if (confirm(`${e.student || "이 카드"}를 지울까요?`)) save(entries.filter((_, k) => k !== i));
+                }}
+                className="text-amber-800/70 hover:text-rose"
+              >
+                지우기
+              </button>
+            </div>
+          </div>
+        )
+      )}
+
+      {editing !== null ? (
+        <div className="rounded-md bg-amber-50/70 p-1.5 ring-1 ring-amber-300 space-y-1">
+          <input
+            value={student}
+            onChange={(e) => setStudent(e.target.value)}
+            list="send-memo-students"
+            placeholder="학생 이름"
+            className={input}
+            autoFocus
+          />
+          <textarea
+            value={subjects}
+            onChange={(e) => setSubjects(e.target.value)}
+            onKeyDown={(e) => {
+              if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !busy) submit();
+            }}
+            rows={3}
+            placeholder={"과목 (한 줄에 하나)\n한국사1\n통합과학1"}
+            className={`${input} resize-y leading-snug`}
+          />
+          {err && <div className="text-[11px] text-rose">{err}</div>}
+          <div className="flex justify-end gap-1.5">
+            <button type="button" onClick={() => setEditing(null)} disabled={busy} className="rounded-md px-2 py-1 text-[11px] text-ink/50 hover:text-ink">
+              취소
+            </button>
+            <button
+              type="button"
+              onClick={submit}
+              disabled={busy || (!student.trim() && !subjects.trim())}
+              className="rounded-md bg-indigo px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-30"
+            >
+              {busy ? "저장 중" : "저장"}
+            </button>
+          </div>
+        </div>
+      ) : (
         <button
           type="button"
-          onClick={save}
-          disabled={!dirty || busy}
-          className="rounded-md bg-indigo px-2.5 py-1 text-[11px] font-semibold text-white disabled:opacity-30"
+          onClick={() => open("new")}
+          className="w-full rounded-md border border-dashed border-ink/15 py-1.5 text-[11px] text-ink/45 hover:border-indigo hover:text-indigo"
         >
-          {busy ? "저장 중" : "저장"}
+          + 직접 추가
         </button>
-      </div>
+      )}
+      {err && editing === null && <div className="text-[11px] text-rose">{err}</div>}
     </div>
   );
 }
 
-export function SendCalendarView({ items, memos: initialMemos }: { items: Item[]; memos: Record<string, string> }) {
+export function SendCalendarView({
+  items,
+  memos: initialMemos,
+  studentNames,
+}: {
+  items: Item[];
+  memos: Record<string, MemoEntry[]>;
+  studentNames: string[];
+}) {
   // 저장한 메모를 기억해 두어 주를 넘겼다 돌아와도 그대로 보이게
   const [memos, setMemos] = useState(initialMemos);
   const today = kst(new Date().toISOString()).key;
@@ -301,7 +397,24 @@ export function SendCalendarView({ items, memos: initialMemos }: { items: Item[]
                         );
                       })}
                     </div>
-                    {week && key && <DayMemo key={key} day={key} initial={memos[key] ?? ""} onSaved={(b) => setMemos((m) => ({ ...m, [key]: b }))} />}
+                    {week && key && (
+                      <DayEntries
+                        key={key}
+                        day={key}
+                        entries={memos[key] ?? []}
+                        studentNames={studentNames}
+                        onSaved={(list) => setMemos((m) => ({ ...m, [key]: list }))}
+                      />
+                    )}
+                    {!week && key && (memos[key]?.length ?? 0) > 0 && (
+                      <div className="mt-1 space-y-1">
+                        {memos[key].map((e, n) => (
+                          <div key={n} className="rounded-md bg-amber-50 px-1.5 py-1 text-[11px] leading-tight text-amber-950 ring-1 ring-amber-200">
+                            <EntryCard e={e} week={false} />
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </>
                 )}
               </div>
@@ -310,12 +423,21 @@ export function SendCalendarView({ items, memos: initialMemos }: { items: Item[]
         </div>
       </div>
 
+      <datalist id="send-memo-students">
+        {studentNames.map((n) => (
+          <option key={n} value={n} />
+        ))}
+      </datalist>
+
       <div className="flex flex-wrap items-center gap-3 text-[11px] text-ink/50">
         <span className="inline-flex items-center gap-1">
           <span className="inline-block h-3 w-3 rounded bg-sky-100" /> 아직 안 보냄 (발송 대기 중)
         </span>
         <span className="inline-flex items-center gap-1">
           <span className="inline-block h-3 w-3 rounded bg-ink/[0.06]" /> 예약 날짜 지남
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <span className="inline-block h-3 w-3 rounded bg-amber-50 ring-1 ring-amber-200" /> 직접 넣은 것 (주간 보기에서 추가·고치기·지우기)
         </span>
       </div>
     </div>
