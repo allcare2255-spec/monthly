@@ -14,7 +14,7 @@ function when(iso: string | null) {
   const hh = String(k.getUTCHours()).padStart(2, "0");
   const mm = String(k.getUTCMinutes()).padStart(2, "0");
   const day = `${k.getUTCMonth() + 1}/${k.getUTCDate()}`;
-  // 날짜만 넣은 발송 예약(0시)은 시각 없이
+  // 발송 예약은 날짜만 쓰므로 0시면 시각 없이
   return hh === "00" && mm === "00" ? day : `${day} ${hh}:${mm}`;
 }
 

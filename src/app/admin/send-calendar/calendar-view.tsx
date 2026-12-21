@@ -265,7 +265,7 @@ export function SendCalendarView({ items, memos: initialMemos }: { items: Item[]
                           <Link
                             key={it.id}
                             href={`/mentor/review/${it.id}?from=calendar`}
-                            title={`${it.time === "00:00" ? "" : it.time + " "}${it.studentName ?? ""} · ${it.unit} (${it.status})`}
+                            title={`${it.studentName ?? ""} · ${it.unit} (${it.status})`}
                             className={`block rounded-md leading-tight transition ${week ? "px-2 py-1.5 text-xs" : "px-1.5 py-1 text-[11px]"} ${
                               waiting
                                 ? "bg-sky-100 text-sky-900 hover:bg-sky-200"
@@ -273,7 +273,7 @@ export function SendCalendarView({ items, memos: initialMemos }: { items: Item[]
                             }`}
                           >
                             <div className={`font-bold ${week ? "" : "truncate"}`}>
-                              {it.time !== "00:00" && `${it.time} `}{it.studentName ?? "(학생 없음)"}
+                              {it.studentName ?? "(학생 없음)"}
                             </div>
                             <div className={week ? "mt-0.5 break-keep" : "truncate"}>{it.unit}</div>
                             {week && (
