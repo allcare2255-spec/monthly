@@ -30,7 +30,8 @@ function groupByStudent<T extends Item>(list: T[]) {
     g.items.push(it);
     map.set(key, g);
   }
-  return [...map.values()];
+  // 예약 제공 먼저, 그다음 바로 제공 (PDF 직접 넣은 건 그 아래)
+  return [...map.values()].sort((x, y) => Number(y.scheduled) - Number(x.scheduled));
 }
 
 /** ISO → 한국 시간 { key: YYYY-MM-DD, time: HH:MM } */
@@ -148,7 +149,7 @@ function DayEntries({
   const input = "w-full rounded-md border border-ink/10 bg-white px-2 py-1 text-xs outline-none focus:border-indigo";
 
   return (
-    <div className="mt-auto pt-2 space-y-1">
+    <div className="mt-1 space-y-1">
       {entries.map((e, i) =>
         editing === i ? null : (
           <div key={i} className="group rounded-md bg-amber-50 px-2 py-1.5 text-xs leading-tight text-amber-950 ring-1 ring-amber-200">
