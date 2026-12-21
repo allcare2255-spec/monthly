@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import type { ReviewStatus } from "@/lib/review/store";
 
 type Item = {
@@ -16,6 +15,21 @@ type Item = {
 };
 
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
+
+/** 테스트 이름에서 과목명만: '한국사1_세도 정치의...' → '한국사1' */
+const subjectOf = (unit: string) => unit.split("_")[0].trim() || unit;
+
+/** 하루 목록을 학생별로 묶기 (처음 나온 순서 유지) */
+function groupByStudent<T extends Item>(list: T[]) {
+  const map = new Map<string, { key: string; studentName: string | null; mentorName: string | null; items: T[] }>();
+  for (const it of list) {
+    const key = `${it.mentorName ?? ""}|${it.studentName ?? ""}`;
+    const g = map.get(key) ?? { key, studentName: it.studentName, mentorName: it.mentorName, items: [] };
+    g.items.push(it);
+    map.set(key, g);
+  }
+  return [...map.values()];
+}
 
 /** ISO → 한국 시간 { key: YYYY-MM-DD, time: HH:MM } */
 function kst(iso: string) {
@@ -178,7 +192,7 @@ export function SendCalendarView({ items, memos: initialMemos }: { items: Item[]
         <div className="text-[11px] uppercase tracking-[0.25em] text-indigo font-semibold">Schedule</div>
         <h1 className="text-3xl font-extrabold text-gradient mt-1">예약 메시지 일정</h1>
         <p className="text-ink/55 mt-2 text-sm">
-          복습 테스트 상세 화면에서 넣은 발송 예약(카톡 예약 메시지)을 날짜별로 봅니다. 시각이 지난 예약은 흐리게 남습니다. 누르면 그 테스트로 갑니다.
+          복습 테스트 상세 화면에서 넣은 발송 예약(카톡 예약 메시지)을 날짜별로 봅니다. 날짜가 지난 예약은 흐리게 남습니다. 학생마다 카드 하나에 과목명만 모아 보여 줍니다.
         </p>
       </div>
 
@@ -259,29 +273,31 @@ export function SendCalendarView({ items, memos: initialMemos }: { items: Item[]
                       {week && key && +key.slice(5, 7) - 1 !== ym.m ? md(key) : d}
                     </div>
                     <div className="space-y-1">
-                      {list.map((it) => {
-                        const waiting = it.status === "발송 대기 중";
+                      {groupByStudent(list).map((g) => {
+                        // 한 학생이라도 아직 안 보낸 게 있으면 하늘색
+                        const waiting = g.items.some((it) => it.status === "발송 대기 중");
                         return (
-                          <Link
-                            key={it.id}
-                            href={`/mentor/review/${it.id}?from=calendar`}
-                            title={`${it.studentName ?? ""} · ${it.unit} (${it.status})`}
-                            className={`block rounded-md leading-tight transition ${week ? "px-2 py-1.5 text-xs" : "px-1.5 py-1 text-[11px]"} ${
-                              waiting
-                                ? "bg-sky-100 text-sky-900 hover:bg-sky-200"
-                                : "bg-ink/[0.04] text-ink/45 hover:bg-ink/[0.08]"
+                          <div
+                            key={g.key}
+                            title={g.items.map((it) => `${it.unit} (${it.status})`).join("\n")}
+                            className={`rounded-md leading-tight ${week ? "px-2 py-1.5 text-xs" : "px-1.5 py-1 text-[11px]"} ${
+                              waiting ? "bg-sky-100 text-sky-900" : "bg-ink/[0.04] text-ink/45"
                             }`}
                           >
-                            <div className={`font-bold ${week ? "" : "truncate"}`}>
-                              {it.studentName ?? "(학생 없음)"}
-                            </div>
-                            <div className={week ? "mt-0.5 break-keep" : "truncate"}>{it.unit}</div>
-                            {week && (
-                              <div className="mt-0.5 text-[11px] opacity-70">
-                                {it.mentorName ?? ""} · {it.code}
-                              </div>
+                            <div className={`font-bold ${week ? "" : "truncate"}`}>{g.studentName ?? "(학생 없음)"}</div>
+                            {week ? (
+                              <ol className="mt-0.5 space-y-0.5">
+                                {g.items.map((it, n) => (
+                                  <li key={it.id} className="break-keep">
+                                    {n + 1}. {subjectOf(it.unit)}
+                                  </li>
+                                ))}
+                              </ol>
+                            ) : (
+                              <div className="truncate">{g.items.map((it) => subjectOf(it.unit)).join(", ")}</div>
                             )}
-                          </Link>
+                            {week && g.mentorName && <div className="mt-0.5 text-[11px] opacity-70">{g.mentorName}</div>}
+                          </div>
                         );
                       })}
                     </div>
@@ -299,7 +315,7 @@ export function SendCalendarView({ items, memos: initialMemos }: { items: Item[]
           <span className="inline-block h-3 w-3 rounded bg-sky-100" /> 아직 안 보냄 (발송 대기 중)
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-3 w-3 rounded bg-ink/[0.06]" /> 예약 시각 지남 (지금 상태는 눌러서 확인)
+          <span className="inline-block h-3 w-3 rounded bg-ink/[0.06]" /> 예약 날짜 지남
         </span>
       </div>
     </div>
