@@ -365,9 +365,9 @@ export function SendCalendarView({
                 {d && (
                   <>
                     <div
-                      className={`text-xs font-semibold mb-1 ${
+                      className={`mb-1 flex h-5 items-center text-xs font-semibold ${
                         isToday
-                          ? "inline-flex h-5 w-5 items-center justify-center rounded-full bg-sky-600 text-white"
+                          ? "w-5 justify-center rounded-full bg-sky-600 text-white"
                           : i % 7 === 0
                             ? "text-rose"
                             : i % 7 === 6
