@@ -41,8 +41,33 @@ export type ScheduleEvent = {
   repeatWeekly?: boolean;
   /** 반복 마지막 날. 없으면 시작일부터 6개월 */
   repeatUntil?: string | null;
+  /** 완료 표시. 매주 반복 일정은 이 값 대신 doneDates 를 쓴다 */
   done?: boolean;
+  /** 매주 반복 일정에서 완료한 날짜들 (yyyy-mm-dd). 하루를 체크해도 다른 주는 그대로 */
+  doneDates?: string[] | null;
   updatedAt?: string;
 };
+
+/** 반복 일정의 완료한 날짜들. 날짜별 저장 전에 통째로 완료된 것은 첫 날만 완료한 것으로 본다 */
+export function doneDatesOf(ev: Pick<ScheduleEvent, "date" | "done" | "doneDates">): string[] {
+  if (Array.isArray(ev.doneDates)) return ev.doneDates;
+  return ev.done ? [ev.date] : [];
+}
+
+/** 이 일정이 그 날짜(day)에 완료됐는지 */
+export function isDoneOn(ev: ScheduleEvent, day: string): boolean {
+  return ev.repeatWeekly ? doneDatesOf(ev).includes(day) : !!ev.done;
+}
+
+/** 그 날짜의 완료 표시를 뒤집은 일정. 반복 일정은 그 날짜만 바뀐다 */
+export function toggleDoneOn(ev: ScheduleEvent, day: string): ScheduleEvent {
+  if (!ev.repeatWeekly) return { ...ev, done: !ev.done };
+  const dates = doneDatesOf(ev);
+  return {
+    ...ev,
+    done: false,
+    doneDates: dates.includes(day) ? dates.filter((d) => d !== day) : [...dates, day].sort(),
+  };
+}
 
 export type CalendarStudent = { id: string; name: string; school: string | null };

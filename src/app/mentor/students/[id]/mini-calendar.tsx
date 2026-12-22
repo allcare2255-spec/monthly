@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { SCHEDULE_CATEGORIES, categoryName, categoryOf, type ScheduleEvent } from "@/lib/schedule/types";
+import { SCHEDULE_CATEGORIES, categoryName, categoryOf, isDoneOn, toggleDoneOn, type ScheduleEvent } from "@/lib/schedule/types";
 
 // ── 날짜 도우미 (yyyy-mm-dd, UTC 계산으로 시간대 영향 없게) ──
 const toDate = (s: string) => {
@@ -119,8 +119,9 @@ export function MiniCalendar({ studentId, events: initialEvents }: { studentId: 
     }
   }
 
-  async function toggleDone(ev: ScheduleEvent) {
-    const next = { ...ev, done: !ev.done };
+  /** 완료 표시: 매주 반복 일정은 고른 날짜(day)만 바뀐다 */
+  async function toggleDone(ev: ScheduleEvent, day: string) {
+    const next = toggleDoneOn(ev, day);
     setEvents((prev) => prev.map((e) => (e.id === ev.id ? next : e)));
     try {
       await post({ action: "upsert", event: next });
@@ -243,7 +244,7 @@ export function MiniCalendar({ studentId, events: initialEvents }: { studentId: 
                     <div
                       key={j}
                       className={`truncate rounded border px-1 text-[9.5px] leading-[14px] ${categoryOf(ev.category).chip} ${
-                        ev.done ? "line-through opacity-60" : ""
+                        isDoneOn(ev, d) ? "line-through opacity-60" : ""
                       }`}
                     >
                       {ev.title}
@@ -288,13 +289,13 @@ export function MiniCalendar({ studentId, events: initialEvents }: { studentId: 
                 <div key={ev.id} className={`flex items-start gap-2 rounded-lg border px-2.5 py-1.5 ${categoryOf(ev.category).chip}`}>
                   <input
                     type="checkbox"
-                    checked={!!ev.done}
-                    onChange={() => toggleDone(ev)}
+                    checked={isDoneOn(ev, picked)}
+                    onChange={() => toggleDone(ev, picked)}
                     className="mt-0.5 h-3.5 w-3.5 accent-indigo"
                     aria-label="완료"
                   />
                   <button type="button" onClick={() => openEdit(ev)} className="min-w-0 flex-1 text-left" title="눌러서 수정">
-                    <div className={`text-xs font-semibold ${ev.done ? "line-through opacity-60" : ""}`}>{ev.title}</div>
+                    <div className={`text-xs font-semibold ${isDoneOn(ev, picked) ? "line-through opacity-60" : ""}`}>{ev.title}</div>
                     <div className="text-[11px] opacity-75">
                       {categoryName(ev)}
                       {ev.time ? ` · ${ev.time}` : ""}

@@ -5,6 +5,8 @@ import {
   SCHEDULE_CATEGORIES,
   categoryOf,
   categoryName,
+  isDoneOn,
+  toggleDoneOn,
   type CalendarStudent,
   type ScheduleCategory,
   type ScheduleEvent,
@@ -202,8 +204,9 @@ export function CalendarView({
     }
   }
 
-  async function toggleDone(ev: ScheduleEvent) {
-    const next = { ...ev, done: !ev.done };
+  /** 완료 표시: 매주 반복 일정은 고른 날짜(day)만 바뀐다 */
+  async function toggleDone(ev: ScheduleEvent, day: string) {
+    const next = toggleDoneOn(ev, day);
     setEvents((prev) => prev.map((e) => (e.id === ev.id ? next : e)));
     try {
       await post({ action: "upsert", studentId: ev.studentId, event: next });
@@ -343,7 +346,7 @@ export function CalendarView({
                       <div
                         key={e.id}
                         className={`truncate rounded px-1 py-px xl:px-1.5 xl:py-0.5 text-[10.5px] xl:text-xs font-semibold border ${categoryOf(e.category).chip} ${
-                          e.done ? "opacity-40 line-through" : ""
+                          isDoneOn(e, d) ? "opacity-40 line-through" : ""
                         } ${inMonth ? "" : "opacity-50"}`}
                         title={`${studentName(e.studentId)} · ${e.title}`}
                       >
@@ -382,7 +385,15 @@ export function CalendarView({
             ) : (
               <ul className="space-y-2">
                 {selectedEvents.map((e) => (
-                  <EventRow key={e.id} ev={e} name={studentName(e.studentId)} tone={tone(e.studentId)} onOpen={openEdit} onDone={toggleDone} />
+                  <EventRow
+                    key={e.id}
+                    ev={e}
+                    done={isDoneOn(e, selected)}
+                    name={studentName(e.studentId)}
+                    tone={tone(e.studentId)}
+                    onOpen={openEdit}
+                    onDone={(x) => toggleDone(x, selected)}
+                  />
                 ))}
               </ul>
             )}
@@ -443,12 +454,15 @@ export function CalendarView({
 
 function EventRow({
   ev,
+  done,
   name,
   tone,
   onOpen,
   onDone,
 }: {
   ev: ScheduleEvent;
+  /** 고른 날짜에 완료됐는지 */
+  done: boolean;
   name: string;
   tone: string;
   onOpen: (e: ScheduleEvent) => void;
@@ -456,16 +470,16 @@ function EventRow({
 }) {
   const c = categoryOf(ev.category);
   return (
-    <li className={`flex items-start gap-2 rounded-xl border p-2.5 ${c.chip} ${ev.done ? "opacity-50" : ""}`}>
+    <li className={`flex items-start gap-2 rounded-xl border p-2.5 ${c.chip} ${done ? "opacity-50" : ""}`}>
       <input
         type="checkbox"
-        checked={!!ev.done}
+        checked={done}
         onChange={() => onDone(ev)}
         className="mt-1 h-4 w-4 accent-indigo"
         title="완료 표시"
       />
       <button onClick={() => onOpen(ev)} className="flex-1 text-left min-w-0">
-        <div className={`text-sm font-bold text-ink ${ev.done ? "line-through" : ""}`}>
+        <div className={`text-sm font-bold text-ink ${done ? "line-through" : ""}`}>
           <span className={`mr-1 rounded px-1 text-[11px] ${tone}`}>{name}</span>
           {ev.title}
         </div>

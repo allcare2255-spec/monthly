@@ -3,7 +3,7 @@ import crypto from "crypto";
 import { getSession } from "@/lib/session";
 import { getServiceClient } from "@/lib/supabase";
 import { calendarEnabledFor, loadStudentEvents, saveStudentEvents } from "@/lib/schedule/store";
-import { CATEGORY_KEYS, type ScheduleEvent } from "@/lib/schedule/types";
+import { CATEGORY_KEYS, doneDatesOf, type ScheduleEvent } from "@/lib/schedule/types";
 
 export const dynamic = "force-dynamic";
 
@@ -70,7 +70,13 @@ export async function POST(req: Request) {
       memo: clean(e.memo, 2000),
       repeatWeekly,
       repeatUntil,
-      done: !!e.done,
+      // 반복 일정은 완료를 날짜별로 저장한다
+      done: repeatWeekly ? false : !!e.done,
+      doneDates: repeatWeekly
+        ? doneDatesOf({ date, done: !!e.done, doneDates: e.doneDates })
+            .filter((d) => typeof d === "string" && DATE_RE.test(d))
+            .slice(0, 400)
+        : null,
       updatedAt: new Date().toISOString(),
     };
 
