@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { getServiceClient } from "@/lib/supabase";
 import { addDays, buildCycleAnchors, cumulativeWeek, resolveCycleStart } from "@/lib/dates";
-import { listSubmissionsByWeekAnyForm, getNoteByWeek, getMidtermResult } from "@/lib/consulting/store";
-import { weekStateFromWeek } from "@/lib/consulting/week";
+import { listSubmissionsByWeekAnyForm, listPreSubmissions, getNoteByWeek, getMidtermResult } from "@/lib/consulting/store";
+import { weekStateFromWeek, isFirstMeetingWeek } from "@/lib/consulting/week";
 import {
   FORM_TITLE,
   showsMidterm,
@@ -67,6 +67,16 @@ export default async function ConsultPage({
   // 라벨·중간고사 참고용으로는 가장 최근 제출을 쓴다 (화면에는 전부 보여준다)
   const submission = submissions[0] ?? null;
 
+  // 멘토가 바뀐 뒤 첫 만남 주차: 처음 낸 사전 질문지를 맨 앞에 함께 보여준다 (원본은 원래 주차에 그대로)
+  const preSubmissions = isFirstMeetingWeek(id, cumWeek)
+    ? await listPreSubmissions(id).catch(() => [] as ConsultingSubmission[])
+    : [];
+  const shownSubmissions = [
+    ...preSubmissions,
+    ...submissions.filter((s) => !preSubmissions.some((p) => p.id === s.id)),
+  ];
+  const shownFirst = shownSubmissions[0] ?? null;
+
   // 재시작 + 월차 시작일 오버라이드를 앵커로 삼아, 수정한 월차 이후가 자동으로 이어지게 한다
   const anchors = buildCycleAnchors(restarts, cycleRows);
 
@@ -125,7 +135,7 @@ export default async function ConsultPage({
           코칭 {cycle}개월차
           {weekStart && weekEnd ? ` · ${weekStart} ~ ${weekEnd}` : ""}
           <span className="ml-2 text-ink/50">
-            ({submission ? FORM_TITLE[submission.form_type] : FORM_TITLE[expectedType]})
+            ({FORM_TITLE[shownFirst?.form_type ?? expectedType]})
           </span>
         </p>
       </div>
@@ -209,7 +219,7 @@ export default async function ConsultPage({
         cycle={cycle}
         weekStart={weekStart}
         weekEnd={weekEnd}
-        submissions={submissions}
+        submissions={shownSubmissions}
         expectedType={expectedType}
         initialNote={noteResult.note?.note ?? ""}
         noteSavable={noteResult.ready}

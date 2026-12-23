@@ -40,3 +40,15 @@ export function weekStateForStudent(
   if (week <= 0) return { kind: "not_started", week: 0 };
   return weekStateFromWeek(week + 1);
 }
+
+/**
+ * 중간에 멘토가 바뀐 학생의 '새 멘토와 첫 만남' 누적 주차.
+ * 이 주차 컨설팅은 처음 낸 사전 질문지를 토대로 진행하므로, 컨설팅 화면 왼쪽에 함께 띄운다.
+ */
+const FIRST_MEETING_WEEK: Record<string, number> = {
+  "561fda58-6b56-4334-ac41-101f531d0515": 5, // 김민아: 2개월차(12/28)부터 이혜인T
+};
+
+export function isFirstMeetingWeek(studentId: string, week: number): boolean {
+  return FIRST_MEETING_WEEK[studentId] === week;
+}

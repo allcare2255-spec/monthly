@@ -211,6 +211,11 @@ export async function listSubmissionsByStudent(
   return querySubmissions({ studentId, scope });
 }
 
+/** 학생이 낸 사전 질문지 (주차 무관, 최신순, 휴지통 제외). */
+export async function listPreSubmissions(studentId: string): Promise<ConsultingSubmission[]> {
+  return querySubmissions({ studentId, formType: "pre", scope: "active" });
+}
+
 /** 학생의 휴지통 목록 (삭제된 것만, 최신순). */
 export async function listTrashedSubmissions(studentId: string): Promise<ConsultingSubmission[]> {
   return querySubmissions({ studentId, scope: "trash" });

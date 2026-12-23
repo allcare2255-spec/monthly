@@ -29,7 +29,8 @@ export function ConsultWorkspace({
   cycle: number;
   weekStart: string | null;
   weekEnd: string | null;
-  /** 이 주차의 학생 제출 전체 (최신순). 두 번 이상 제출했으면 탭으로 모두 볼 수 있다. */
+  /** 이 주차의 학생 제출 전체 (최신순). 두 번 이상 제출했으면 탭으로 모두 볼 수 있다.
+      멘토가 바뀐 첫 만남 주차에는 처음 낸 사전 질문지가 맨 앞에 온다. */
   submissions: ConsultingSubmission[];
   expectedType: ConsultingFormType;
   initialNote: string;
@@ -377,6 +378,8 @@ function SubmissionPanel({
   typeLabel: string;
   cumWeek: number;
 }) {
+  // 서로 다른 폼이 섞여 있으면(사전 질문지 + 이번 주 폼) 탭에 폼 이름을 붙여 구분한다
+  const mixedForms = new Set(submissions.map((s) => s.form_type)).size > 1;
   return (
     <section className="rounded-2xl bg-white border border-ink/5 shadow-sm">
       <div className="flex items-center justify-between gap-3 border-b border-ink/5 px-5 py-3.5">
@@ -400,8 +403,9 @@ function SubmissionPanel({
                   : "bg-white text-ink/55 border border-ink/10 hover:text-ink"
               }`}
             >
+              {mixedForms ? `${FORM_TITLE[s.form_type]} · ` : ""}
               {shortWhen(s.submitted_at)}
-              {i === 0 ? " · 최신" : ""}
+              {!mixedForms && i === 0 ? " · 최신" : ""}
             </button>
           ))}
         </div>
