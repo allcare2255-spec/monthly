@@ -58,7 +58,21 @@ const addDays = (key: string, n: number) => {
 
 type Mode = "week" | "month";
 
-export type MemoEntry = { student: string; subjects: string[] };
+export type MemoEntry = { student: string; subjects: string[]; done?: boolean };
+
+/** 다 푼 카드 색 (예약·바로·PDF 공통) */
+const DONE_CARD = "bg-gray-100 text-gray-500 ring-1 ring-gray-200";
+
+/** 카드 오른쪽 위 뱃지: 제공 방식, 다 풀었으면 그 밑에 '완료' */
+function Badges({ label, color, done }: { label: string; color: string; done: boolean }) {
+  const base = "rounded px-1 text-[10px] font-semibold text-white";
+  return (
+    <span className="ml-auto flex shrink-0 flex-col items-end gap-0.5">
+      <span className={`${base} ${color}`}>{label}</span>
+      {done && <span className={`${base} bg-gray-500`}>완료</span>}
+    </span>
+  );
+}
 
 /** 직접 넣은 카드 모양 (예약 카드와 같은 모양, 노란색) */
 /** 직접 넣는 건 다 PDF라서 과목명의 'PDF'는 빼고 뱃지로 보여 준다: '수학 PDF 2개' → '수학 2개' */
@@ -68,9 +82,9 @@ function EntryCard({ e, week }: { e: MemoEntry; week: boolean }) {
   const subjects = e.subjects.map(stripPdf);
   return (
     <>
-      <div className={`flex items-center gap-1 font-bold ${week ? "" : "truncate"}`}>
+      <div className={`flex items-start gap-1 font-bold ${week ? "" : "truncate"}`}>
         <span className="truncate">{e.student || "(학생 없음)"}</span>
-        {week && <span className="ml-auto shrink-0 rounded bg-amber-500 px-1 text-[10px] font-semibold text-white">PDF</span>}
+        {week && <Badges label="PDF" color="bg-amber-500" done={!!e.done} />}
       </div>
       {week ? (
         <ol className="mt-0.5 space-y-0.5">
@@ -116,7 +130,7 @@ function DayEntries({
     setEditing(i);
   };
 
-  async function save(list: MemoEntry[]) {
+  async function save(list: MemoEntry[], keepEditing = false) {
     setBusy(true);
     setErr(null);
     try {
@@ -128,7 +142,7 @@ function DayEntries({
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || "저장 실패");
       onSaved(list);
-      setEditing(null);
+      if (!keepEditing) setEditing(null);
     } catch (e: any) {
       setErr(e.message || "저장 실패");
     } finally {
@@ -137,7 +151,9 @@ function DayEntries({
   }
 
   const submit = () => {
-    const entry = {
+    const entry: MemoEntry = {
+      // 고쳐도 완료 체크는 그대로
+      ...(typeof editing === "number" && entries[editing]?.done ? { done: true } : {}),
       student: student.trim(),
       subjects: subjects.split("\n").map((s) => s.trim()).filter(Boolean),
     };
@@ -152,9 +168,23 @@ function DayEntries({
     <div className="mt-1 space-y-1">
       {entries.map((e, i) =>
         editing === i ? null : (
-          <div key={i} className="group rounded-md bg-amber-50 px-2 py-1.5 text-xs leading-tight text-amber-950 ring-1 ring-amber-200">
+          <div key={i} className={`group rounded-md px-2 py-1.5 text-xs leading-tight ${e.done ? DONE_CARD : "bg-amber-50 text-amber-950 ring-1 ring-amber-200"}`}>
             <EntryCard e={e} week />
-            <div className="mt-1 flex justify-end gap-2 text-[11px]">
+            <div className="mt-1 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-[11px]">
+              {/* PDF는 풀었는지 알 수 없어 관리자가 직접 체크 */}
+              <label className="mr-auto inline-flex cursor-pointer items-center gap-1 font-semibold">
+                <input
+                  type="checkbox"
+                  checked={!!e.done}
+                  disabled={busy}
+                  onChange={(ev) => {
+                    const done = ev.target.checked;
+                    save(entries.map((x, k) => (k === i ? { ...x, done } : x)), true);
+                  }}
+                  className="h-3 w-3 accent-gray-500"
+                />
+                완료
+              </label>
               <button type="button" onClick={() => open(i)} disabled={busy} className="text-amber-800/70 hover:text-indigo">
                 고치기
               </button>
@@ -382,22 +412,28 @@ export function SendCalendarView({
                       {groupByStudent(list).map((g) => {
                         // 예약 제공은 빨강, 바로 제공은 파랑. 예약해 두고 아직 안 보낸 건 '발송 대기' 표시
                         const waiting = g.items.some((it) => it.status === "발송 대기 중");
+                        // 카드 안 과목을 전부 제출했으면 회색 + '완료'
+                        const done = g.items.every((it) => it.status === "진행 완료");
                         return (
                           <div
                             key={g.key}
                             title={g.items.map((it) => `${it.unit} (${it.status})`).join("\n")}
                             className={`rounded-md leading-tight ${week ? "px-2 py-1.5 text-xs" : "px-1.5 py-1 text-[11px]"} ${
-                              g.scheduled
+                              done
+                                ? DONE_CARD
+                                : g.scheduled
                                 ? "bg-rose-50 text-rose-900 ring-1 ring-rose-200"
                                 : "bg-blue-100 text-blue-900 ring-1 ring-blue-200"
                             }`}
                           >
-                            <div className={`flex items-center gap-1 font-bold ${week ? "" : "truncate"}`}>
+                            <div className={`flex items-start gap-1 font-bold ${week ? "" : "truncate"}`}>
                               <span className="truncate">{g.studentName ?? "(학생 없음)"}</span>
                               {week && (
-                                <span className={`ml-auto shrink-0 rounded px-1 text-[10px] font-semibold ${g.scheduled ? "bg-rose-500 text-white" : "bg-blue-600 text-white"}`}>
-                                  {g.scheduled ? (waiting ? "예약 · 발송 대기" : "예약") : "바로"}
-                                </span>
+                                <Badges
+                                  label={g.scheduled ? (waiting ? "예약 · 발송 대기" : "예약") : "바로"}
+                                  color={g.scheduled ? "bg-rose-500" : "bg-blue-600"}
+                                  done={done}
+                                />
                               )}
                             </div>
                             {week ? (
@@ -428,7 +464,7 @@ export function SendCalendarView({
                     {!week && key && (memos[key]?.length ?? 0) > 0 && (
                       <div className="mt-1 space-y-1">
                         {memos[key].map((e, n) => (
-                          <div key={n} className="rounded-md bg-amber-50 px-1.5 py-1 text-[11px] leading-tight text-amber-950 ring-1 ring-amber-200">
+                          <div key={n} className={`rounded-md px-1.5 py-1 text-[11px] leading-tight ${e.done ? DONE_CARD : "bg-amber-50 text-amber-950 ring-1 ring-amber-200"}`}>
                             <EntryCard e={e} week={false} />
                           </div>
                         ))}
@@ -457,6 +493,9 @@ export function SendCalendarView({
         </span>
         <span className="inline-flex items-center gap-1">
           <span className="inline-block h-3 w-3 rounded bg-amber-50 ring-1 ring-amber-200" /> PDF (직접 넣은 것, 주간 보기에서 추가·고치기·지우기)
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <span className="inline-block h-3 w-3 rounded bg-gray-100 ring-1 ring-gray-200" /> 완료 (카드 안 과목을 모두 제출하면 자동, PDF는 직접 체크)
         </span>
       </div>
     </div>

@@ -1,8 +1,8 @@
 import "server-only";
 import { getServiceClient } from "@/lib/supabase";
 
-/** 복습 테스트 제공 일정에 관리자가 직접 넣는 한 학생 몫: 학생 이름 + 과목 목록 */
-export type SendMemoEntry = { student: string; subjects: string[] };
+/** 복습 테스트 제공 일정에 관리자가 직접 넣는 한 학생 몫: 학생 이름 + 과목 목록 (done: 관리자가 손으로 체크한 풀이 완료) */
+export type SendMemoEntry = { student: string; subjects: string[]; done?: boolean };
 
 /**
  * 저장된 내용 → 항목 목록. 지금은 JSON 배열로 저장하고,
@@ -16,6 +16,7 @@ function parseBody(body: string): SendMemoEntry[] {
         .map((e) => ({
           student: String(e?.student ?? "").trim(),
           subjects: Array.isArray(e?.subjects) ? e.subjects.map((s: unknown) => String(s).trim()).filter(Boolean) : [],
+          ...(e?.done === true ? { done: true } : {}),
         }))
         .filter((e) => e.student || e.subjects.length);
     }
