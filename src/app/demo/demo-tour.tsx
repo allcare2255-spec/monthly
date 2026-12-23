@@ -218,7 +218,7 @@ export function DemoTour() {
             onClick={() => (isLast ? openConsult("footer") : go(step + 1, "next"))}
             className={`btn-gradient h-12 flex-1 rounded-2xl text-[15px] font-bold transition active:scale-[0.98] ${isLast ? "demo-shine" : ""}`}
           >
-            {isLast ? "상담 신청하기" : `다음 · ${steps[step + 1].label}`}
+            {isLast ? "상담 신청하기" : step === 0 ? "다음 · 코칭 과정 보기" : `다음 · ${steps[step + 1].label}`}
           </button>
         </div>
       </nav>

@@ -26,21 +26,40 @@ import { FlowNote, Frame, KakaoRoom, Points, StepHeader, ZoomMock } from "./demo
 // 멘토 매칭 · 사전 질문지 전달
 // ─────────────────────────────────────────────────────────────
 
+/** 첫 화면에 먼저 보여줄 성적 변화 2건. 값은 마지막 단계의 실제 사례(RESULT_CASES)에서 그대로 가져온다. */
+const FIRST_RESULTS = [
+  { c: RESULT_CASES[2], when: "중간고사 → 기말고사" },
+  { c: RESULT_CASES[1], when: "코칭 전 → 코칭 3개월차 모의평가" },
+].map(({ c, when }) => ({ who: c.who, when, row: c.rows[0] }));
+
 export function MatchStep({ n }: { n: number }) {
   return (
     <>
       <StepHeader
         n={n}
-        title="신청하면, 딱 맞는 멘토와 코칭방이 열려요"
-        desc="신청서와 요청사항을 보고 학생에게 맞는 담당 멘토를 매칭해요. 담당 멘토가 멘토·매니저·학생이 함께하는 코칭방을 열고, 사전 질문지와 첫 컨설팅 준비 사항을 하나씩 안내해요."
+        title="SKY 멘토의 코칭, 신청 전에 미리 체험해 보세요"
+        desc="멘토와 함께 공부한 학생들의 실제 성적 변화예요. 어떻게 바뀌었는지 코칭 과정을 순서대로 보여드릴게요."
       />
-      <Points
-        items={[
-          { icon: "🤝", title: "1:1 멘토 매칭", text: "목표·과목·성향을 보고 담당 멘토를 정해요" },
-          { icon: "💬", title: "전용 코칭방 개설", text: "멘토·매니저·학생이 함께하는 카톡방이 열려요" },
-          { icon: "📝", title: "시작 전 준비 안내", text: "사전 질문지·계획표·성적표를 먼저 받아요" },
-        ]}
-      />
+      <div className="mb-7 grid grid-cols-2 gap-2.5">
+        {FIRST_RESULTS.map((r, i) => (
+          <Reveal key={r.row.subject} delay={200 + i * 110}>
+            <div className="h-full rounded-2xl border border-ink/[0.06] bg-white p-4">
+              <div className="text-[13px] font-bold text-ink/70">{r.row.subject}</div>
+              <div className="mt-1.5 text-[14px] font-semibold text-ink/45">{r.row.before}에서</div>
+              <div className="text-[28px] font-extrabold leading-tight tracking-tight text-sky-600">{r.row.after}</div>
+              <div className="mt-2 text-[11.5px] leading-snug text-ink/50">
+                {r.who}
+                <br />
+                {r.when}
+              </div>
+            </div>
+          </Reveal>
+        ))}
+      </div>
+      <h2 className="text-[17px] font-extrabold">시작은 1:1 멘토 매칭이에요</h2>
+      <p className="mb-4 mt-1 text-[14px] leading-relaxed text-ink/60">
+        목표·과목·성향에 맞는 담당 멘토를 정하고, 멘토·매니저·학생이 함께하는 카톡방을 열어요.
+      </p>
       <KakaoRoom title={DEMO_MATCH.room} count={3} messages={DEMO_MATCH_CHAT} height={580} pinned={DEMO_MATCH.pinned} />
       <p className="mt-3 text-center text-[11.5px] text-ink/40">※ 링크와 학교 정보는 모자이크 처리했어요.</p>
     </>
