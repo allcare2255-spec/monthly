@@ -12,8 +12,17 @@ type Item = {
   unit: string;
   code: string;
   status: ReviewStatus;
-  /** 발송 예약으로 준 것 (아니면 링크 복사해 바로 준 것) */
-  scheduled: boolean;
+  /** 예약: 발송 예약으로 준 것, 바로: 관리자가 링크 복사해 준 것, 멘토: 멘토가 링크 복사해 준 것 */
+  kind: Kind;
+};
+
+type Kind = "예약" | "바로" | "멘토";
+
+/** 제공 방식별 순서·뱃지·색 */
+const KINDS: Record<Kind, { order: number; label: string; badge: string; card: string }> = {
+  예약: { order: 0, label: "예약", badge: "bg-rose-500", card: "bg-rose-50 text-rose-900 ring-1 ring-rose-200" },
+  바로: { order: 1, label: "바로", badge: "bg-blue-600", card: "bg-blue-100 text-blue-900 ring-1 ring-blue-200" },
+  멘토: { order: 2, label: "멘토 제공", badge: "bg-emerald-600", card: "bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200" },
 };
 
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
@@ -21,17 +30,17 @@ const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 /** 테스트 이름에서 과목명만: '한국사1_세도 정치의...' → '한국사1' */
 const subjectOf = (unit: string) => unit.split("_")[0].trim() || unit;
 
-/** 하루 목록을 학생별로 묶기 (처음 나온 순서 유지). 바로 준 것과 예약으로 준 것은 카드를 따로 */
+/** 하루 목록을 학생별로 묶기 (처음 나온 순서 유지). 제공 방식(예약·바로·멘토)이 다르면 카드를 따로 */
 function groupByStudent<T extends Item>(list: T[]) {
-  const map = new Map<string, { key: string; scheduled: boolean; studentName: string | null; mentorName: string | null; items: T[] }>();
+  const map = new Map<string, { key: string; kind: Kind; studentName: string | null; mentorName: string | null; items: T[] }>();
   for (const it of list) {
-    const key = `${it.mentorName ?? ""}|${it.studentName ?? ""}|${it.scheduled ? "예약" : "바로"}`;
-    const g = map.get(key) ?? { key, scheduled: it.scheduled, studentName: it.studentName, mentorName: it.mentorName, items: [] };
+    const key = `${it.mentorName ?? ""}|${it.studentName ?? ""}|${it.kind}`;
+    const g = map.get(key) ?? { key, kind: it.kind, studentName: it.studentName, mentorName: it.mentorName, items: [] };
     g.items.push(it);
     map.set(key, g);
   }
-  // 예약 제공 먼저, 그다음 바로 제공 (PDF 직접 넣은 건 그 아래)
-  return [...map.values()].sort((x, y) => Number(y.scheduled) - Number(x.scheduled));
+  // 예약, 바로, 멘토 제공 순 (PDF 직접 넣은 건 그 아래)
+  return [...map.values()].sort((x, y) => KINDS[x.kind].order - KINDS[y.kind].order);
 }
 
 /** ISO → 한국 시간 { key: YYYY-MM-DD, time: HH:MM } */
@@ -410,7 +419,7 @@ export function SendCalendarView({
                     </div>
                     <div className="space-y-1">
                       {groupByStudent(list).map((g) => {
-                        // 예약 제공은 빨강, 바로 제공은 파랑. 예약해 두고 아직 안 보낸 건 '발송 대기' 표시
+                        // 예약 제공은 빨강, 바로 제공은 파랑, 멘토 제공은 초록. 예약해 두고 아직 안 보낸 건 '발송 대기' 표시
                         const waiting = g.items.some((it) => it.status === "발송 대기 중");
                         // 카드 안 과목을 전부 제출했으면 회색 + '완료'
                         const done = g.items.every((it) => it.status === "진행 완료");
@@ -419,19 +428,15 @@ export function SendCalendarView({
                             key={g.key}
                             title={g.items.map((it) => `${it.unit} (${it.status})`).join("\n")}
                             className={`rounded-md leading-tight ${week ? "px-2 py-1.5 text-xs" : "px-1.5 py-1 text-[11px]"} ${
-                              done
-                                ? DONE_CARD
-                                : g.scheduled
-                                ? "bg-rose-50 text-rose-900 ring-1 ring-rose-200"
-                                : "bg-blue-100 text-blue-900 ring-1 ring-blue-200"
+                              done ? DONE_CARD : KINDS[g.kind].card
                             }`}
                           >
                             <div className={`flex items-start gap-1 font-bold ${week ? "" : "truncate"}`}>
                               <span className="truncate">{g.studentName ?? "(학생 없음)"}</span>
                               {week && (
                                 <Badges
-                                  label={g.scheduled ? (waiting ? "예약 · 발송 대기" : "예약") : "바로"}
-                                  color={g.scheduled ? "bg-rose-500" : "bg-blue-600"}
+                                  label={g.kind === "예약" && waiting ? "예약 · 발송 대기" : KINDS[g.kind].label}
+                                  color={KINDS[g.kind].badge}
                                   done={done}
                                 />
                               )}
@@ -486,7 +491,10 @@ export function SendCalendarView({
 
       <div className="flex flex-wrap items-center gap-3 text-[11px] text-ink/50">
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-3 w-3 rounded bg-blue-100 ring-1 ring-blue-200" /> 바로 제공 (링크 복사한 날)
+          <span className="inline-block h-3 w-3 rounded bg-blue-100 ring-1 ring-blue-200" /> 바로 제공 (관리자가 링크 복사한 날)
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <span className="inline-block h-3 w-3 rounded bg-emerald-50 ring-1 ring-emerald-200" /> 멘토 제공 (멘토가 링크 복사한 날)
         </span>
         <span className="inline-flex items-center gap-1">
           <span className="inline-block h-3 w-3 rounded bg-rose-50 ring-1 ring-rose-200" /> 예약 제공 (발송 예약 날짜, 아직 전이면 &apos;발송 대기&apos;)
