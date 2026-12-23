@@ -58,6 +58,7 @@ export type DemoSession = {
   dwellMs: number;
   activeMs: number;
   consult: string | null;
+  consultAts: string[]; // 상담 버튼을 누른 시각들 (카톡 대화와 맞춰 보는 단서)
   backCount: number;
   chipCount: number;
   device: string | null;
@@ -71,42 +72,64 @@ export type DemoSession = {
   events: number;
 };
 
+/** 기기 1대 = 1명. 링크 하나를 여러 분께 돌려쓰므로 이름 대신 번호로 구분한다. */
+export type DemoVisitor = {
+  visitorId: string;
+  no: number; // 처음 들어온 순서 (기간을 바꿔도 그대로)
+  codes: string[];
+  sessions: DemoSession[]; // 기간 내 방문, 최근 것부터
+  firstAt: string;
+  lastAt: string;
+  repeat: boolean;
+  maxStep: number;
+  completed: boolean;
+  consult: boolean;
+  consultAt: string | null; // 가장 최근에 누른 시각
+  activeMs: number;
+  stepMs: number[];
+  scrollPct: number[];
+  device: string | null;
+  os: string | null;
+  inapp: string | null;
+  city: string | null;
+  referrer: string | null;
+};
+
 export type DemoStats = {
   steps: { key: string; label: string }[];
-  sessions: DemoSession[];
+  visitors: DemoVisitor[];
   summary: {
     visits: number;
     visitors: number;
-    repeatVisits: number;
+    repeatVisitors: number;
     completed: number;
     consult: number;
-    bounce: number;
     avgActiveMs: number;
     medActiveMs: number;
     avgMaxStep: number;
   };
-  funnel: { index: number; label: string; reached: number; leftHere: number; avgMs: number }[];
+  funnel: { index: number; label: string; reached: number; leftHere: number; medMs: number }[];
   devices: { label: string; n: number }[];
   sources: { label: string; n: number }[];
 };
 
 const LAST = DEMO_STEPS.length - 1;
+/** 카톡에서 창을 닫았다 이 시간 안에 다시 열면 같은 방문으로 본다. */
+const SAME_VISIT_MS = 30 * 60_000;
 
-/** 기간 내 이벤트 전량, PostgREST 페이지 제한을 피해 1000건씩 끊어 읽는다. */
-async function fetchEvents(since: string | null): Promise<EventRow[]> {
+/** 이벤트 전량, PostgREST 페이지 제한을 피해 1000건씩 끊어 읽는다. */
+async function fetchEvents(): Promise<EventRow[]> {
   const sb = getServiceClient();
   const out: EventRow[] = [];
   const size = 1000;
   for (let page = 0; page < 200; page++) {
-    let q = sb
+    const { data, error } = await sb
       .from("demo_events")
       .select(
         "id,created_at,visitor_id,session_id,code,visit_no,event,step_index,from_index,max_step,dwell_ms,step_ms,active_ms,nav,scroll_pct,back_count,chip_count,consult_from,referrer,entry_path,device,os,browser,inapp,viewport_w,lang,tz,ip_hash,geo_city,geo_country",
       )
       .order("id", { ascending: true })
       .range(page * size, page * size + size - 1);
-    if (since) q = q.gte("created_at", since);
-    const { data, error } = await q;
     if (error) throw new Error(error.message);
     const rows = (data ?? []) as unknown as EventRow[];
     out.push(...rows);
@@ -122,11 +145,28 @@ function median(xs: number[]) {
   return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
 }
 
+function mergeInto(a: DemoSession, b: DemoSession) {
+  if (b.lastAt > a.lastAt) a.lastAt = b.lastAt;
+  a.code ??= b.code;
+  a.referrer ??= b.referrer;
+  a.consult ??= b.consult;
+  a.consultAts.push(...b.consultAts);
+  a.maxStep = Math.max(a.maxStep, b.maxStep);
+  a.dwellMs += b.dwellMs;
+  a.activeMs += b.activeMs;
+  a.backCount += b.backCount;
+  a.chipCount += b.chipCount;
+  a.events += b.events;
+  b.stepMs.forEach((v, i) => (a.stepMs[i] += v));
+  b.scrollPct.forEach((v, i) => (a.scrollPct[i] = Math.max(a.scrollPct[i], v)));
+}
+
 export async function loadDemoStats(days: number | null): Promise<DemoStats> {
-  const since = days ? new Date(Date.now() - days * 86400_000).toISOString() : null;
-  const rows = await fetchEvents(since);
+  // 방문자 번호와 몇 번째 방문인지는 전체 기록으로 정하고, 기간은 마지막에 거른다.
+  const rows = await fetchEvents();
 
   const map = new Map<string, DemoSession>();
+  const clock = new Map<string, { active: number; dwell: number }>(); // 직전 이벤트의 누적 시간
   for (const r of rows) {
     let s = map.get(r.session_id);
     if (!s) {
@@ -142,6 +182,7 @@ export async function loadDemoStats(days: number | null): Promise<DemoStats> {
         dwellMs: 0,
         activeMs: 0,
         consult: null,
+        consultAts: [],
         backCount: 0,
         chipCount: 0,
         device: r.device,
@@ -163,62 +204,105 @@ export async function loadDemoStats(days: number | null): Promise<DemoStats> {
     if (r.device && !s.device) s.device = r.device;
     if (r.inapp && !s.inapp) s.inapp = r.inapp;
     if (r.geo_city && !s.city) s.city = r.geo_city;
-    s.dwellMs = Math.max(s.dwellMs, r.dwell_ms ?? 0);
-    s.activeMs = Math.max(s.activeMs, r.active_ms ?? 0);
+    // 누적 시간의 증가분만 더한다. 새로고침(view)하면 누적이 0부터 다시 시작한다.
+    const prev = (r.event !== "view" && clock.get(r.session_id)) || { active: 0, dwell: 0 };
+    const activeNow = Math.max(prev.active, r.active_ms ?? 0);
+    const dwellNow = Math.max(prev.dwell, r.dwell_ms ?? 0);
+    const spent = activeNow - prev.active;
+    clock.set(r.session_id, { active: activeNow, dwell: dwellNow });
+    s.activeMs += spent;
+    s.dwellMs += dwellNow - prev.dwell;
     s.maxStep = Math.max(s.maxStep, r.max_step ?? 0, r.step_index ?? 0);
     s.backCount = Math.max(s.backCount, r.back_count ?? 0);
     s.chipCount = Math.max(s.chipCount, r.chip_count ?? 0);
-    if (r.event === "consult") s.consult = r.consult_from || "footer";
+    if (r.event === "consult") {
+      s.consult = r.consult_from || "footer";
+      s.consultAts.push(r.created_at);
+    }
 
-    // 단계 체류: step 이벤트가 "직전 단계에 머문 시간"을 들고 온다
-    if (r.event === "step" && r.from_index != null && r.from_index < DEMO_STEPS.length) {
-      s.stepMs[r.from_index] += r.step_ms ?? 0;
-      if ((r.scroll_pct ?? 0) > s.scrollPct[r.from_index]) s.scrollPct[r.from_index] = r.scroll_pct ?? 0;
-    } else if (r.step_index != null && r.step_index < DEMO_STEPS.length) {
-      if ((r.scroll_pct ?? 0) > s.scrollPct[r.step_index]) s.scrollPct[r.step_index] = r.scroll_pct ?? 0;
+    // step 이벤트의 시간과 스크롤은 직전 단계 것이다. 창만 열어둔 시간은 넣지 않는다.
+    const at = r.event === "step" && r.from_index != null ? r.from_index : r.step_index;
+    if (at != null && at >= 0 && at < DEMO_STEPS.length) {
+      s.stepMs[at] += spent;
+      s.scrollPct[at] = Math.max(s.scrollPct[at], r.scroll_pct ?? 0);
     }
   }
 
-  const sessions = [...map.values()].sort((a, b) => (a.lastAt < b.lastAt ? 1 : -1));
-  for (const s of sessions) {
-    s.completed = s.maxStep >= LAST;
-    // 마지막으로 보던 단계의 체류 = 전체 체류 − 앞 단계에 배분된 합
-    const used = s.stepMs.reduce((a, b) => a + b, 0);
-    const rest = s.dwellMs - used;
-    if (rest > 0 && s.maxStep < DEMO_STEPS.length) s.stepMs[s.maxStep] += rest;
+  // 기기별로 묶고, 금방 다시 연 것은 앞 방문에 합친다.
+  const byVisitor = new Map<string, DemoSession[]>();
+  for (const s of [...map.values()].sort((a, b) => Date.parse(a.firstAt) - Date.parse(b.firstAt))) {
+    const list = byVisitor.get(s.visitorId) ?? [];
+    byVisitor.set(s.visitorId, list);
+    const last = list[list.length - 1];
+    if (last && Date.parse(s.firstAt) - Date.parse(last.lastAt) < SAME_VISIT_MS) mergeInto(last, s);
+    else {
+      s.visitNo = list.length + 1;
+      list.push(s);
+    }
   }
 
-  const actives = sessions.map((s) => s.activeMs);
+  const since = days ? Date.now() - days * 86400_000 : 0;
+  const visitors: DemoVisitor[] = [];
+  let no = 0;
+  for (const [visitorId, all] of byVisitor) {
+    no += 1;
+    const ss = all.filter((s) => Date.parse(s.lastAt) >= since).reverse();
+    if (!ss.length) continue;
+    for (const s of ss) s.completed = s.maxStep >= LAST;
+    const maxStep = Math.max(...ss.map((s) => s.maxStep));
+    visitors.push({
+      visitorId,
+      no,
+      codes: [...new Set(ss.map((s) => s.code).filter((c): c is string => !!c))],
+      sessions: ss,
+      firstAt: ss[ss.length - 1].firstAt,
+      lastAt: ss[0].lastAt,
+      repeat: ss[0].visitNo > 1,
+      maxStep,
+      completed: maxStep >= LAST,
+      consult: ss.some((s) => s.consult),
+      consultAt: ss.flatMap((s) => s.consultAts).sort().pop() ?? null,
+      activeMs: ss.reduce((a, s) => a + s.activeMs, 0),
+      stepMs: DEMO_STEPS.map((_, i) => ss.reduce((a, s) => a + s.stepMs[i], 0)),
+      scrollPct: DEMO_STEPS.map((_, i) => Math.max(...ss.map((s) => s.scrollPct[i]))),
+      device: ss[0].device,
+      os: ss[0].os,
+      inapp: ss[0].inapp,
+      city: ss[0].city,
+      referrer: ss.find((s) => s.referrer)?.referrer ?? null,
+    });
+  }
+  visitors.sort((a, b) => Date.parse(b.lastAt) - Date.parse(a.lastAt));
+
+  const actives = visitors.flatMap((v) => v.sessions.map((s) => s.activeMs));
+  const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
   const summary = {
-    visits: sessions.length,
-    visitors: new Set(sessions.map((s) => s.visitorId)).size,
-    repeatVisits: sessions.filter((s) => s.visitNo > 1).length,
-    completed: sessions.filter((s) => s.completed).length,
-    consult: sessions.filter((s) => s.consult).length,
-    bounce: sessions.filter((s) => s.maxStep === 0).length,
-    avgActiveMs: sessions.length ? Math.round(actives.reduce((a, b) => a + b, 0) / sessions.length) : 0,
+    visits: actives.length,
+    visitors: visitors.length,
+    repeatVisitors: visitors.filter((v) => v.repeat).length,
+    completed: visitors.filter((v) => v.completed).length,
+    consult: visitors.filter((v) => v.consult).length,
+    avgActiveMs: Math.round(mean(actives)),
     medActiveMs: median(actives),
-    avgMaxStep: sessions.length
-      ? Math.round((sessions.reduce((a, s) => a + s.maxStep + 1, 0) / sessions.length) * 10) / 10
-      : 0,
+    avgMaxStep: Math.round(mean(visitors.map((v) => v.maxStep + 1)) * 10) / 10,
   };
 
   const funnel = DEMO_STEPS.map((st, i) => {
-    const reached = sessions.filter((s) => s.maxStep >= i);
-    const times = reached.map((s) => s.stepMs[i]).filter((m) => m > 0);
+    const reached = visitors.filter((v) => v.maxStep >= i);
     return {
       index: i,
       label: st.label,
       reached: reached.length,
-      leftHere: sessions.filter((s) => s.maxStep === i).length,
-      avgMs: times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) : 0,
+      // 마지막 단계는 이탈이 아니라 끝까지 본 것
+      leftHere: i === LAST ? 0 : reached.filter((v) => v.maxStep === i).length,
+      medMs: median(reached.map((v) => v.stepMs[i]).filter((m) => m > 0)),
     };
   });
 
-  const tally = (pick: (s: DemoSession) => string) => {
+  const tally = (pick: (v: DemoVisitor) => string) => {
     const m = new Map<string, number>();
-    for (const s of sessions) {
-      const k = pick(s);
+    for (const v of visitors) {
+      const k = pick(v);
       m.set(k, (m.get(k) ?? 0) + 1);
     }
     return [...m.entries()].map(([label, n]) => ({ label, n })).sort((a, b) => b.n - a.n);
@@ -235,7 +319,7 @@ export async function loadDemoStats(days: number | null): Promise<DemoStats> {
     }
   });
 
-  return { steps: DEMO_STEPS, sessions, summary, funnel, devices, sources };
+  return { steps: DEMO_STEPS, visitors, summary, funnel, devices, sources };
 }
 
 export async function loadDemoLinks(): Promise<DemoLink[]> {

@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { DemoLink, DemoSession, DemoStats } from "@/lib/demo/aggregate";
+import type { DemoLink, DemoStats, DemoVisitor } from "@/lib/demo/aggregate";
 
 const RANGES: { label: string; value: string }[] = [
   { label: "7일", value: "7" },
@@ -27,6 +27,14 @@ function when(iso: string) {
     minute: "2-digit",
   });
 }
+const CITY: Record<string, string> = {
+  Seoul: "서울", Busan: "부산", Daegu: "대구", Incheon: "인천", Gwangju: "광주", Daejeon: "대전", Ulsan: "울산",
+  Sejong: "세종", Suwon: "수원", "Seongnam-si": "성남", "Goyang-si": "고양", "Hwaseong-si": "화성", "Anyang-si": "안양",
+  "Guri-si": "구리", Yangju: "양주", Munsan: "문산", Pyeongtaek: "평택", Cheonan: "천안", Asan: "아산", Boryeong: "보령",
+  Jeonju: "전주", Iksan: "익산", Jeongeup: "정읍", Gwangyang: "광양", Gyeongju: "경주", Changwon: "창원", Kimhae: "김해",
+  "Jeju City": "제주", "Geumcheon-gu": "서울 금천", "Seocho-gu": "서울 서초",
+};
+const DEVICE: Record<string, string> = { mobile: "휴대폰", tablet: "태블릿", desktop: "컴퓨터" };
 function pct(a: number, b: number) {
   return b ? Math.round((a / b) * 100) : 0;
 }
@@ -54,23 +62,17 @@ export function DemoView({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
-  const [detail, setDetail] = useState<DemoSession | null>(null);
+  const [detail, setDetail] = useState<string | null>(null);
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const linkUrl = (code: string) => `${origin}/demo?c=${code}`;
 
   const byCode = useMemo(() => {
-    const m = new Map<string, DemoSession[]>();
-    for (const s of stats.sessions) {
-      if (!s.code) continue;
-      const list = m.get(s.code) ?? [];
-      list.push(s);
-      m.set(s.code, list);
-    }
+    const m = new Map<string, DemoVisitor[]>();
+    for (const v of stats.visitors) for (const c of v.codes) m.set(c, [...(m.get(c) ?? []), v]);
     return m;
-  }, [stats.sessions]);
+  }, [stats.visitors]);
 
-  const anonymous = stats.sessions.filter((s) => !s.code);
   const maxReach = stats.funnel[0]?.reached || 1;
 
   async function create() {
@@ -109,7 +111,7 @@ export function DemoView({
           <div className="text-[11px] font-semibold uppercase tracking-[0.25em] text-indigo">Demo funnel</div>
           <h1 className="text-gradient mt-2 text-4xl font-extrabold">개인 링크 &amp; 집계</h1>
           <p className="mt-2 text-sm text-ink/55">
-            상담 오신 분께 개인 링크를 드리고, 체험 페이지를 어디까지 보셨는지 확인해요.
+            체험 페이지를 몇 분이 어디까지 보셨는지 확인해요. 기기 1대를 1명으로 세요.
           </p>
         </div>
         <div className="flex gap-1 rounded-xl bg-white p-1 shadow-sm">
@@ -132,28 +134,28 @@ export function DemoView({
 
       {/* 요약 */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <Stat label="방문" value={stats.summary.visits} unit="번" />
-        <Stat label="순 방문자" value={stats.summary.visitors} unit="명" />
-        <Stat label="재방문" value={stats.summary.repeatVisits} unit="번" />
+        <Stat label="방문자" value={stats.summary.visitors} unit="명" />
+        <Stat label="방문" value={stats.summary.visits} unit="번 · 30분 안에 다시 열면 1번" />
+        <Stat label="다시 온 분" value={stats.summary.repeatVisitors} unit="명" />
         <Stat
           label="끝까지 봄"
           value={stats.summary.completed}
-          unit={`번 · ${pct(stats.summary.completed, stats.summary.visits)}%`}
+          unit={`명 · ${pct(stats.summary.completed, stats.summary.visitors)}%`}
         />
         <Stat
           label="상담 버튼"
           value={stats.summary.consult}
-          unit={`번 · ${pct(stats.summary.consult, stats.summary.visits)}%`}
+          unit={`명 · ${pct(stats.summary.consult, stats.summary.visitors)}%`}
           highlight
         />
-        <Stat label="평균 체류" value={ms(stats.summary.medActiveMs)} unit={`평균 ${ms(stats.summary.avgActiveMs)}`} />
+        <Stat label="방문당 평균 체류" value={ms(stats.summary.avgActiveMs)} unit={`중앙값 ${ms(stats.summary.medActiveMs)}`} />
       </div>
 
       {/* 퍼널 */}
       <section className="rounded-3xl bg-white p-6 shadow-sm">
         <div className="flex items-baseline justify-between">
           <h2 className="text-lg font-bold">단계별 이탈</h2>
-          <span className="text-[12px] text-ink/45">평균 {stats.summary.avgMaxStep}단계까지 봄</span>
+          <span className="text-[12px] text-ink/45">평균 {stats.summary.avgMaxStep}단계까지 봄 · 시간은 중앙값</span>
         </div>
         <div className="mt-4 space-y-1.5">
           {stats.funnel.map((f) => (
@@ -171,7 +173,7 @@ export function DemoView({
                   <span className="font-medium opacity-80">{pct(f.reached, maxReach)}%</span>
                 </div>
               </div>
-              <div className="w-24 shrink-0 text-[12px] text-ink/45">{ms(f.avgMs)}</div>
+              <div className="w-24 shrink-0 text-[12px] text-ink/45">{ms(f.medMs)}</div>
               <div className="w-20 shrink-0 text-[12px] font-semibold text-rose-500">
                 {f.leftHere > 0 ? `−${f.leftHere} 이탈` : ""}
               </div>
@@ -185,7 +187,7 @@ export function DemoView({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold">발급한 개인 링크</h2>
-            <p className="mt-1 text-[12.5px] text-ink/50">누구에게 어떤 링크를 줬는지, 그분이 어디까지 봤는지</p>
+            <p className="mt-1 text-[12.5px] text-ink/50">한 링크를 여러 분께 보내면 인원수로 보여요. 특정 한 분만 따로 보고 싶을 때 새로 발급하세요.</p>
           </div>
           <button
             onClick={() => setOpen((v) => !v)}
@@ -251,11 +253,14 @@ export function DemoView({
                 </tr>
               )}
               {links.map((l) => {
-                const ss = byCode.get(l.code) ?? [];
-                const best = ss.reduce((a, s) => Math.max(a, s.maxStep), -1);
-                const total = ss.reduce((a, s) => a + s.activeMs, 0);
-                const consulted = ss.some((s) => s.consult);
-                const last = ss[0];
+                const vs = byCode.get(l.code) ?? [];
+                const shared = vs.length > 1;
+                const visits = vs.reduce((a, v) => a + v.sessions.length, 0);
+                const best = vs.reduce((a, v) => Math.max(a, v.maxStep), -1);
+                const done = vs.filter((v) => v.completed).length;
+                const total = vs.reduce((a, v) => a + v.activeMs, 0);
+                const consulted = vs.filter((v) => v.consult).length;
+                const last = vs[0];
                 return (
                   <tr key={l.code} className="border-b border-ink/[0.05] hover:bg-ink/[0.015]">
                     <td className="py-2.5">
@@ -266,10 +271,12 @@ export function DemoView({
                       </div>
                     </td>
                     <td className="py-2.5 text-ink/55">{when(l.created_at)}</td>
-                    <td className="py-2.5 text-center font-bold">{ss.length || <span className="text-ink/30">0</span>}</td>
+                    <td className="py-2.5 text-center font-bold">{shared ? `${vs.length}명 · ${visits}번` : visits || <span className="text-ink/30">0</span>}</td>
                     <td className="py-2.5">
                       {best < 0 ? (
-                        <span className="text-ink/35">아직 안 열어봄</span>
+                        <span className="text-ink/35">{days === null ? "아직 안 열어봄" : "이 기간엔 방문 없음"}</span>
+                      ) : shared ? (
+                        <span className="font-semibold text-ink/75">끝까지 본 분 {done}명</span>
                       ) : (
                         <span className="font-semibold text-ink/75">
                           {best + 1}. {stats.steps[best]?.label}
@@ -281,9 +288,9 @@ export function DemoView({
                         </span>
                       )}
                     </td>
-                    <td className="py-2.5 text-center text-ink/60">{ms(total)}</td>
+                    <td className="py-2.5 text-center text-ink/60">{shared ? `1명당 ${ms(total / vs.length)}` : ms(total)}</td>
                     <td className="py-2.5 text-center">
-                      {consulted ? <span className="text-[15px]">✅</span> : <span className="text-ink/25">-</span>}
+                      {shared && consulted ? `${consulted}명` : consulted ? <span className="text-[15px]">✅</span> : <span className="text-ink/25">-</span>}
                     </td>
                     <td className="py-2.5 text-ink/55">{last ? when(last.lastAt) : "-"}</td>
                     <td className="py-2.5 text-right">
@@ -302,106 +309,123 @@ export function DemoView({
         </div>
       </section>
 
-      {/* 방문 기록 */}
+      {/* 방문자 */}
       <section className="rounded-3xl bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-bold">방문 기록</h2>
+        <h2 className="text-lg font-bold">방문자</h2>
         <p className="mt-1 text-[12.5px] text-ink/50">
-          개인 링크 없이 들어온 방문 {anonymous.length}번 포함 · 행을 누르면 단계별 체류 시간을 봅니다
+          상담 버튼을 누르면 카톡 채팅창이 열려요. 그 시각 바로 뒤에 온 카톡과 맞춰 보세요. 번호는 처음 들어온 순서예요. 지역은 인터넷 접속 위치라 실제와 다를 수 있어요. 행을 누르면 단계별 체류 시간을 봅니다
         </p>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-[13px]">
             <thead>
               <tr className="border-b border-ink/[0.07] text-[11.5px] text-ink/45">
-                <th className="py-2 text-left font-semibold">시각</th>
                 <th className="py-2 text-left font-semibold">누구</th>
+                <th className="py-2 text-left font-semibold">최근 들어온 시각</th>
+                <th className="py-2 text-left font-semibold">상담 버튼 누른 시각</th>
+                <th className="py-2 text-center font-semibold">방문</th>
                 <th className="py-2 text-left font-semibold">어디까지</th>
                 <th className="py-2 text-center font-semibold">체류</th>
-                <th className="py-2 text-center font-semibold">상담</th>
-                <th className="py-2 text-left font-semibold">기기 · 유입</th>
+                <th className="py-2 text-left font-semibold">지역 · 기기</th>
               </tr>
             </thead>
             <tbody>
-              {stats.sessions.length === 0 && (
+              {stats.visitors.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-ink/40">
+                  <td colSpan={7} className="py-8 text-center text-ink/40">
                     아직 방문 기록이 없어요.
                   </td>
                 </tr>
               )}
-              {stats.sessions.slice(0, 200).map((s) => {
-                const link = s.code ? links.find((l) => l.code === s.code) : null;
+              {stats.visitors.slice(0, 200).map((v) => {
+                // 한 분만 쓴 링크면 받는 분 이름을 함께 보여준다
+                const own = links.find((l) => v.codes.includes(l.code) && !l.label.startsWith("공용"));
+                const opened = detail === v.visitorId;
                 return (
-                  <tr
-                    key={s.sessionId}
-                    onClick={() => setDetail(detail?.sessionId === s.sessionId ? null : s)}
-                    className="cursor-pointer border-b border-ink/[0.05] hover:bg-ink/[0.015]"
-                  >
-                    <td className="py-2.5 whitespace-nowrap text-ink/55">{when(s.firstAt)}</td>
-                    <td className="py-2.5">
-                      {link ? (
-                        <span className="font-bold text-ink/85">{link.label}</span>
-                      ) : s.code ? (
-                        <span className="font-semibold text-ink/60">코드 {s.code}</span>
-                      ) : (
-                        <span className="text-ink/45">익명 {s.visitorId.slice(0, 4)}</span>
-                      )}
-                      {s.visitNo > 1 && (
-                        <span className="ml-1.5 rounded bg-violet-50 px-1.5 py-0.5 text-[11px] font-bold text-violet-700">
-                          {s.visitNo}번째
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-2.5 text-ink/75">
-                      {s.maxStep + 1}. {stats.steps[s.maxStep]?.label}
-                      {s.completed && <span className="ml-1.5 text-[11px] font-bold text-emerald-600">완주</span>}
-                    </td>
-                    <td className="py-2.5 text-center text-ink/60">{ms(s.activeMs)}</td>
-                    <td className="py-2.5 text-center">{s.consult ? "✅" : <span className="text-ink/25">-</span>}</td>
-                    <td className="py-2.5 text-[12px] text-ink/50">
-                      {[s.device, s.os, s.inapp ? `${s.inapp} 인앱` : null, s.city].filter(Boolean).join(" · ")}
-                    </td>
-                  </tr>
+                  <Fragment key={v.visitorId}>
+                    <tr
+                      onClick={() => setDetail(opened ? null : v.visitorId)}
+                      className="cursor-pointer border-b border-ink/[0.05] hover:bg-ink/[0.015]"
+                    >
+                      <td className="py-2.5 whitespace-nowrap font-bold text-ink/85">
+                        방문자 {v.no}
+                        {own && byCode.get(own.code)?.length === 1 && (
+                          <span className="ml-1.5 font-semibold text-ink/55">{own.label}</span>
+                        )}
+                      </td>
+                      <td className="py-2.5 whitespace-nowrap text-ink/55">{when(v.sessions[0].firstAt)}</td>
+                      <td className="py-2.5 whitespace-nowrap font-bold text-sky-700">
+                        {v.consultAt ? when(v.consultAt) : <span className="font-normal text-ink/25">-</span>}
+                      </td>
+                      <td className="py-2.5 text-center text-ink/75">{v.sessions.length}번</td>
+                      <td className="py-2.5 text-ink/75">
+                        {v.maxStep + 1}. {stats.steps[v.maxStep]?.label}
+                        {v.completed && <span className="ml-1.5 text-[11px] font-bold text-emerald-600">끝까지 봄</span>}
+                      </td>
+                      <td className="py-2.5 text-center text-ink/60">{ms(v.activeMs)}</td>
+                      <td className="py-2.5 text-[12px] text-ink/50">
+                        {[v.city && (CITY[v.city] ?? v.city), v.device && (DEVICE[v.device] ?? v.device), v.os]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </td>
+                    </tr>
+                    {opened && (
+                      <tr>
+                        <td colSpan={7} className="py-3">
+                          <VisitorDetail v={v} steps={stats.steps} />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 );
               })}
             </tbody>
           </table>
         </div>
-
-        {detail && (
-          <div className="mt-4 rounded-2xl border border-ink/[0.07] bg-ink/[0.02] p-4">
-            <div className="text-[13px] font-bold">단계별 머문 시간</div>
-            <div className="mt-2.5 grid gap-1 sm:grid-cols-2">
-              {stats.steps.map((st, i) => (
-                <div
-                  key={st.key}
-                  className={`flex items-center justify-between rounded-lg px-3 py-1.5 text-[12.5px] ${
-                    i > detail.maxStep ? "text-ink/25" : "bg-white text-ink/75"
-                  }`}
-                >
-                  <span>
-                    {i + 1}. {st.label}
-                  </span>
-                  <span className="font-semibold">
-                    {i > detail.maxStep ? "안 봄" : ms(detail.stepMs[i])}
-                    {detail.scrollPct[i] > 0 && i <= detail.maxStep && (
-                      <span className="ml-1.5 text-[11px] text-ink/40">↓{detail.scrollPct[i]}%</span>
-                    )}
-                  </span>
-                </div>
-              ))}
-            </div>
-            <div className="mt-3 text-[12px] text-ink/45">
-              뒤로 {detail.backCount}번 · 단계 건너뛰기 {detail.chipCount}번 · 총 {ms(detail.dwellMs)} 열어둠 ·{" "}
-              {detail.referrer ? `유입 ${detail.referrer.slice(0, 60)}` : "링크 직접 열기"}
-            </div>
-          </div>
-        )}
       </section>
 
       {/* 기기 · 유입 */}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Breakdown title="기기" rows={stats.devices} total={stats.summary.visits} />
-        <Breakdown title="유입 경로" rows={stats.sources} total={stats.summary.visits} />
+        <Breakdown title="기기" rows={stats.devices} total={stats.summary.visitors} />
+        <Breakdown title="유입 경로" rows={stats.sources} total={stats.summary.visitors} />
+      </div>
+    </div>
+  );
+}
+
+function VisitorDetail({ v, steps }: { v: DemoVisitor; steps: DemoStats["steps"] }) {
+  return (
+    <div className="rounded-2xl border border-ink/[0.07] bg-ink/[0.02] p-4">
+      <div className="text-[13px] font-bold">단계별 머문 시간</div>
+      <div className="mt-2.5 grid gap-1 sm:grid-cols-2">
+        {steps.map((st, i) => (
+          <div
+            key={st.key}
+            className={`flex items-center justify-between rounded-lg px-3 py-1.5 text-[12.5px] ${
+              i > v.maxStep ? "text-ink/25" : "bg-white text-ink/75"
+            }`}
+          >
+            <span>
+              {i + 1}. {st.label}
+            </span>
+            <span className="font-semibold">
+              {i > v.maxStep ? "안 봄" : ms(v.stepMs[i])}
+              {v.scrollPct[i] > 0 && i <= v.maxStep && (
+                <span className="ml-1.5 text-[11px] text-ink/40">↓{v.scrollPct[i]}%</span>
+              )}
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 text-[13px] font-bold">방문한 날</div>
+      <div className="mt-1.5 space-y-1 text-[12.5px] text-ink/60">
+        {v.sessions.map((s) => (
+          <div key={s.sessionId}>
+            {when(s.firstAt)} · {s.visitNo}번째 · {s.maxStep + 1}. {steps[s.maxStep]?.label}까지 · {ms(s.activeMs)}
+            {s.consultAts.length > 0 && (
+              <span className="font-semibold text-sky-700"> · 상담 버튼 {s.consultAts.map(when).join(", ")}</span>
+            )}
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -439,7 +463,7 @@ function Breakdown({ title, rows, total }: { title: string; rows: { label: strin
             <div className="h-2 flex-1 overflow-hidden rounded-full bg-ink/[0.06]">
               <div className="h-full rounded-full bg-indigo/60" style={{ width: `${pct(r.n, total)}%` }} />
             </div>
-            <span className="w-12 shrink-0 text-right font-semibold text-ink/55">{r.n}번</span>
+            <span className="w-12 shrink-0 text-right font-semibold text-ink/55">{r.n}명</span>
           </div>
         ))}
       </div>
