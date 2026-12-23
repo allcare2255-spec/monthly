@@ -21,7 +21,7 @@ type Kind = "예약" | "바로" | "멘토";
 /** 제공 방식별 순서·뱃지·색 */
 const KINDS: Record<Kind, { order: number; label: string; badge: string; card: string }> = {
   예약: { order: 0, label: "예약", badge: "bg-rose-500", card: "bg-rose-50 text-rose-900 ring-1 ring-rose-200" },
-  바로: { order: 1, label: "바로", badge: "bg-blue-600", card: "bg-blue-100 text-blue-900 ring-1 ring-blue-200" },
+  바로: { order: 1, label: "제공", badge: "bg-blue-600", card: "bg-blue-100 text-blue-900 ring-1 ring-blue-200" },
   멘토: { order: 2, label: "멘토 제공", badge: "bg-emerald-600", card: "bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200" },
 };
 
@@ -491,7 +491,7 @@ export function SendCalendarView({
 
       <div className="flex flex-wrap items-center gap-3 text-[11px] text-ink/50">
         <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-3 w-3 rounded bg-blue-100 ring-1 ring-blue-200" /> 바로 제공 (관리자가 링크 복사한 날)
+          <span className="inline-block h-3 w-3 rounded bg-blue-100 ring-1 ring-blue-200" /> 제공 (관리자가 링크 복사한 날)
         </span>
         <span className="inline-flex items-center gap-1">
           <span className="inline-block h-3 w-3 rounded bg-emerald-50 ring-1 ring-emerald-200" /> 멘토 제공 (멘토가 링크 복사한 날)
