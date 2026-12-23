@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { ReviewStatus } from "@/lib/review/store";
 
 type Item = {
@@ -72,12 +72,12 @@ export type MemoEntry = { student: string; subjects: string[]; done?: boolean };
 /** 다 푼 카드 색 (예약·바로·PDF 공통) */
 const DONE_CARD = "bg-gray-100 text-gray-500 ring-1 ring-gray-200";
 
-/** 카드 오른쪽 위 뱃지: 제공 방식, 다 풀었으면 그 밑에 '완료' */
+/** 카드 오른쪽 위 뱃지: 제공 방식, 다 풀었으면 회색으로 바꾸고 그 밑에 '완료' */
 function Badges({ label, color, done }: { label: string; color: string; done: boolean }) {
   const base = "rounded px-1 text-[10px] font-semibold text-white";
   return (
     <span className="ml-auto flex shrink-0 flex-col items-end gap-0.5">
-      <span className={`${base} ${color}`}>{label}</span>
+      <span className={`${base} ${done ? "bg-gray-400" : color}`}>{label}</span>
       {done && <span className={`${base} bg-gray-500`}>완료</span>}
     </span>
   );
@@ -118,11 +118,14 @@ function DayEntries({
   day,
   entries,
   studentNames,
+  doneCards,
   onSaved,
 }: {
   day: string;
   entries: MemoEntry[];
   studentNames: string[];
+  /** 다 푼 테스트 카드: 안 푼 PDF 카드보다 아래에 끼워 넣는다 */
+  doneCards: ReactNode;
   onSaved: (list: MemoEntry[]) => void;
 }) {
   const [editing, setEditing] = useState<number | "new" | null>(null);
@@ -173,44 +176,47 @@ function DayEntries({
 
   const input = "w-full rounded-md border border-ink/10 bg-white px-2 py-1 text-xs outline-none focus:border-indigo";
 
+  const card = (e: MemoEntry, i: number) =>
+    editing === i ? null : (
+      <div key={i} className={`group rounded-md px-2 py-1.5 text-xs leading-tight ${e.done ? DONE_CARD : "bg-amber-50 text-amber-950 ring-1 ring-amber-200"}`}>
+        <EntryCard e={e} week />
+        <div className="mt-1 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-[11px]">
+          {/* PDF는 풀었는지 알 수 없어 관리자가 직접 체크 */}
+          <label className="mr-auto inline-flex cursor-pointer items-center gap-1 font-semibold">
+            <input
+              type="checkbox"
+              checked={!!e.done}
+              disabled={busy}
+              onChange={(ev) => {
+                const done = ev.target.checked;
+                save(entries.map((x, k) => (k === i ? { ...x, done } : x)), true);
+              }}
+              className="h-3 w-3 accent-gray-500"
+            />
+            완료
+          </label>
+          <button type="button" onClick={() => open(i)} disabled={busy} className="text-amber-800/70 hover:text-indigo">
+            고치기
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              if (confirm(`${e.student || "이 카드"}를 지울까요?`)) save(entries.filter((_, k) => k !== i));
+            }}
+            className="text-amber-800/70 hover:text-rose"
+          >
+            지우기
+          </button>
+        </div>
+      </div>
+    );
+
   return (
-    <div className="mt-1 space-y-1">
-      {entries.map((e, i) =>
-        editing === i ? null : (
-          <div key={i} className={`group rounded-md px-2 py-1.5 text-xs leading-tight ${e.done ? DONE_CARD : "bg-amber-50 text-amber-950 ring-1 ring-amber-200"}`}>
-            <EntryCard e={e} week />
-            <div className="mt-1 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-[11px]">
-              {/* PDF는 풀었는지 알 수 없어 관리자가 직접 체크 */}
-              <label className="mr-auto inline-flex cursor-pointer items-center gap-1 font-semibold">
-                <input
-                  type="checkbox"
-                  checked={!!e.done}
-                  disabled={busy}
-                  onChange={(ev) => {
-                    const done = ev.target.checked;
-                    save(entries.map((x, k) => (k === i ? { ...x, done } : x)), true);
-                  }}
-                  className="h-3 w-3 accent-gray-500"
-                />
-                완료
-              </label>
-              <button type="button" onClick={() => open(i)} disabled={busy} className="text-amber-800/70 hover:text-indigo">
-                고치기
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  if (confirm(`${e.student || "이 카드"}를 지울까요?`)) save(entries.filter((_, k) => k !== i));
-                }}
-                className="text-amber-800/70 hover:text-rose"
-              >
-                지우기
-              </button>
-            </div>
-          </div>
-        )
-      )}
+    <div className="space-y-1">
+      {entries.map((e, i) => (e.done ? null : card(e, i)))}
+      {doneCards}
+      {entries.map((e, i) => (e.done ? card(e, i) : null))}
 
       {editing !== null ? (
         <div className="rounded-md bg-amber-50/70 p-1.5 ring-1 ring-amber-300 space-y-1">
@@ -397,6 +403,54 @@ export function SendCalendarView({
             const list = key ? byDay.get(key) ?? [] : [];
             const week = mode === "week";
             const isToday = key === today;
+            const groups = groupByStudent(list);
+            const isDone = (g: (typeof groups)[number]) => g.items.every((it) => it.status === "진행 완료");
+            const groupCard = (g: (typeof groups)[number]) => {
+              // 예약 제공은 빨강, 바로 제공은 파랑, 멘토 제공은 초록. 예약해 두고 아직 안 보낸 건 '발송 대기' 표시
+              const waiting = g.items.some((it) => it.status === "발송 대기 중");
+              // 카드 안 과목을 전부 제출했으면 회색 + '완료'
+              const done = isDone(g);
+              return (
+                <div
+                  key={g.key}
+                  title={g.items.map((it) => `${it.unit} (${it.status})`).join("\n")}
+                  className={`rounded-md leading-tight ${week ? "px-2 py-1.5 text-xs" : "px-1.5 py-1 text-[11px]"} ${
+                    done ? DONE_CARD : KINDS[g.kind].card
+                  }`}
+                >
+                  <div className={`flex items-start gap-1 font-bold ${week ? "" : "truncate"}`}>
+                    <span className="truncate">{g.studentName ?? "(학생 없음)"}</span>
+                    {week && (
+                      <Badges
+                        label={g.kind === "예약" && waiting ? "예약 · 발송 대기" : KINDS[g.kind].label}
+                        color={KINDS[g.kind].badge}
+                        done={done}
+                      />
+                    )}
+                  </div>
+                  {week ? (
+                    <ol className="mt-0.5 space-y-0.5">
+                      {g.items.map((it, n) => (
+                        <li key={it.id} className="break-keep">
+                          {n + 1}. {subjectOf(it.unit)}
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <div className="truncate">{g.items.map((it) => subjectOf(it.unit)).join(", ")}</div>
+                  )}
+                  {week && g.mentorName && <div className="mt-0.5 text-[11px] opacity-70">{g.mentorName}</div>}
+                </div>
+              );
+            };
+            // 다 푼 카드는 그날 칸의 맨 아래로
+            const doneCards = groups.filter(isDone).map(groupCard);
+            const pdfs = (key && memos[key]) || [];
+            const pdfCard = (e: MemoEntry, n: number) => (
+              <div key={n} className={`rounded-md px-1.5 py-1 text-[11px] leading-tight ${e.done ? DONE_CARD : "bg-amber-50 text-amber-950 ring-1 ring-amber-200"}`}>
+                <EntryCard e={e} week={false} />
+              </div>
+            );
             return (
               <div
                 key={i}
@@ -417,62 +471,22 @@ export function SendCalendarView({
                     >
                       {week && key && +key.slice(5, 7) - 1 !== ym.m ? md(key) : d}
                     </div>
-                    <div className="space-y-1">
-                      {groupByStudent(list).map((g) => {
-                        // 예약 제공은 빨강, 바로 제공은 파랑, 멘토 제공은 초록. 예약해 두고 아직 안 보낸 건 '발송 대기' 표시
-                        const waiting = g.items.some((it) => it.status === "발송 대기 중");
-                        // 카드 안 과목을 전부 제출했으면 회색 + '완료'
-                        const done = g.items.every((it) => it.status === "진행 완료");
-                        return (
-                          <div
-                            key={g.key}
-                            title={g.items.map((it) => `${it.unit} (${it.status})`).join("\n")}
-                            className={`rounded-md leading-tight ${week ? "px-2 py-1.5 text-xs" : "px-1.5 py-1 text-[11px]"} ${
-                              done ? DONE_CARD : KINDS[g.kind].card
-                            }`}
-                          >
-                            <div className={`flex items-start gap-1 font-bold ${week ? "" : "truncate"}`}>
-                              <span className="truncate">{g.studentName ?? "(학생 없음)"}</span>
-                              {week && (
-                                <Badges
-                                  label={g.kind === "예약" && waiting ? "예약 · 발송 대기" : KINDS[g.kind].label}
-                                  color={KINDS[g.kind].badge}
-                                  done={done}
-                                />
-                              )}
-                            </div>
-                            {week ? (
-                              <ol className="mt-0.5 space-y-0.5">
-                                {g.items.map((it, n) => (
-                                  <li key={it.id} className="break-keep">
-                                    {n + 1}. {subjectOf(it.unit)}
-                                  </li>
-                                ))}
-                              </ol>
-                            ) : (
-                              <div className="truncate">{g.items.map((it) => subjectOf(it.unit)).join(", ")}</div>
-                            )}
-                            {week && g.mentorName && <div className="mt-0.5 text-[11px] opacity-70">{g.mentorName}</div>}
-                          </div>
-                        );
-                      })}
-                    </div>
+                    <div className="mb-1 space-y-1 empty:mb-0">{groups.filter((g) => !isDone(g)).map(groupCard)}</div>
                     {week && key && (
                       <DayEntries
                         key={key}
                         day={key}
                         entries={memos[key] ?? []}
                         studentNames={studentNames}
+                        doneCards={doneCards}
                         onSaved={(list) => setMemos((m) => ({ ...m, [key]: list }))}
                       />
                     )}
-                    {!week && key && (memos[key]?.length ?? 0) > 0 && (
-                      <div className="mt-1 space-y-1">
-                        {memos[key].map((e, n) => (
-                          <div key={n} className={`rounded-md px-1.5 py-1 text-[11px] leading-tight ${e.done ? DONE_CARD : "bg-amber-50 text-amber-950 ring-1 ring-amber-200"}`}>
-                            <EntryCard e={e} week={false} />
-                          </div>
-                        ))}
+                    {!week && doneCards.length + pdfs.length > 0 && (
+                      <div className="space-y-1">
+                        {pdfs.filter((e) => !e.done).map(pdfCard)}
+                        {doneCards}
+                        {pdfs.filter((e) => e.done).map(pdfCard)}
                       </div>
                     )}
                   </>
