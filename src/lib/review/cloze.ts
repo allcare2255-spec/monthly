@@ -33,15 +33,16 @@ export function normalizeMath(s: string): string {
 const CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮";
 export const circled = (i: number) => CIRCLED[i] ?? `(${i + 1})`;
 
-/** 굵게/밑줄 표시를 지운 본문 한 줄 (칸은 ①②…). 결과지·멘토 화면용. */
-export function plainBody(q: Pick<ReviewQuestion, "body">): string {
-  return (q.body ?? "")
-    .replace(/\{\{(\d+)\}\}/g, (_, n) => `( ${circled(Number(n))} )`)
-    .replace(/\*\*(.+?)\*\*/g, "$1")
-    .replace(/__(.+?)__/g, "$1")
-    .replace(/\^\{(.+?)\}/g, "^($1)")
-    .replace(/\s*\n\s*/g, " ")
-    .trim();
+/** 본문 한 줄 (칸은 ①②…). 결과지·멘토 화면용. keepMarks 면 굵게/밑줄 표시를 남겨 <Rich> 로 그린다. */
+export function plainBody(q: Pick<ReviewQuestion, "body">, keepMarks = false): string {
+  const t = (q.body ?? "").replace(/\{\{(\d+)\}\}/g, (_, n) => `( ${circled(Number(n))} )`);
+  const plain = keepMarks
+    ? t
+    : t
+        .replace(/\*\*(.+?)\*\*/g, "$1")
+        .replace(/__(.+?)__/g, "$1")
+        .replace(/\^\{(.+?)\}/g, "^($1)");
+  return plain.replace(/\s*\n\s*/g, " ").trim();
 }
 
 /** 칸의 대표 정답 (표시용). */

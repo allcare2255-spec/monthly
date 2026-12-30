@@ -28,7 +28,7 @@ export async function gradeQuiz(
         index: i,
         type: q.type,
         question: q.question,
-        detail: plainBody(q),
+        detail: plainBody(q, true),
         studentAnswer: graded.map((g) => g.student || "(무응답)").join(" / "),
         correctAnswer: graded.map((g) => g.correct).join(" / "),
         isCorrect,

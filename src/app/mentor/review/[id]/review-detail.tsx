@@ -1,5 +1,6 @@
 "use client";
 
+import { Rich } from "@/components/review/rich";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -302,7 +303,7 @@ export function ReviewDetail({
                               {it.isCorrect ? "○ 정답" : it.score > 0 ? `△ ${Math.round(it.score * 100)}%` : "✕ 오답"}
                             </span>
                           </div>
-                          {it.detail && <div className="text-ink/50 mt-1 text-xs leading-relaxed">{it.detail}</div>}
+                          {it.detail && <div className="text-ink/50 mt-1 text-xs leading-relaxed"><Rich text={it.detail} /></div>}
                           {it.parts && it.parts.length > 0 ? (
                             <div className="mt-1 space-y-0.5">
                               {it.parts.map((p, pi) => (
@@ -363,7 +364,7 @@ export function ReviewDetail({
             {q.type === "cloze" && (
               <>
                 {q.context && <p className="text-sm text-ink/50">{q.context}</p>}
-                <p className="text-sm text-ink/80 leading-relaxed">{plainBody(q)}</p>
+                <p className="text-sm text-ink/80 leading-relaxed"><Rich text={plainBody(q, true)} /></p>
                 <p className="text-sm text-emerald-700">
                   정답:{" "}
                   {(q.parts ?? [])
