@@ -7,7 +7,8 @@ import type { ScheduleEvent } from "./types";
 const BUCKET = "student-schedules";
 
 /**
- * 일정 달력을 먼저 써보는 멘토. 반응이 좋으면 여기에 멘토를 추가해 순차 적용한다.
+ * 일정 달력을 먼저 써보는 기존 멘토. 반응이 좋으면 여기에 멘토를 추가해 순차 적용한다.
+ * 새로 등록되는 멘토는 여기에 넣지 않아도 자동으로 켜진다 (CALENDAR_DEFAULT_SINCE).
  * 관리자는 멘토 화면 보기(?mentorId=)로 항상 볼 수 있다.
  */
 export const CALENDAR_PILOT_MENTOR_IDS = new Set<string>([
@@ -15,9 +16,23 @@ export const CALENDAR_PILOT_MENTOR_IDS = new Set<string>([
   "093059ac-b884-4163-8195-36cebe09f8f5", // 맹서준 (12/16 확대)
 ]);
 
-export function calendarEnabledFor(mentorId: string | null | undefined, isAdmin: boolean) {
+/** 이 시각 이후 등록된 멘토는 모두 달력을 쓴다 (12/30 등록된 서재현·김현민부터) */
+const CALENDAR_DEFAULT_SINCE = Date.parse("2026-12-30T00:00:00+09:00");
+
+export async function calendarEnabledFor(
+  mentorId: string | null | undefined,
+  isAdmin: boolean,
+): Promise<boolean> {
   if (isAdmin) return true;
-  return !!mentorId && CALENDAR_PILOT_MENTOR_IDS.has(mentorId);
+  if (!mentorId) return false;
+  if (CALENDAR_PILOT_MENTOR_IDS.has(mentorId)) return true;
+  const { data, error } = await getServiceClient()
+    .from("coaching_mentors")
+    .select("created_at")
+    .eq("id", mentorId)
+    .maybeSingle();
+  if (error) console.error("[calendar] 멘토 등록일 조회 실패", error.message);
+  return !!data?.created_at && Date.parse(data.created_at) >= CALENDAR_DEFAULT_SINCE;
 }
 
 const pathOf = (studentId: string) => `${studentId}.json`;

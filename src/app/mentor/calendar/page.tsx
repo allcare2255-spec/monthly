@@ -19,7 +19,7 @@ export default async function MentorCalendarPage({
   if (!session) return null;
   const sp = await searchParams;
   const isAdmin = session.role === "admin";
-  if (!calendarEnabledFor(session.mentorId, isAdmin)) redirect("/mentor");
+  if (!(await calendarEnabledFor(session.mentorId, isAdmin))) redirect("/mentor");
 
   const viewingMentorId = isAdmin && sp.mentorId ? sp.mentorId : null;
   const effectiveMentorId = viewingMentorId || session.mentorId;

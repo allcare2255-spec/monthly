@@ -92,9 +92,9 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
       }
     })(),
     // 오른쪽 작은 달력용 이 학생 일정 (달력을 쓰는 멘토만, 실패해도 페이지는 그대로)
-    calendarEnabledFor(session.mentorId, session.role === "admin")
-      ? loadStudentEvents(id).catch(() => [] as ScheduleEvent[])
-      : Promise.resolve(null),
+    calendarEnabledFor(session.mentorId, session.role === "admin").then((on) =>
+      on ? loadStudentEvents(id).catch(() => [] as ScheduleEvent[]) : null,
+    ),
     // 주간 일정 (저장된 것, 없으면 처음 값)
     loadWeeklyRoutine(id).catch(() => null),
     // 기상·과제 제출 시간 (주간 일정 아래)

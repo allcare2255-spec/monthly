@@ -18,7 +18,7 @@ async function canEdit(studentId: string) {
   const session = await getSession();
   if (!session) return false;
   const isAdmin = session.role === "admin";
-  if (!calendarEnabledFor(session.mentorId, isAdmin)) return false;
+  if (!(await calendarEnabledFor(session.mentorId, isAdmin))) return false;
   if (isAdmin) return true;
   const { data } = await getServiceClient()
     .from("coaching_students")
