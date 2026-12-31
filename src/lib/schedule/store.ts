@@ -28,10 +28,11 @@ export async function calendarEnabledFor(
   if (CALENDAR_PILOT_MENTOR_IDS.has(mentorId)) return true;
   const { data, error } = await getServiceClient()
     .from("coaching_mentors")
-    .select("created_at")
+    .select("created_at, is_test")
     .eq("id", mentorId)
     .maybeSingle();
   if (error) console.error("[calendar] 멘토 등록일 조회 실패", error.message);
+  if (data?.is_test) return true; // 테스트 멘토는 항상 새 화면으로 확인
   return !!data?.created_at && Date.parse(data.created_at) >= CALENDAR_DEFAULT_SINCE;
 }
 
