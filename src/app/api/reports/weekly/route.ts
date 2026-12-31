@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { getServiceClient } from "@/lib/supabase";
 import { addDays, buildCycleAnchors, resolveCycleStart } from "@/lib/dates";
+import { emptyDayData } from "@/lib/auto-cycle";
 import type { DayData } from "@/types";
 
 async function ensureCanAccess(studentId: string) {
@@ -18,16 +19,6 @@ async function ensureCanAccess(studentId: string) {
     return { ok: false, error: "권한 없음", status: 403 };
   }
   return { ok: true, session };
-}
-
-function emptyDayData(dates: string[]): DayData[] {
-  return dates.map((d) => ({
-    date: d,
-    wake_up_time: null,
-    study_minutes: null,
-    memo: null,
-    status: "unset",
-  }));
 }
 
 // GET ?student_id=&cycle=&week=  → upsert empty if not exists
