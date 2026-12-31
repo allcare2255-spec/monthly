@@ -17,41 +17,24 @@ export function autoOpenDate(cycleStart: string): string {
   return addDays(mondayOf(cycleStart), -3);
 }
 
-export type AutoCyclePlan = {
-  /** 지금 열어야 할 월차 (없으면 빈 배열) */
-  open: { cycle: number; start: string }[];
-  /** 종료일과 다음 시작일이 이어지지 않아 열지 않은 월차. 화면에 날짜 확인 안내를 띄운다. */
-  mismatch: { cycle: number; prevEnd: string; start: string } | null;
-};
+export type CycleToOpen = { cycle: number; start: string };
 
 /**
- * 오늘 기준으로 자동으로 열 월차를 고른다.
- * 종료일만 손으로 고친 월차는 다음 시작일(시작일 + 28일)과 어긋나므로 열지 않고 알린다.
- * 다음 월차 시작일을 직접 정해 둔 경우(재시작 포함)는 의도한 공백이므로 그대로 연다.
+ * 오늘 기준으로 자동으로 열 월차를 고른다 (없으면 빈 배열).
+ * 시작일은 "다음 사이클 시작" 버튼과 같은 기준(직전 월차 시작일 + 28일, 직접 정한 시작일 우선)이다.
  * 1개월차는 자동으로 열지 않는다.
  */
 export function planAutoCycles(
   coachingStart: string,
   lastCycle: number,
   anchors: CycleAnchor[],
-  endOverrides: Record<number, string | null | undefined>,
   today: string,
-): AutoCyclePlan {
-  const open: AutoCyclePlan["open"] = [];
-  if (lastCycle < 1) return { open, mismatch: null };
+): CycleToOpen[] {
+  const open: CycleToOpen[] = [];
+  if (lastCycle < 1) return open;
   for (let cycle = lastCycle + 1; ; cycle++) {
     const start = resolveCycleStart(coachingStart, cycle, anchors);
-    const prevEnd = endOverrides[cycle - 1];
-    const startIsSet = anchors.some((a) => a.cycle === cycle);
-    if (prevEnd && !startIsSet && addDays(prevEnd, 1) !== start) {
-      const expected = addDays(prevEnd, 1);
-      const noticeFrom = autoOpenDate(expected < start ? expected : start);
-      return {
-        open,
-        mismatch: daysBetween(noticeFrom, today) >= 0 ? { cycle, prevEnd, start } : null,
-      };
-    }
-    if (daysBetween(autoOpenDate(start), today) < 0) return { open, mismatch: null };
+    if (daysBetween(autoOpenDate(start), today) < 0) return open;
     open.push({ cycle, start });
   }
 }
@@ -60,7 +43,7 @@ export function planAutoCycles(
 export async function openCycles(
   supabase: ReturnType<typeof getServiceClient>,
   studentId: string,
-  open: AutoCyclePlan["open"],
+  open: CycleToOpen[],
 ): Promise<number[]> {
   if (!open.length) return [];
   const { error } = await supabase.from("coaching_weekly_reports").upsert(

@@ -120,21 +120,18 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
   (monthlyRows || []).forEach((r) => cycleSet.add(r.cycle_number));
 
   // 다음 사이클은 시작 전주 금요일부터 자동으로 열린다 (코칭 종료·휴지통 학생 제외)
-  const autoPlan =
+  const toOpen =
     start && !student.coaching_ended && !student.deleted_at && weeklyRows && monthlyRows && cycleRows && restartRows
       ? planAutoCycles(
           start,
           Math.max(0, ...cycleSet),
           anchors,
-          Object.fromEntries(cycleRows.map((r) => [r.cycle_number, r.end_date])),
           todaySeoul(),
         )
-      : null;
-  if (autoPlan) {
-    for (const cycle of await openCycles(supabase, id, autoPlan.open)) {
-      cycleSet.add(cycle);
-      weeklyRows?.push({ cycle_number: cycle, week_number: 1 });
-    }
+      : [];
+  for (const cycle of await openCycles(supabase, id, toOpen)) {
+    cycleSet.add(cycle);
+    weeklyRows?.push({ cycle_number: cycle, week_number: 1 });
   }
 
   const cycles = Array.from(cycleSet).sort((a, b) => a - b);
@@ -312,14 +309,6 @@ export default async function StudentHubPage({ params }: { params: Promise<{ id:
             </h2>
             <NewCycleButton studentId={id} nextCycle={nextCycle} />
           </div>
-
-          {autoPlan?.mismatch && (
-            <div className="rounded-2xl bg-sunset/10 border border-sunset/30 px-5 py-4 text-sm text-ink/80">
-              코칭 {autoPlan.mismatch.cycle}개월차를 자동으로 열지 않았습니다. {autoPlan.mismatch.cycle - 1}개월차 종료일(
-              {autoPlan.mismatch.prevEnd})과 {autoPlan.mismatch.cycle}개월차 시작 예정일({autoPlan.mismatch.start})이 이어지지 않습니다.
-              {" "}{autoPlan.mismatch.cycle - 1}개월차 종료일을 고치거나, 다음 사이클 시작을 누른 뒤 시작일을 수정해주세요.
-            </div>
-          )}
 
           {cycles.length === 0 && (
             <div className="rounded-2xl bg-gradient-to-br from-indigo/5 to-fuchsia/5 border border-indigo/15 p-8 text-center">
